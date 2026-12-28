@@ -250,16 +250,18 @@ const saveAll=()=>{store.set("settings",settings);store.set("items",items);store
 const itemById=id=>items.find(i=>i.id===id);
 const waNum=()=>"20"+String(settings.whatsapp).replace(/\D/g,"").replace(/^0/,"");
 function toast(m){$("toastTxt").textContent=m;$("toast").style.display="flex";clearTimeout(toast.t);toast.t=setTimeout(()=>$("toast").style.display="none",2400)}
-async function sb(table,method="GET",body){
+async function sb(table,method="GET",body,prefer){
   if(!SUPABASE_ANON_KEY)return null;
   try{const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),8000);
     const r=await fetch(SUPABASE_URL+"/rest/v1/"+table,{method,signal:ctl.signal,keepalive:method!=="GET",
-      headers:{apikey:SUPABASE_ANON_KEY,Authorization:"Bearer "+SUPABASE_ANON_KEY,"Content-Type":"application/json",Prefer:"return=representation"},
+      headers:{apikey:SUPABASE_ANON_KEY,Authorization:"Bearer "+SUPABASE_ANON_KEY,"Content-Type":"application/json",Prefer:prefer||"return=representation"},
       body:body?JSON.stringify(body):undefined});
     clearTimeout(t);return r.ok?await r.json().catch(()=>null):null;
   }catch(e){return null}
 }
 async function sbLoad(){
+  const srows=await sb("settings?select=*&id=eq.1");
+  if(Array.isArray(srows)&&srows[0]){const r=srows[0];if(r.restaurant_name)settings.name=r.restaurant_name;if(r.whatsapp)settings.whatsapp=r.whatsapp;else if(r.phone)settings.whatsapp=r.phone;if(r.address)settings.address=r.address;if(typeof r.is_open==="boolean")settings.sbOpen=r.is_open;renderHero()}
   const rows=await sb("menu_items?select=*&order=sort_order.asc");
   if(Array.isArray(rows)&&rows.length>=10){
     items=rows.map((r,i)=>({id:r.id,name:r.name,price:+r.price,category:r.category,description:r.description||"",available:r.is_available!==false,tags:[],img:r.image_url||DEFAULT_ITEMS[i%63].img}));
@@ -267,6 +269,60 @@ async function sbLoad(){
     renderGrid();
   }
 }
+
+let syncStatus=store.get("syncStatus","لسه ما اتعملتش مزامنة");
+async function sbSyncMenuSettings(manual){
+  const payload=items.map((i,idx)=>({id:i.id,name:i.name,description:i.description||"",price:i.price,category:i.category,image_url:i.img||null,is_available:i.available!==false,sort_order:idx+1}));
+  const a=await sb("menu_items?on_conflict=id","POST",payload,"resolution=merge-duplicates,return=minimal");
+  const b=await sb("settings?id=eq.1","PATCH",{restaurant_name:settings.name,phone:settings.whatsapp,whatsapp:settings.whatsapp,address:settings.address,opening_hours:`${settings.open}:00-${settings.close}:00`,is_open:isOpenNow(),currency:"EGP"},"return=minimal");
+  const ok=a!==null&&b!==null;
+  syncStatus=ok?("آخر مزامنة ناجحة: "+new Date().toLocaleString("ar-EG")):("المزامنة اترفضت من خدمة البيانات (صلاحيات الكتابة مقيدة) — التعديل محفوظ على الجهاز: "+new Date().toLocaleString("ar-EG"));
+  store.set("syncStatus",syncStatus);
+  if(manual)toast(ok?"اتزامنت الأصناف والإعدادات ✅":"المزامنة اترفضت، التعديل محفوظ محليًا");
+  return ok;
+}
+function orderWaStatusLink(o){
+  const phone="20"+String(o.phone||"").replace(/\D/g,"").replace(/^0/,"");
+  const msg=`أهلًا ${o.name||""}، طلبك رقم ${o.num} من ${settings.name} حالته دلوقتي: ${o.status}. الإجمالي ${o.total} جنيه. شكرًا لطلبك 🌿`;
+  return "https://wa.me/"+phone+"?text="+encodeURIComponent(msg);
+}
+function copyOrderWaLink(num){const o=orders.find(x=>x.num===num);if(!o)return;const u=orderWaStatusLink(o);if(navigator.clipboard)navigator.clipboard.writeText(u).then(()=>toast("اتنسخ رابط حالة الواتساب ✅")).catch(()=>toast(u));else toast(u)}
+let audioCtx=null;
+function alertSound(){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();[880,1174,880].forEach((f,i)=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.frequency.value=f;o.connect(g);g.connect(audioCtx.destination);const t=audioCtx.currentTime+i*.22;g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.start(t);o.stop(t+.21)})}catch(e){}}
+async function enableOrderAlerts(){
+  let perm="unsupported";
+  if("Notification" in window)perm=await Notification.requestPermission();
+  store.set("orderAlerts",true);alertSound();
+  if(perm==="granted")new Notification(settings.name,{body:"تنبيهات الطلبات اتفعّلت ✅"});
+  toast(perm==="granted"?"اتفعّلت التنبيهات والصوت ✅":"اتفعّل صوت التنبيه، وإذن الإشعارات: "+perm);
+  pollNewOrders();
+}
+function notifyNewOrder(o){
+  alertSound();
+  if("Notification" in window&&Notification.permission==="granted")new Notification("طلب جديد "+(o.num||o.id||""),{body:(o.name||o.customer_name||"عميل")+" — "+(o.total||"")+" جنيه"});
+  toast("🔔 طلب جديد وصل");
+}
+let lastRemoteOrderId=store.get("lastRemoteOrderId",0),pollTimer=null;
+async function pollNewOrders(){
+  if(!store.get("orderAlerts",false))return;
+  const rows=await sb("orders?select=id,customer_name,total,status&order=id.desc&limit=5");
+  if(Array.isArray(rows)&&rows.length){
+    const newest=rows[0];
+    if(lastRemoteOrderId&&newest.id>lastRemoteOrderId)notifyNewOrder({id:newest.id,name:newest.customer_name,total:newest.total});
+    if(newest.id>lastRemoteOrderId){lastRemoteOrderId=newest.id;store.set("lastRemoteOrderId",lastRemoteOrderId)}
+  }
+  clearTimeout(pollTimer);pollTimer=setTimeout(pollNewOrders,30000);
+}
+function appendExtraReviews(){
+  const g=$("rvGallery");if(!g||g.dataset.extra)return;g.dataset.extra="1";
+  for(let n=9;n<=31;n++){
+    const b=document.createElement("button");b.className="rvshot";b.setAttribute("aria-label","رأي عميل "+n);
+    b.innerHTML=`<img loading="lazy" decoding="async" src="reviews/review-${n}.jpg" alt="رأي عميل ${n}">`;
+    b.onclick=()=>openSheet(xBtn+`<img src="reviews/review-${n}.jpg" style="width:100%;border-radius:16px" alt="رأي عميل ${n}">`);
+    g.appendChild(b);
+  }
+}
+function isOpenNow(){const{o,c}=hours();const h=new Date().getHours();return c>o?(h>=o&&h<c):(h>=o||h<c)}
 function hours(){return settings.ramadan?{o:+settings.rOpen,c:+settings.rClose}:{o:+settings.open,c:+settings.close}}
 function isOpen(){const h=new Date().getHours(),{o,c}=hours();return c>o?(h>=o&&h<c):(h>=o||h<c)}
 function fmtHour(h){h=((h%24)+24)%24;if(h===0)return"12 بالليل";if(h<12)return h+" الصبح";if(h===12)return"12 ظهرًا";if(h<18)return(h-12)+" ظهرًا";return(h-12)+" بالليل"}
@@ -536,6 +592,13 @@ function renderAdmin(){
     <div class="stat"><b>${points}</b><span>نقط ولاء العملاء</span></div></div>
     ${topList.length?`<div style="margin-top:10px;font-size:13px"><b>الأكثر طلبًا:</b> ${topList.map(([n,q])=>esc(n)+" ("+q+")").join("، ")}</div>`:""}
     <button class="mini" style="margin-top:10px" onclick="visits=0;saveAll();renderAdmin()">تصفير عداد الزيارات</button></div>
+  <div class="adm-sec"><h3>☁️ المزامنة وتنبيهات الطلبات</h3>
+    <div style="font-size:12.5px;color:var(--muted);margin-bottom:8px">${esc(syncStatus)}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button class="mini" onclick="sbSyncMenuSettings(true).then(()=>renderAdmin())">مزامنة الأصناف والإعدادات دلوقتي</button>
+    <button class="mini" onclick="enableOrderAlerts()">تفعيل إشعار وصوت الطلب الجديد</button>
+    <button class="mini" onclick="alertSound();toast('ده صوت التنبيه 🔔')">تجربة الصوت</button></div>
+    <div style="font-size:12px;color:var(--muted);margin-top:8px">الإشعار بيشتغل والموقع مفتوح على الجهاز، وبيحاول يقرأ الطلبات الجديدة من خدمة البيانات كل 30 ثانية.</div></div>
   <div class="adm-sec"><h3>🏪 بيانات المطعم</h3>
     <label class="f">اسم المطعم</label><input class="inp" id="sName" value="${esc(settings.name)}">
     <label class="f">الشعار</label><input class="inp" id="sSlogan" value="${esc(settings.slogan)}">
@@ -560,7 +623,9 @@ function renderAdmin(){
     <button class="mini danger" style="margin-bottom:10px" onclick="clearOrders()">مسح كل الطلبات المسجلة</button>
     ${orders.length?orders.slice(0,30).map(o=>`<div class="adm-item"><div class="grow"><b>${o.num}</b> — ${esc(o.name)} <span dir="ltr">${esc(o.phone)}</span><br>
       <span style="color:var(--muted);font-size:11.5px">${o.lines.map(l=>esc(l.name)+" × "+l.qty).join("، ")} | ${o.total} جنيه | ${o.pay==="transfer"?"تحويل كاش":"كاش"}</span></div>
-      <select class="st" onchange="setStatus(${o.num},this.value)">${STATUSES.map(s=>`<option ${s===o.status?"selected":""}>${s}</option>`).join("")}</select></div>`).join(""):'<div class="empty">لسه مفيش طلبات</div>'}</div>
+      <select class="st" onchange="setStatus(${o.num},this.value)">${STATUSES.map(s=>`<option ${s===o.status?"selected":""}>${s}</option>`).join("")}</select>
+      <a class="mini" target="_blank" rel="noopener" href="${orderWaStatusLink(o)}">واتساب الحالة</a>
+      <button class="mini" onclick="copyOrderWaLink(${o.num})">نسخ الرابط</button></div>`).join(""):'<div class="empty">لسه مفيش طلبات</div>'}</div>
   <div class="adm-sec"><h3>🎟 الكوبونات</h3>
     ${coupons.map((c,i)=>`<div class="adm-item"><div class="grow"><b>${esc(c.code)}</b> — خصم ${c.pct}%</div><button class="mini danger" onclick="coupons.splice(${i},1);saveAll();renderAdmin()">حذف</button></div>`).join("")||'<div class="empty">مفيش كوبونات</div>'}
     <div class="row2" style="margin-top:8px"><input class="inp" id="cpCode" placeholder="الكود"><input class="inp" id="cpPct" type="number" min="1" max="90" placeholder="النسبة %"></div>
@@ -588,15 +653,15 @@ function renderAdmin(){
     <button class="mini" onclick="changePin()">تغيير الرقم السري</button>
     <button class="mini danger" onclick="adminUnlocked=false;closeSheet();toast('اتقفلت الإدارة')">قفل الإدارة</button></div></div>`);
 }
-function saveSettings(){settings.name=$("sName").value.trim()||settings.name;settings.slogan=$("sSlogan").value.trim();settings.whatsapp=$("sWa").value.trim();settings.cash=$("sCash").value.trim();settings.address=$("sAddr").value.trim();saveAll();renderHero();toast("اتحفظت البيانات ✅")}
-function saveHours(){settings.open=+$("sOpen").value;settings.close=+$("sClose").value;settings.prep=$("sPrep").value.trim();settings.ramadan=$("sRamadan").checked;settings.rOpen=+$("sROpen").value;settings.rClose=+$("sRClose").value;saveAll();renderHero();toast("اتحفظت المواعيد ✅")}
-function saveOffer(){settings.offer=$("sOffer").value.trim();settings.minOrder=+$("sMin").value||0;settings.zones=$("sZones").value;saveAll();renderHero();toast("اتحفظ ✅")}
+function saveSettings(){settings.name=$("sName").value.trim()||settings.name;settings.slogan=$("sSlogan").value.trim();settings.whatsapp=$("sWa").value.trim();settings.cash=$("sCash").value.trim();settings.address=$("sAddr").value.trim();saveAll();renderHero();sbSyncMenuSettings(false);toast("اتحفظت البيانات ✅")}
+function saveHours(){settings.open=+$("sOpen").value;settings.close=+$("sClose").value;settings.prep=$("sPrep").value.trim();settings.ramadan=$("sRamadan").checked;settings.rOpen=+$("sROpen").value;settings.rClose=+$("sRClose").value;saveAll();renderHero();sbSyncMenuSettings(false);toast("اتحفظت المواعيد ✅")}
+function saveOffer(){settings.offer=$("sOffer").value.trim();settings.minOrder=+$("sMin").value||0;settings.zones=$("sZones").value;saveAll();renderHero();sbSyncMenuSettings(false);toast("اتحفظ ✅")}
 function clearOrders(){openSheet(`${xBtn}<h2>مسح الطلبات؟</h2><div class="sub">هيتمسح كل الطلبات المسجلة على الجهاز ده، ورقم الطلب الجاي هيبدأ من 500.</div><button class="btn full" style="background:#b3261e;color:#fff" onclick="orders=[];orderSeq=499;points=0;saveAll();renderAdmin();toast('اتمسحت الطلبات ✅')">أيوه، امسح الكل</button><button class="btn full" style="margin-top:8px" onclick="renderAdmin()">لأ، رجوع</button>`)}
 function setStatus(num,s){const o=orders.find(x=>x.num===num);if(o){o.status=s;saveAll();toast("حالة الطلب "+num+": "+s)}}
 function addCoupon(){const code=$("cpCode").value.trim().toUpperCase(),pct=+$("cpPct").value;if(!code||!pct){toast("اكتب الكود والنسبة");return}coupons.push({code,pct});saveAll();renderAdmin()}
 function addStaff(){const name=$("stName").value.trim(),pin=$("stPin").value.trim(),role=$("stRole").value.trim();if(!name||!/^[0-9]{4,8}$/.test(pin)){toast("اكتب الاسم ورقم سري 4-8 أرقام");return}staff.push({name,pin,role});saveAll();renderAdmin()}
-function setPrice(id,v){const i=itemById(id);if(i){i.price=Math.max(0,+v||0);saveAll();renderGrid()}}
-function setAvail(id,v){const i=itemById(id);if(i){i.available=v;saveAll();renderGrid()}}
+function setPrice(id,v){const i=itemById(id);if(i){i.price=Math.max(0,+v||0);saveAll();renderGrid();sbSyncMenuSettings(false)}}
+function setAvail(id,v){const i=itemById(id);if(i){i.available=v;saveAll();renderGrid();sbSyncMenuSettings(false)}}
 function addItem(){const name=$("newName").value.trim(),price=+$("newPrice").value,category=$("newCat").value;
   if(!name||!price){toast("اكتب اسم الصنف وسعره");return}
   const id=Math.max(0,...items.map(i=>i.id))+1;
@@ -625,7 +690,7 @@ if(!store.get("owner",false)&&!sessionStorage.getItem("dodo_counted")){
   visits++;sessionStorage.setItem("dodo_counted","1");saveAll();
   sb("visits","POST",{page:location.pathname+(location.search||""),referrer:document.referrer||"",user_agent:navigator.userAgent});
 }
-renderHero();renderCats();renderReviews();setTimeout(renderGrid,350);sbLoad();addEventListener("scroll",()=>{$("toTop").style.display=scrollY>700?"block":"none"},{passive:true});
+renderHero();renderCats();renderReviews();appendExtraReviews();pollNewOrders();setTimeout(renderGrid,350);sbLoad();addEventListener("scroll",()=>{$("toTop").style.display=scrollY>700?"block":"none"},{passive:true});
 </script>
 </body>
 </html>
