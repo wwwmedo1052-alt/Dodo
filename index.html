@@ -326,7 +326,7 @@ function renderHero(){
   $("heroPills").innerHTML=
     `<span class="pill"><span class="dot ${open?"on":""}"></span>${open?"مفتوح دلوقتي، اطلب براحتك":"مقفول دلوقتي، بنفتح "+fmtHour(o)}</span>`+
     `<span class="pill">🕐 يوميًا من ${fmtHour(o)} لـ ${fmtHour(c)}</span>`+
-    `<span class="pill">⏱ التجهيز والتوصيل حوالي ${esc(settings.prep)}</span>`+
+    `<span class="pill">⏱ التجهيز ${esc(settings.prep)}</span>`+
     `<span class="pill">🛵 دليفري داخل سوهاج</span>`;
   $("closedBanner").innerHTML=open?"":`<div class="banner closed">المطبخ مقفول دلوقتي، بنفتح يوميًا الساعة ${fmtHour(o)}. اتصفح المنيو وجهّز طلبك، وهنأكد معاك أول ما نفتح.</div>`;
   $("offerBanner").innerHTML=settings.offer?`<div class="banner offer">🎁 ${esc(settings.offer)}</div>`:"";
@@ -597,7 +597,7 @@ function renderAdmin(){
   <div class="adm-sec"><h3>🕐 المواعيد</h3>
     <div class="row2"><div><label class="f">ساعة الفتح</label><input class="inp" id="sOpen" type="number" min="0" max="23" value="${settings.open}"></div>
     <div><label class="f">ساعة القفل</label><input class="inp" id="sClose" type="number" min="0" max="23" value="${settings.close}"></div></div>
-    <label class="f">وقت التجهيز والتوصيل</label><input class="inp" id="sPrep" value="${esc(settings.prep)}">
+    <label class="f">وقت التجهيز</label><input class="inp" id="sPrep" value="${esc(settings.prep)}">
     <label class="chk"><input type="checkbox" id="sRamadan" ${settings.ramadan?"checked":""}> مواعيد رمضان</label>
     <div class="row2"><div><label class="f">فتح رمضان</label><input class="inp" id="sROpen" type="number" min="0" max="23" value="${settings.rOpen}"></div>
     <div><label class="f">قفل رمضان</label><input class="inp" id="sRClose" type="number" min="0" max="23" value="${settings.rClose}"></div></div>
