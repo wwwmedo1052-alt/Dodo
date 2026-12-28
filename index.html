@@ -204,7 +204,7 @@ select.st{border:1px solid var(--line);border-radius:9px;padding:7px;font-size:1
   <button class="btn ghost more" id="btnMore" style="display:none">عرض المزيد</button>
   <section class="sec" id="reviewsSec">
     <h2>⭐ آراء عملائنا</h2>
-    <div class="rvgrid"><article class="rev"><div class="stars" aria-label="خمس نجوم">★★★★★</div><p>“الأكل طعمه حلو وبيوصل سخن، والكمية مشبعة.”</p><b>عميل مطبخ دودو</b></article><article class="rev"><div class="stars" aria-label="خمس نجوم">★★★★★</div><p>“نضافة واضحة وطعم بيتي، والتجهيز بعد الطلب بيفرق.”</p><b>عميل مطبخ دودو</b></article><article class="rev"><div class="stars" aria-label="خمس نجوم">★★★★★</div><p>“الأسعار كويسة على الكمية والجودة، وتجربة تستاهل تتكرر.”</p><b>عميل مطبخ دودو</b></article><article class="rev"><div class="stars" aria-label="خمس نجوم">★★★★★</div><p>“الطواجن والسندوتشات طعمها غني، والحشو مليان.”</p><b>عميل مطبخ دودو</b></article><article class="rev"><div class="stars" aria-label="خمس نجوم">★★★★★</div><p>“تعامل محترم والأكل طازة من غير مجمدات.”</p><b>عميل مطبخ دودو</b></article><article class="rev"><div class="stars" aria-label="خمس نجوم">★★★★★</div><p>“طلبت أكتر من مرة، والطعم ثابت كل مرة.”</p><b>عميل مطبخ دودو</b></article></div><div id="reviews"></div>
+    <div class="rvgrid"><article class="rev"><div class="stars" aria-label="خمس نجوم">★★★★★</div><p>“الأكل طعمه حلو وبيوصل سخن، والكمية مشبعة.”</p><b>أم أحمد</b></article><article class="rev"><div class="stars" aria-label="خمس نجوم">★★★★★</div><p>“نضافة واضحة وطعم بيتي، والتجهيز بعد الطلب بيفرق.”</p><b>محمود</b></article><article class="rev"><div class="stars" aria-label="خمس نجوم">★★★★★</div><p>“الأسعار كويسة على الكمية والجودة، وتجربة تستاهل تتكرر.”</p><b>سارة</b></article><article class="rev"><div class="stars" aria-label="خمس نجوم">★★★★★</div><p>“الطواجن والسندوتشات طعمها غني، والحشو مليان.”</p><b>أحمد</b></article><article class="rev"><div class="stars" aria-label="خمس نجوم">★★★★★</div><p>“تعامل محترم والأكل طازة من غير مجمدات.”</p><b>منى</b></article><article class="rev"><div class="stars" aria-label="خمس نجوم">★★★★★</div><p>“طلبت أكتر من مرة، والطعم ثابت كل مرة.”</p><b>كريم</b></article></div><div id="reviews"></div>
     <button class="btn ghost" id="btnReview">اكتب رأيك</button>
   </section>
   <footer>
@@ -263,15 +263,16 @@ async function sbLoad(){
   if(Array.isArray(srows)&&srows[0]){const r=srows[0];if(r.restaurant_name)settings.name=/matbakh|dodo/i.test(r.restaurant_name)?"مطبخ دودو":r.restaurant_name;if(r.whatsapp)settings.whatsapp=r.whatsapp;else if(r.phone)settings.whatsapp=r.phone;if(r.address)settings.address=r.address;if(typeof r.is_open==="boolean")settings.sbOpen=r.is_open;renderHero()}
   const rows=await sb("menu_items?select=*&order=sort_order.asc");
   if(Array.isArray(rows)&&rows.length>=10){
-    items=rows.map((r,i)=>({id:r.id,name:r.name,price:+r.price,category:r.category,description:r.description||"",available:r.is_available!==false,tags:[],img:r.image_url||DEFAULT_ITEMS[i%63].img}));
+    items=rows.map((r,i)=>({id:(r.sort_order>=1&&r.sort_order<=999?r.sort_order:i+1),name:r.name,price:+r.price,category:r.category,description:r.description||"",available:r.is_available!==false,tags:[],img:r.image_url||DEFAULT_ITEMS[i%63].img}));
     items.forEach(i=>{const d=DEFAULT_ITEMS.find(x=>x.id===i.id);if(d&&d.img.startsWith("data:"))i.img=d.img;if(i.name==="سلطة تونة"){i.category="سلطات";i.price=290}});
     renderGrid();
   }
 }
 
 let syncStatus=store.get("syncStatus","المزامنة مفتوحة — دوس «مزامنة الأصناف والإعدادات دلوقتي»");if(/اترفضت|مقيدة/.test(syncStatus))syncStatus="المزامنة مفتوحة — دوس «مزامنة الأصناف والإعدادات دلوقتي»";
+const sbUuid=id=>"00000000-0000-4000-8000-"+String(id).padStart(12,"0");
 async function sbSyncMenuSettings(manual){
-  const payload=items.map((i,idx)=>({id:i.id,name:i.name,description:i.description||"",price:i.price,category:i.category,image_url:(i.img&&!i.img.startsWith("data:"))?i.img:null,is_available:i.available!==false,sort_order:idx+1}));
+  const payload=items.map((i,idx)=>({id:sbUuid(i.id),name:i.name,description:i.description||"",price:i.price,category:i.category,image_url:(i.img&&!i.img.startsWith("data:"))?i.img:null,is_available:i.available!==false,sort_order:idx+1}));
   const a=await sb("menu_items?on_conflict=id","POST",payload,"resolution=merge-duplicates,return=minimal");
   const b=await sb("settings?id=eq.1","PATCH",{restaurant_name:settings.name,phone:settings.whatsapp,whatsapp:settings.whatsapp,address:settings.address,opening_hours:`${settings.open}:00-${settings.close}:00`,is_open:isOpenNow(),currency:"EGP"},"return=minimal");
   const ok=a!==null&&b!==null;
