@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>مطبخ دودو | أكل المطاعم من البيت</title>
-<meta name="description" content="منيو مطبخ دودو الإلكتروني في سوهاج، أكل المطاعم من البيت، طلب واتساب ودليفري داخل سوهاج.">
+<meta name="description" content="منيو مطبخ دودو الإلكتروني في سوهاج، أكل المطاعم من البيت، طلب واتساب وتوصيل كل أماكن سوهاج والمحافظة.">
 <meta name="theme-color" content="#0e3a1f">
 <meta property="og:title" content="مطبخ دودو | أكل المطاعم من البيت">
-<meta property="og:description" content="أكل بيتي طازة بيتحضر بعد طلبك، والدليفري متاح داخل سوهاج.">
+<meta property="og:description" content="أكل بيتي طازة بيتحضر بعد طلبك، والتوصيل متاح لكل أماكن سوهاج والمحافظة.">
 <meta property="og:type" content="website">
 <link rel="preconnect" href="https://images.unsplash.com">
 <link rel="preconnect" href="https://qjtggzwqtrrsovzmjksr.supabase.co">
@@ -209,7 +209,7 @@ button:active,.chip:active,.qcard:active{transform:scale(.97)}
         <img class="logo" id="heroLogo" alt="لوجو مطبخ دودو">
         <div><div class="hello">أهلًا بيك في</div><h1 id="heroName">مطبخ دودو</h1><div class="slogan" id="heroSlogan">أكل المطاعم من البيت</div></div>
       </div>
-      <p>أكل بيتي طازة بيتحضر بعد طلبك، والدليفري متاح داخل سوهاج.</p>
+      <p>أكل بيتي طازة بيتحضر بعد طلبك، والتوصيل متاح لكل أماكن سوهاج والمحافظة.</p>
       <div class="pills" id="heroPills"></div>
       <div class="cta">
         <button class="btn gold" onclick="document.getElementById('menu').scrollIntoView({behavior:'smooth'})">🍴 تصفح المنيو</button>
@@ -240,7 +240,7 @@ button:active,.chip:active,.qcard:active{transform:scale(.97)}
     <img id="fLogo" alt="مطبخ دودو">
     <div id="fName">مطبخ دودو — أكل المطاعم من البيت</div>
     <div id="fAddr">سوهاج، الشرق، بحري مستشفى الجامعة عند مشتل زهور الوادي</div>
-    <div>واتساب <span dir="ltr">01128453664</span> | دليفري داخل سوهاج</div>
+    <div>واتساب <span dir="ltr">01128453664</span> | توصيل كل أماكن سوهاج والمحافظة</div>
     <button class="mini" id="btnAdminFoot" style="margin-top:8px">إدارة المنيو</button>
   </footer>
 </div>
@@ -263,8 +263,8 @@ DEFAULT_ITEMS.forEach(i=>{const U=id=>`https://images.unsplash.com/photo-${id}?a
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const store={get(k,d){try{const v=localStorage.getItem("dodo2_"+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem("dodo2_"+k,JSON.stringify(v))}catch(e){}}};
-const DEF_SETTINGS={name:"مطبخ دودو",slogan:"أكل المطاعم من البيت",whatsapp:"01128453664",cash:"01146955449",address:"سوهاج، الشرق، بحري مستشفى الجامعة عند مشتل زهور الوادي",open:14,close:23,prep:"30 لـ 45 دقيقة",offer:"",minOrder:0,zones:"الشرق عند كازالوفا:25\nمديرية الأمن:25\nالكوبري:35\nالصينية:35\nصينية أخميم:35\nالمجلس:50\nالزهراء (45-50):50\nاليوم الواحد:50\nشارع الجمهورية (45-50):50",ramadan:false,rOpen:16,rClose:2};
-let settings=Object.assign({},DEF_SETTINGS,store.get("settings",{}));if(!settings.zones)settings.zones=DEF_SETTINGS.zones;if(/matbakh|dodo/i.test(settings.name||""))settings.name="مطبخ دودو";
+const DEF_SETTINGS={name:"مطبخ دودو",slogan:"أكل المطاعم من البيت",whatsapp:"01128453664",cash:"01146955449",address:"سوهاج، الشرق، بحري مستشفى الجامعة عند مشتل زهور الوادي",open:14,close:23,prep:"30 لـ 45 دقيقة",offer:"",minOrder:0,zones:"الشرق عند كازالوفا:25\nمديرية الأمن:25\nمستشفى راشد:35\nأخميم:50\nالمجلس:50\nالزهراء:50\nاليوم الواحد:50\nشارع الجمهورية:45\nسيتي:50\nالشهيد:45\nالعارف:40\nالقيسارية:45\nالمحطة:40\nالثقافة:35\nالمخبز الآلي:40\nالحويتي:40",zonesVersion:2,ramadan:false,rOpen:16,rClose:2};
+const storedSettings=store.get("settings",{});let settings=Object.assign({},DEF_SETTINGS,storedSettings);if(storedSettings.zonesVersion!==2){settings.zones=DEF_SETTINGS.zones;settings.zonesVersion=2;store.set("settings",settings)}if(/matbakh|dodo/i.test(settings.name||""))settings.name="مطبخ دودو";
 let items=store.get("items",null)||JSON.parse(JSON.stringify(DEFAULT_ITEMS));
 items.forEach(i=>{const d=DEFAULT_ITEMS.find(x=>x.id===i.id);if(d)i.img=d.img});
 items.forEach(i=>{if(i.name==="سلطة تونة"){i.category="سلطات";i.price=290}});
@@ -363,7 +363,7 @@ function renderHero(){
     `<span class="pill"><span class="dot ${open?"on":""}"></span>${open?"مفتوح دلوقتي، اطلب براحتك":"مقفول دلوقتي، بنفتح "+fmtHour(o)}</span>`+
     `<span class="pill">🕐 يوميًا من ${fmtHour(o)} لـ ${fmtHour(c)}</span>`+
     `<span class="pill">⏱ التجهيز ${esc(settings.prep)}</span>`+
-    `<span class="pill">🛵 دليفري داخل سوهاج</span>`;
+    `<span class="pill">🛵 توصيل كل أماكن سوهاج والمحافظة</span>`;
   $("closedBanner").innerHTML=open?"":`<div class="banner closed">المطبخ مقفول دلوقتي، بنفتح يوميًا الساعة ${fmtHour(o)}. اتصفح المنيو وجهّز طلبك، وهنأكد معاك أول ما نفتح.</div>`;
   $("offerBanner").innerHTML=settings.offer?`<div class="banner offer">🎁 ${esc(settings.offer)}</div>`:"";
 }
@@ -713,7 +713,7 @@ function exportBackup(){
 function importBackup(input){
   const f=input.files[0];if(!f)return;
   f.text().then(t=>{try{const d=JSON.parse(t);
-    settings=Object.assign({},DEF_SETTINGS,d.settings||{});items=d.items||items;orders=d.orders||[];coupons=d.coupons||[];
+    settings=Object.assign({},DEF_SETTINGS,d.settings||{});if(!d.settings||d.settings.zonesVersion!==2){settings.zones=DEF_SETTINGS.zones;settings.zonesVersion=2}items=d.items||items;orders=d.orders||[];coupons=d.coupons||[];
     reviews=d.reviews||[];staff=d.staff||[];visits=d.visits||0;orderSeq=d.orderSeq||0;orderSeqDate=d.orderSeqDate||"";resetOrderSeqIfNewDay();points=d.points||0;customer=d.customer||customer;
     saveAll();renderHero();renderGrid();renderReviews();renderAdmin();toast("اتسترجعت النسخة ✅");
   }catch(e){toast("الملف ده مش نسخة صحيحة")}});
