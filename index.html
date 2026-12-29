@@ -496,16 +496,23 @@ const storedSettings=store.get("settings",{});let settings=Object.assign({},DEF_
 let items=store.get("items",null)||JSON.parse(JSON.stringify(DEFAULT_ITEMS));
 items.forEach(i=>{const d=DEFAULT_ITEMS.find(x=>x.id===i.id);if(d&&!i.customImg)i.img=d.img});
 items.forEach(i=>{if(i.name==="سلطة تونة"){i.category="سلطات";i.price=290}});
-let cart=store.get("cart",[]),customer=Object.assign({name:"",phone:"",address:"",zone:"",fulfil:"delivery"},store.get("customer",{}));
-function saveCustomerDraft(){store.set("customer",customer)}
+const OWNER_PHONES=["01122854073","01128453664"];
+const normPhone=p=>{let d=String(p||"").replace(/\D/g,"");if(d.startsWith("0020"))d=d.slice(2);if(d.startsWith("20")&&d.length===12)d="0"+d.slice(2);return d};
+const isOwnerPhone=p=>OWNER_PHONES.includes(normPhone(p));
+const clearedCustomer=c=>({name:"",phone:"",address:"",zone:"",fulfil:c&&c.fulfil==="pickup"?"pickup":"delivery"});
+const sanitizeCustomer=c=>{c=Object.assign({name:"",phone:"",address:"",zone:"",fulfil:"delivery"},c||{});return isOwnerPhone(c.phone)?clearedCustomer(c):c};
+let cart=store.get("cart",[]),customer=sanitizeCustomer(store.get("customer",{}));
+store.set("customer",customer);
+function saveCustomerDraft(){customer=sanitizeCustomer(customer);store.set("customer",customer)}
 let phoneLookupDone="",registeredPhone="",returningSaved=false;
 function renderReturningBanner(){const el=$("returningBanner");if(!el)return;const ph=($("coPhone")?.value||"").replace(/\D/g,"");el.hidden=false;
   const side=(pill,small)=>`<div class="coWelcomeSide"><span class="coPill">${pill}</span><small>${small}</small></div>`;
   const wrap=(title,body,pill,small)=>`<div class="coAvatar"><img src="${LOGO}" alt=""><i>✓</i></div><div class="coWelcomeTxt"><h3>${title}</h3><p>${body}</p></div>${side(pill,small)}`;
-  if(returningSaved)el.innerHTML=wrap("أهلاً بيك تاني 👋","بياناتك <b>جاهزة</b>، كمل طلبك في خطوة واحدة","👑 بيانات محفوظة","♡ شكرًا لثقتك فينا");
+  if(isOwnerPhone(ph))el.innerHTML=wrap("أهلاً بيك 👋","اكتب بيانات الطلب","✓ طلبك في خطوة واحدة","♡ أكل المطاعم من البيت");
+  else if(returningSaved)el.innerHTML=wrap("أهلاً بيك تاني 👋","بياناتك <b>جاهزة</b>، كمل طلبك في خطوة واحدة","👑 بيانات محفوظة","♡ شكرًا لثقتك فينا");
   else if(registeredPhone&&ph===registeredPhone)el.innerHTML=wrap("رقمك متسجل عندنا ✅","كمّل بياناتك واطلب على طول","✓ متسجل عندنا","♡ شكرًا لثقتك فينا");
   else el.innerHTML=wrap("أهلاً بيك 👋","اكتب بياناتك مرة واحدة، وهتتحفظ لطلبك الجاي","✓ طلبك في خطوة واحدة","♡ أكل المطاعم من البيت");}
-async function lookupCustomerByPhone(){const ph=($("coPhone")?.value||"").replace(/\D/g,"");if(!/^01[0-9]{9}$/.test(ph))return;if(phoneLookupDone===ph){renderReturningBanner();return}phoneLookupDone=ph;let hit=false;try{const rpc=await sb("rpc/customer_registered","POST",{p_phone:ph});if(rpc===true)hit=true;else if(rpc===null){const rows=await sb("customers?select=phone&phone=eq."+encodeURIComponent(ph)+"&limit=1");hit=Array.isArray(rows)&&!!rows[0]}}catch(e){}if(hit)registeredPhone=ph;else if(registeredPhone===ph)registeredPhone="";renderReturningBanner()}
+async function lookupCustomerByPhone(){const ph=normPhone($("coPhone")?.value||"");if(isOwnerPhone(ph)){registeredPhone="";phoneLookupDone="";renderReturningBanner();return}if(!/^01[0-9]{9}$/.test(ph))return;if(phoneLookupDone===ph){renderReturningBanner();return}phoneLookupDone=ph;let hit=false;try{const rpc=await sb("rpc/customer_registered","POST",{p_phone:ph});if(rpc===true)hit=true;else if(rpc===null){const rows=await sb("customers?select=phone&phone=eq."+encodeURIComponent(ph)+"&limit=1");hit=Array.isArray(rows)&&!!rows[0]}}catch(e){}if(hit)registeredPhone=ph;else if(registeredPhone===ph)registeredPhone="";renderReturningBanner()}
 function restoreZoneIdx(){const z=zonesList();const i=z.findIndex(x=>x.name===customer.zone);zoneIdx=i>=0?i:0;return zoneIdx}
 let orders=store.get("orders",[]),staff=store.get("staff",[]);
 let inventory=store.get("inventory",{}),manualSales=store.get("manualSales",[]),deletedSaleIds=store.get("deletedSaleIds",[]);
@@ -517,7 +524,7 @@ function resetOrderSeqIfNewDay(){const today=todayKey();if(orderSeqDate!==today)
 if(!store.get("orderDailyV1",false)){orderSeq=0;orderSeqDate=todayKey();store.set("orderSeq",orderSeq);store.set("orderSeqDate",orderSeqDate);store.set("orderDailyV1",true)}
 resetOrderSeqIfNewDay();
 let cat="الكل",filter="all",query="",limit=24,adminUnlocked=false,adminTimer=null;
-const saveAll=()=>{store.set("orders",orders);store.set("settings",settings);store.set("items",items.map(i=>i.customImg?i:Object.assign({},i,{img:String(i.img||"").startsWith("data:")?"":i.img})));store.set("cart",cart);store.set("customer",customer);store.set("reviews",reviews);store.set("staff",staff);store.set("visits",visits);store.set("orderSeq",orderSeq);store.set("orderSeqDate",orderSeqDate);store.set("inventory",inventory);store.set("manualSales",manualSales);store.set("deletedSaleIds",deletedSaleIds)};
+const saveAll=()=>{store.set("orders",orders);store.set("settings",settings);store.set("items",items.map(i=>i.customImg?i:Object.assign({},i,{img:String(i.img||"").startsWith("data:")?"":i.img})));store.set("cart",cart);customer=sanitizeCustomer(customer);store.set("customer",customer);store.set("reviews",reviews);store.set("staff",staff);store.set("visits",visits);store.set("orderSeq",orderSeq);store.set("orderSeqDate",orderSeqDate);store.set("inventory",inventory);store.set("manualSales",manualSales);store.set("deletedSaleIds",deletedSaleIds)};
 const itemById=id=>items.find(i=>i.id===id);
 const imgPos=i=>{const x=Math.min(100,Math.max(0,i.posX==null?50:+i.posX)),y=Math.min(100,Math.max(0,i.posY==null?50:+i.posY));return x+"% "+y+"%"};
 const waNum=()=>"20"+String(settings.whatsapp).replace(/\D/g,"").replace(/^0/,"");
@@ -1105,8 +1112,9 @@ function pickZone(i){zoneIdx=i;const pz=selectedZone();if(pz){customer.zone=pz.n
 function zoneBtnHtml(z){return `<span class="coFieldIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg></span><span class="coFieldMain"><label>منطقة التوصيل — سوهاج</label><span class="coZoneVal"><strong>${esc(z.name)}</strong><b>${z.other?"يتم الاتفاق على الواتساب":z.fee+" جنيه"}</b><span class="chev">▾</span></span></span><span class="coCheck show">✓</span>`}
 function openCart(){
   if(!cart.length){toast("السلة فاضية، اختار أكلة الأول");return}
+  customer=sanitizeCustomer(customer);store.set("customer",customer);
   fulfil=customer.fulfil==="pickup"?"pickup":"delivery";restoreZoneIdx();
-  returningSaved=!!(String(customer.name||"").trim()&&/^01[0-9]{9}$/.test(String(customer.phone||"").replace(/\D/g,"")));phoneLookupDone="";
+  returningSaved=!isOwnerPhone(customer.phone)&&!!(String(customer.name||"").trim()&&/^01[0-9]{9}$/.test(normPhone(customer.phone)));phoneLookupDone="";registeredPhone="";
   const zones=zonesList();
   const z0=zones.length?zones[Math.min(zoneIdx,zones.length-1)]:null;
   openSheet(`<div class="co2${fulfil==="pickup"?" fulfil-pickup":""}" id="coRoot">
@@ -1147,7 +1155,7 @@ function openCart(){
     <button type="button" class="coBackLink" onclick="closeSheet()">رجوع للمنيو</button></div>
   </div>`);
   renderCartLines();renderTotals();updateCheckoutSteps();renderReturningBanner();lookupCustomerByPhone();
-  ["coName","coPhone","coAddr","coNotes"].forEach(id=>{const el=$(id);if(el){el.addEventListener("input",()=>{updateCheckoutSteps();const n=$("coName").value.trim(),ph=$("coPhone").value.replace(/\D/g,""),ad=$("coAddr").value.trim();if(n)customer.name=n;if(ph)customer.phone=ph;if(ad)customer.address=ad;saveCustomerDraft()});el.addEventListener("focus",updateCheckoutSteps);if(id==="coPhone"){el.addEventListener("blur",lookupCustomerByPhone);el.addEventListener("input",()=>{renderReturningBanner();if(/^01[0-9]{9}$/.test(el.value.replace(/\D/g,"")))lookupCustomerByPhone()})}}});
+  ["coName","coPhone","coAddr","coNotes"].forEach(id=>{const el=$(id);if(el){el.addEventListener("input",()=>{const ph=normPhone($("coPhone").value);if(isOwnerPhone(ph)){customer=clearedCustomer(customer);store.set("customer",customer);returningSaved=false;registeredPhone="";phoneLookupDone="";if(id==="coPhone"){$("coName").value="";$("coAddr").value=""}updateCheckoutSteps();renderReturningBanner();return}const n=$("coName").value.trim(),ad=$("coAddr").value.trim();if(n)customer.name=n;if(ph)customer.phone=ph;if(ad)customer.address=ad;saveCustomerDraft();updateCheckoutSteps()});el.addEventListener("focus",updateCheckoutSteps);if(id==="coPhone"){el.addEventListener("blur",lookupCustomerByPhone);el.addEventListener("input",()=>{renderReturningBanner();if(/^01[0-9]{9}$/.test(el.value.replace(/\D/g,"")))lookupCustomerByPhone()})}}});
 }
 function checkoutReady(){const name=$("coName")?.value.trim(),phone=($("coPhone")?.value||"").replace(/\D/g,""),addr=$("coAddr")?.value.trim();return !!name&&/^01[0-9]{9}$/.test(phone)&&(fulfil!=="delivery"||!!addr)}
 function updateCheckoutSteps(){if(!$("coStep1"))return;const stage=checkoutReady()?3:2;[1,2,3].forEach(n=>$("coStep"+n).classList.toggle("on",n<=stage));
@@ -1182,7 +1190,7 @@ function renderTotals(){const t=totals();const el=$("totals");if(!el)return;
 function submitOrder(){
   if(!cart.length){toast("السلة فاضية");return}
   cart=cart.filter(l=>{const i=itemById(l.id);return i&&i.available!==false});if(!cart.length){saveAll();renderGrid();toast("الأصناف دي بقت مش متاحة");return}
-  const name=$("coName").value.trim(),phone=$("coPhone").value.replace(/\D/g,""),addr=$("coAddr").value.trim(),notes=$("coNotes").value.trim();
+  const name=$("coName").value.trim(),phone=normPhone($("coPhone").value),addr=$("coAddr").value.trim(),notes=$("coNotes").value.trim();
   const err=$("coErr");err.style.display="none";
   const fail=m=>{err.textContent=m;err.style.display="block"};
   if(!name){$("coName").focus();return fail("اكتب اسمك الأول")}
@@ -1190,7 +1198,7 @@ function submitOrder(){
   if(fulfil==="delivery"&&!addr){$("coAddr").focus();return fail("اكتب العنوان بالتفصيل عشان التوصيل")}
   const t=totals();
   if(settings.minOrder>0&&t.sub<settings.minOrder)return fail("الحد الأدنى للطلب "+settings.minOrder+" جنيه");
-  const zone0=selectedZone();customer={name,phone,address:addr||customer.address||"",zone:zone0?zone0.name:(customer.zone||""),fulfil};saveCustomerDraft();
+  const zone0=selectedZone();customer=isOwnerPhone(phone)?clearedCustomer({fulfil}):{name,phone,address:addr||customer.address||"",zone:zone0?zone0.name:(customer.zone||""),fulfil};saveCustomerDraft();
   resetOrderSeqIfNewDay();orderSeq++;const num=orderSeq;
   const zone=selectedZone();
   const order={num,date:new Date().toISOString(),name,phone,address:addr,fulfil,zone:zone?zone.name:"",notes,
@@ -1202,7 +1210,7 @@ function submitOrder(){
     if(Array.isArray(rows)&&rows[0]&&rows[0].id){order.remoteId=rows[0].id;store.set("orders",orders)}
     else{const q=store.get("pendingRemoteOrders",[]);q.push(remotePayload);store.set("pendingRemoteOrders",q)}
   });
-  sb("customers?on_conflict=phone","POST",{name,phone,address:(customer.address||addr)+(customer.zone?" — منطقة التوصيل: "+customer.zone:"")},"resolution=merge-duplicates,return=minimal");
+  if(!isOwnerPhone(phone))sb("customers?on_conflict=phone","POST",{name,phone,address:(customer.address||addr)+(customer.zone?" — منطقة التوصيل: "+customer.zone:"")},"resolution=merge-duplicates,return=minimal");
   const msg=["طلب جديد من منيو مطبخ دودو 🍽","رقم الطلب: "+num,"الاسم: "+name,"الموبايل: "+phone,
     fulfil==="delivery"?("العنوان: "+addr+(zone?" ("+zone.name+")":"")):"استلام من المحل","—",
     ...order.lines.map(l=>`• ${l.name} (${l.spice==="حار"?"حراق 🌶️":"من غير شطة"}) × ${l.qty} = ${l.total} جنيه`+(l.extras.length?`\n  إضافات: ${l.extras.join("، ")}`:"")+(l.note?`\n  ملاحظة: ${l.note}`:"")),"—",
@@ -1364,7 +1372,7 @@ function addItem(){const name=$("newName").value.trim(),price=+$("newPrice").val
   saveAll();renderGrid();renderAdmin();toast("اتضاف الصنف ✅")}
 function changePin(){adminUnlocked=false;store.set("pin",null);openAdmin();toast("اعمل رقم سري جديد")}
 function exportBackup(){
-  const data={settings,items,orders,reviews,staff,visits,orderSeq,orderSeqDate,customer,inventory,manualSales,deletedSaleIds,inventoryBaselineAt};
+  const data={settings,items,orders,reviews,staff,visits,orderSeq,orderSeqDate,customer:sanitizeCustomer(customer),inventory,manualSales,deletedSaleIds,inventoryBaselineAt};
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
   a.download="matbakh-dodo-backup.json";a.click();URL.revokeObjectURL(a.href);toast("نزلت النسخة الاحتياطية ✅");
 }
@@ -1372,7 +1380,7 @@ function importBackup(input){
   const f=input.files[0];if(!f)return;
   f.text().then(t=>{try{const d=JSON.parse(t);
     settings=Object.assign({},DEF_SETTINGS,d.settings||{});delete settings.cash;if(!d.settings||d.settings.zonesVersion!==2){settings.zones=DEF_SETTINGS.zones;settings.zonesVersion=2}items=d.items||items;orders=d.orders||[];
-    reviews=d.reviews||[];staff=d.staff||[];inventory=d.inventory||{};manualSales=d.manualSales||[];deletedSaleIds=d.deletedSaleIds||[];if(d.inventoryBaselineAt)inventoryBaselineAt=d.inventoryBaselineAt;visits=d.visits||0;orderSeq=d.orderSeq||0;orderSeqDate=d.orderSeqDate||"";resetOrderSeqIfNewDay();customer=Object.assign({name:"",phone:"",address:"",zone:"",fulfil:"delivery"},d.customer||customer);
+    reviews=d.reviews||[];staff=d.staff||[];inventory=d.inventory||{};manualSales=d.manualSales||[];deletedSaleIds=d.deletedSaleIds||[];if(d.inventoryBaselineAt)inventoryBaselineAt=d.inventoryBaselineAt;visits=d.visits||0;orderSeq=d.orderSeq||0;orderSeqDate=d.orderSeqDate||"";resetOrderSeqIfNewDay();customer=sanitizeCustomer(d.customer||customer);store.set("customer",customer);
     saveAll();renderHero();renderGrid();renderReviews();renderAdmin();toast("اتسترجعت النسخة ✅");
   }catch(e){toast("الملف ده مش نسخة صحيحة")}});
 }
