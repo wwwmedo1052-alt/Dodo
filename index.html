@@ -879,8 +879,9 @@ function submitReview(){
   if(!name||!text){toast("اكتب اسمك ورأيك الأول");return}
   reviews.unshift({name,stars:+$("rvStars").value,text,ok:false});saveAll();closeSheet();toast("شكرًا! رأيك وصل وهيظهر بعد المراجعة ✅");
 }
-function openAdmin(){
+function openAdmin(forcePin){
   const pin=store.get("pin",null);
+  if(forcePin)adminUnlocked=false;
   if(adminUnlocked)return renderAdmin();
   openSheet(`${xBtn}<div style="text-align:center"><div style="font-size:40px">🔐</div>
   <h2>${pin?"دخول الإدارة":"اعمل رقم سري للإدارة"}</h2>
@@ -1015,8 +1016,25 @@ $("btnOrderNow").onclick=()=>cart.length?openCart():document.getElementById("men
 $("btnReview").onclick=openReview;
 $("btnSettings").onclick=openAdmin;$("btnAdminFoot").onclick=openAdmin;
 const isAdminLink=new URLSearchParams(location.search).get("admin")==="1";
-if(isAdminLink){$("btnSettings").style.display="";setTimeout(openAdmin,400)}
-["hLogo","heroLogo"].forEach(id=>{const el=$(id);if(!el)return;let t=null;const start=e=>{clearTimeout(t);t=setTimeout(()=>{if(navigator.vibrate)navigator.vibrate(30);openAdmin()},800)};const stop=()=>clearTimeout(t);el.addEventListener("pointerdown",start);["pointerup","pointerleave","pointercancel"].forEach(ev=>el.addEventListener(ev,stop));el.addEventListener("contextmenu",e=>e.preventDefault());el.style.webkitTouchCallout="none";el.style.userSelect="none"});
+if(isAdminLink){$("btnSettings").style.display="";openAdmin(true);setTimeout(()=>{if(!$("pinInp"))openAdmin(true)},900)}
+/* Admin entry: long-press (450ms, before Android WebView long-press cancels the
+   pointer) or 3 quick taps on either logo. Explicit entry always asks for PIN. */
+["hLogo","heroLogo"].forEach(id=>{const el=$(id);if(!el)return;let t=null,sx=0,sy=0,taps=[];
+  el.draggable=false;el.style.webkitTouchCallout="none";el.style.userSelect="none";el.style.webkitUserDrag="none";el.style.touchAction="manipulation";
+  const fire=()=>{clearTimeout(t);t=null;if(navigator.vibrate)navigator.vibrate(30);openAdmin(true)};
+  const start=e=>{const p=e.touches?e.touches[0]:e;sx=p.clientX;sy=p.clientY;clearTimeout(t);t=setTimeout(fire,450)};
+  const move=e=>{const p=e.touches?e.touches[0]:e;if(Math.abs(p.clientX-sx)>14||Math.abs(p.clientY-sy)>14){clearTimeout(t);t=null}};
+  const stop=()=>{clearTimeout(t);t=null};
+  el.addEventListener("touchstart",start,{passive:true});
+  el.addEventListener("touchmove",move,{passive:true});
+  ["touchend","touchcancel"].forEach(ev=>el.addEventListener(ev,stop));
+  el.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse")start(e)});
+  el.addEventListener("pointermove",e=>{if(e.pointerType==="mouse")move(e)});
+  ["pointerup","pointerleave","pointercancel"].forEach(ev=>el.addEventListener(ev,e=>{if(e.pointerType==="mouse")stop()}));
+  el.addEventListener("contextmenu",e=>e.preventDefault());
+  el.addEventListener("dragstart",e=>e.preventDefault());
+  el.addEventListener("click",()=>{const now=Date.now();taps=taps.filter(x=>now-x<1200);taps.push(now);if(taps.length>=3){taps=[];fire()}});
+});
 if(!store.get("owner",false)&&!sessionStorage.getItem("dodo_counted")){
   visits++;sessionStorage.setItem("dodo_counted","1");saveAll();
   sb("visits","POST",{page:location.pathname+(location.search||""),referrer:document.referrer||"",user_agent:navigator.userAgent});
