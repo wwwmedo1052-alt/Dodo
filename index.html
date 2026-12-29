@@ -288,12 +288,13 @@ const waNum=()=>"20"+String(settings.whatsapp).replace(/\D/g,"").replace(/^0/,""
 function toast(m){$("toastTxt").textContent=m;$("toast").style.display="flex";clearTimeout(toast.t);toast.t=setTimeout(()=>$("toast").style.display="none",2400)}
 async function sb(table,method="GET",body,prefer){
   if(!SUPABASE_ANON_KEY)return null;
-  try{const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),8000);
-    const r=await fetch(SUPABASE_URL+"/rest/v1/"+table,{method,signal:ctl.signal,keepalive:method!=="GET",
+  const bodyStr=body?JSON.stringify(body):undefined;
+  try{const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),method==="GET"?8000:30000);
+    const r=await fetch(SUPABASE_URL+"/rest/v1/"+table,{method,signal:ctl.signal,keepalive:method!=="GET"&&(!bodyStr||bodyStr.length<60000),
       headers:{apikey:SUPABASE_ANON_KEY,Authorization:"Bearer "+SUPABASE_ANON_KEY,"Content-Type":"application/json",Prefer:prefer||"return=representation"},
-      body:body?JSON.stringify(body):undefined});
-    clearTimeout(t);if(!r.ok){window.lastSbError=r.status;return null}const txt=await r.text();return txt?JSON.parse(txt):true;
-  }catch(e){return null}
+      body:bodyStr});
+    clearTimeout(t);if(!r.ok){window.lastSbError=r.status+" "+(await r.text()).slice(0,200);return null}const txt=await r.text();return txt?JSON.parse(txt):true;
+  }catch(e){window.lastSbError=String(e&&e.message||e);return null}
 }
 async function sbLoad(){
   const srows=await sb("settings?select=*&id=eq.1");
@@ -313,7 +314,7 @@ async function sbSyncMenuSettings(manual){
   const a=await sb("menu_items?on_conflict=id","POST",payload,"resolution=merge-duplicates,return=minimal");
   const b=await sb("settings?id=eq.1","PATCH",{restaurant_name:settings.name,phone:settings.whatsapp,whatsapp:settings.whatsapp,address:settings.address,opening_hours:`${settings.open}:00-${settings.close}:00`,is_open:isOpenNow(),currency:"EGP"},"return=minimal");
   const ok=a!==null&&b!==null;
-  syncStatus=ok?("آخر مزامنة ناجحة: "+new Date().toLocaleString("ar-EG")):("المزامنة ما كملتش — التعديل محفوظ على الجهاز، جرّب تاني: "+new Date().toLocaleString("ar-EG"));
+  syncStatus=ok?("آخر مزامنة ناجحة: "+new Date().toLocaleString("ar-EG")):("المزامنة ما كملتش — التعديل محفوظ على الجهاز، جرّب تاني: "+new Date().toLocaleString("ar-EG")+(window.lastSbError?" ("+window.lastSbError+")":""));
   store.set("syncStatus",syncStatus);
   if(manual)toast(ok?"اتزامنت الأصناف والإعدادات ✅":"المزامنة ما كملتش، التعديل محفوظ محليًا");
   return ok;
