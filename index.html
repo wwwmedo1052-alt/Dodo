@@ -444,7 +444,8 @@ function confirmDetail(id){
   addToCart(id,extras,$("detailNote").value.trim(),detailQty);closeSheet();
 }
 let fulfil="delivery",pay="cash";
-function zonesList(){return String(settings.zones||"").split("\n").map(s=>s.trim()).filter(Boolean).map(s=>{const[a,b]=s.split(":");return{name:(a||"").trim(),fee:+(b||0)}}).filter(z=>z.name)}
+function zonesList(){const z=String(settings.zones||"").split("\n").map(s=>s.trim()).filter(Boolean).map(s=>{const[a,b]=s.split(":");return{name:(a||"").trim(),fee:+(b||0)}}).filter(z=>z.name);z.push({name:"مكان آخر / مش موجود في القائمة",fee:0,other:true});return z}
+function selectedZone(){const zones=zonesList();const sel=$("zoneSel");return fulfil==="delivery"&&zones.length?zones[sel?+sel.value:0]:null}
 function openCart(){
   if(!cart.length){toast("السلة فاضية، اختار أكلة الأول");return}
   fulfil="delivery";pay="cash";
@@ -456,7 +457,7 @@ function openCart(){
     <div id="couponMsg" style="font-size:12.5px;margin-top:5px"></div>
     <label class="f">طريقة الاستلام</label>
     <div class="seg"><button id="segDel" class="on" onclick="setFulfil('delivery')">🛵 توصيل للبيت</button><button id="segPick" onclick="setFulfil('pickup')">🏠 استلام من المحل</button></div>
-    ${zones.length?`<label class="f">منطقة التوصيل</label><select class="inp" id="zoneSel" onchange="renderTotals()">${zones.map((z,i)=>`<option value="${i}">${esc(z.name)} — توصيل ${z.fee} جنيه</option>`).join("")}</select>`:""}
+    ${zones.length?`<label class="f">منطقة التوصيل</label><select class="inp" id="zoneSel" onchange="renderTotals()">${zones.map((z,i)=>`<option value="${i}">${esc(z.name)} — ${z.other?"يتم الاتفاق على الواتساب":"توصيل "+z.fee+" جنيه"}</option>`).join("")}</select>`:""}
     <label class="f">الاسم *</label><input class="inp" id="coName" value="${esc(customer.name)}" placeholder="اسمك">
     <label class="f">رقم الموبايل *</label><input class="inp" id="coPhone" value="${esc(customer.phone)}" placeholder="01xxxxxxxxx" inputmode="tel">
     <label class="f">العنوان بالتفصيل</label><input class="inp" id="coAddr" value="${esc(customer.address)}" placeholder="الشارع، العمارة، علامة مميزة">
@@ -504,7 +505,7 @@ function totals(){
 function renderTotals(){const t=totals();
   $("totals").innerHTML=`<div class="totrow"><span>المجموع</span><span>${t.sub} جنيه</span></div>
   ${t.disc?`<div class="totrow"><span>خصم الكوبون</span><span>−${t.disc} جنيه</span></div>`:""}
-  ${fulfil==="delivery"?`<div class="totrow"><span>التوصيل</span><span>${t.fee?t.fee+" جنيه":"يتحسب عند التأكيد"}</span></div>`:""}
+  ${fulfil==="delivery"?`<div class="totrow"><span>التوصيل</span><span>${t.fee?t.fee+" جنيه":(selectedZone()?.other?"يتم الاتفاق على الواتساب":"يتحسب عند التأكيد")}</span></div>`:""}
   <div class="totrow big"><span>الإجمالي</span><span>${t.total} جنيه</span></div>`;
 }
 function submitOrder(){
@@ -518,7 +519,7 @@ function submitOrder(){
   if(settings.minOrder>0&&t.sub<settings.minOrder)return fail("الحد الأدنى للطلب "+settings.minOrder+" جنيه");
   customer={name,phone,address:addr};
   resetOrderSeqIfNewDay();orderSeq++;const num=orderSeq;
-  const zones=zonesList();const zone=fulfil==="delivery"&&zones.length?zones[+$("zoneSel").value]:null;
+  const zone=selectedZone();
   const order={num,date:new Date().toISOString(),name,phone,address:addr,fulfil,pay,zone:zone?zone.name:"",notes,
     lines:cart.map(l=>({id:l.id,name:itemById(l.id)?.name,price:itemById(l.id)?.price,qty:l.qty,note:l.note,extras:(l.extras||[]).map(x=>itemById(x)?.name).filter(Boolean),total:lineTotal(l)})),
     sub:t.sub,disc:t.disc,fee:t.fee,total:t.total,coupon:appliedCoupon?appliedCoupon.code:"",status:"استلمنا"};
@@ -528,8 +529,8 @@ function submitOrder(){
   const msg=["طلب جديد من منيو مطبخ دودو 🍽","رقم الطلب: "+num,"الاسم: "+name,"الموبايل: "+phone,
     fulfil==="delivery"?("العنوان: "+addr+(zone?" ("+zone.name+")":"")):"استلام من المحل","—",
     ...order.lines.map(l=>`• ${l.name} × ${l.qty} = ${l.total} جنيه`+(l.extras.length?`\n  إضافات: ${l.extras.join("، ")}`:"")+(l.note?`\n  ملاحظة: ${l.note}`:"")),"—",
-    "المجموع: "+t.sub+" جنيه",t.disc?("خصم الكوبون: −"+t.disc+" جنيه"):"",t.fee?("التوصيل: "+t.fee+" جنيه"):"",
-    "الإجمالي: "+t.total+" جنيه","الدفع: "+(pay==="transfer"?("تحويل كاش على "+settings.cash):"كاش عند الاستلام"),
+    "المجموع: "+t.sub+" جنيه",t.disc?("خصم الكوبون: −"+t.disc+" جنيه"):"",t.fee?("التوصيل: "+t.fee+" جنيه"):(zone&&zone.other?"التوصيل: يتم الاتفاق على الواتساب (مكان آخر / مش موجود في القائمة)":""),
+    "الإجمالي: "+t.total+" جنيه"+(zone&&zone.other?" (من غير التوصيل)":""),"الدفع: "+(pay==="transfer"?("تحويل كاش على "+settings.cash):"كاش عند الاستلام"),
     notes?("ملاحظات: "+notes):""].filter(Boolean).join("\n");
   cart=[];appliedCoupon=null;saveAll();renderGrid();
   openSheet(`${xBtn}<div style="text-align:center;padding:10px 0"><div style="font-size:46px">✅</div>
