@@ -620,7 +620,8 @@ items.forEach(i=>{const d=DEFAULT_ITEMS.find(x=>x.id===i.id);if(d&&!i.customImg)
 items.forEach(i=>{if(i.name==="سلطة تونة"){i.category="سلطات";i.price=290}});
 let cart=store.get("cart",[]),customer=Object.assign({name:"",phone:"",address:"",zone:"",fulfil:"delivery"},store.get("customer",{}));
 function saveCustomerDraft(){store.set("customer",customer)}
-let phoneLookupDone="",registeredPhone="",returningSaved=false;
+let phoneLookupDone="",registeredPhone="",returningSaved=false,checkoutSavedPhone="";
+function clearSavedCustomer(){customer={name:"",phone:"",address:"",zone:"",fulfil};saveCustomerDraft();returningSaved=false;registeredPhone="";phoneLookupDone="";checkoutSavedPhone="";["coName","coPhone","coAddr"].forEach(id=>{const el=$(id);if(el)el.value=""});document.querySelectorAll(".coChip.show").forEach(el=>el.classList.remove("show"));renderReturningBanner();updateCheckoutSteps()}
 function renderReturningBanner(){const el=$("returningBanner");if(!el)return;const ph=($("coPhone")?.value||"").replace(/\D/g,"");el.hidden=false;
   const side=(pill,small)=>`<div class="coWelcomeSide"><span class="coPill">${pill}</span><small>${small}</small></div>`;
   const wrap=(title,body,pill,small)=>`<div class="coAvatar"><img src="${LOGO}" alt=""><i>✓</i></div><div class="coWelcomeTxt"><h3>${title}</h3><p>${body}</p></div>${side(pill,small)}`;
@@ -1228,7 +1229,7 @@ function zoneBtnHtml(z){return `<span class="coFieldIcon"><svg viewBox="0 0 24 2
 function openCart(){
   if(!cart.length){toast("السلة فاضية، اختار أكلة الأول");return}
   fulfil=customer.fulfil==="pickup"?"pickup":"delivery";restoreZoneIdx();
-  returningSaved=!!(String(customer.name||"").trim()&&/^01[0-9]{9}$/.test(String(customer.phone||"").replace(/\D/g,"")));phoneLookupDone="";
+  returningSaved=!!(String(customer.name||"").trim()&&/^01[0-9]{9}$/.test(String(customer.phone||"").replace(/\D/g,"")));checkoutSavedPhone=returningSaved?String(customer.phone).replace(/\D/g,""):"";phoneLookupDone="";
   const zones=zonesList();
   const z0=zones.length?zones[Math.min(zoneIdx,zones.length-1)]:null;
   openSheet(`<div class="co2${fulfil==="pickup"?" fulfil-pickup":""}" id="coRoot">
@@ -1243,15 +1244,15 @@ function openCart(){
     <section class="coCard"><div class="coCardHead"><div class="ttl"><span class="coHeadCheck">✓</span><div><h3>طلبك</h3><p>راجع الأصناف والكمية قبل التأكيد</p></div></div></div><div id="cartLines"></div></section>
     <section class="coCard">
       <div class="coCardHead"><div class="ttl"><span class="coHeadCheck">✓</span><div><h3 id="coDataTitle">${fulfil==="pickup"?"بيانات الاستلام":"بيانات التوصيل"}</h3><p>${returningSaved?"تم تعبئتها تلقائياً من آخر طلب":"اكتب بياناتك وهتتحفظ لطلبك الجاي"}</p></div></div>
-      <button type="button" class="coEdit" onclick="document.getElementById('coName').focus()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>تعديل</button></div>
+      <button type="button" class="coEdit" onclick="clearSavedCustomer()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>${returningSaved?"مش أنا؟ امسح البيانات":"تعديل"}</button></div>
       <div class="coField"><span class="coFieldIcon"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5Z"/></svg></span>
-        <div class="coFieldMain"><label for="coName">الاسم بالكامل *</label><input id="coName" name="name" autocomplete="name" value="${esc(customer.name||"")}" placeholder="اسمك"></div>
+        <div class="coFieldMain"><label for="coName">الاسم بالكامل *</label><input id="coName" name="name" autocomplete="off" value="${esc(customer.name||"")}" placeholder="اسمك"></div>
         <span class="coCheck" id="chkName">✓</span></div>
       <div class="coField"><span class="coFieldIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18.5h2"/></svg></span>
-        <div class="coFieldMain"><label for="coPhone">رقم الموبايل *</label><input id="coPhone" name="phone" autocomplete="tel" value="${esc(customer.phone||"")}" placeholder="01xxxxxxxxx" inputmode="tel"><span class="coChip" id="coPhoneChip">✓ رقم أساسي</span></div>
+        <div class="coFieldMain"><label for="coPhone">رقم الموبايل *</label><input id="coPhone" name="phone" autocomplete="off" value="${esc(customer.phone||"")}" placeholder="01xxxxxxxxx" inputmode="tel"><span class="coChip" id="coPhoneChip">✓ رقم أساسي</span></div>
         <span class="coCheck" id="chkPhone">✓</span></div>
       <div class="coField coDeliveryOnly"><span class="coFieldIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg></span>
-        <div class="coFieldMain"><label for="coAddr">العنوان بالتفصيل</label><input id="coAddr" name="address" autocomplete="street-address" value="${esc(customer.address||"")}" placeholder="الشارع، العمارة، علامة مميزة">${customer.address?'<span class="coChip show">🔖 العنوان المحفوظ</span>':""}</div>
+        <div class="coFieldMain"><label for="coAddr">العنوان بالتفصيل</label><input id="coAddr" name="address" autocomplete="off" value="${esc(customer.address||"")}" placeholder="الشارع، العمارة، علامة مميزة">${customer.address?'<span class="coChip show">🔖 العنوان المحفوظ</span>':""}</div>
         <span class="coCheck" id="chkAddr">✓</span></div>
       ${z0?`<button type="button" class="coField coZoneBtn coDeliveryOnly" id="zoneBtn" onclick="openZonePicker()">${zoneBtnHtml(z0)}</button>`:""}
       <div class="coField coNotes"><span class="coFieldIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>
@@ -1269,7 +1270,7 @@ function openCart(){
     <button type="button" class="coBackLink" onclick="closeSheet()">رجوع للمنيو</button></div>
   </div>`);
   renderCartLines();renderTotals();updateCheckoutSteps();renderReturningBanner();lookupCustomerByPhone();
-  ["coName","coPhone","coAddr","coNotes"].forEach(id=>{const el=$(id);if(el){el.addEventListener("input",()=>{updateCheckoutSteps();const n=$("coName").value.trim(),ph=$("coPhone").value.replace(/\D/g,""),ad=$("coAddr").value.trim();if(n)customer.name=n;if(ph)customer.phone=ph;if(ad)customer.address=ad;saveCustomerDraft()});el.addEventListener("focus",updateCheckoutSteps);if(id==="coPhone"){el.addEventListener("blur",lookupCustomerByPhone);el.addEventListener("input",()=>{renderReturningBanner();if(/^01[0-9]{9}$/.test(el.value.replace(/\D/g,"")))lookupCustomerByPhone()})}}});
+  ["coName","coPhone","coAddr","coNotes"].forEach(id=>{const el=$(id);if(el){el.addEventListener("input",()=>{const ph=$("coPhone").value.replace(/\D/g,"");if(checkoutSavedPhone&&ph!==checkoutSavedPhone){customer.name="";customer.address="";customer.zone="";$("coName").value="";$("coAddr").value="";returningSaved=false;checkoutSavedPhone="";document.querySelectorAll(".coChip.show").forEach(x=>x.classList.remove("show"))}customer.name=$("coName").value.trim();customer.phone=ph;customer.address=$("coAddr").value.trim();saveCustomerDraft();updateCheckoutSteps()});el.addEventListener("focus",updateCheckoutSteps);if(id==="coPhone"){el.addEventListener("blur",lookupCustomerByPhone);el.addEventListener("input",()=>{renderReturningBanner();if(/^01[0-9]{9}$/.test(el.value.replace(/\D/g,"")))lookupCustomerByPhone()})}}});
 }
 function checkoutReady(){const name=$("coName")?.value.trim(),phone=($("coPhone")?.value||"").replace(/\D/g,""),addr=$("coAddr")?.value.trim();return !!name&&/^01[0-9]{9}$/.test(phone)&&(fulfil!=="delivery"||!!addr)}
 function updateCheckoutSteps(){if(!$("coStep1"))return;const stage=checkoutReady()?3:2;[1,2,3].forEach(n=>$("coStep"+n).classList.toggle("on",n<=stage));
@@ -1348,7 +1349,7 @@ function renderReviews(){
 }
 function openReview(){
   openSheet(`${xBtn}<h2>اكتب رأيك</h2><div class="sub">رأيك بيظهر بعد موافقة الإدارة</div>
-  <label class="f">اسمك</label><input class="inp" id="rvName" value="${esc(customer.name)}">
+  <label class="f">اسمك</label><input class="inp" id="rvName" value="">
   <label class="f">تقييمك</label><select class="inp" id="rvStars"><option value="5">★★★★★ ممتاز</option><option value="4">★★★★ كويس جدًا</option><option value="3">★★★ كويس</option><option value="2">★★ مقبول</option><option value="1">★ ضعيف</option></select>
   <label class="f">رأيك</label><textarea class="inp" id="rvText" placeholder="قولنا رأيك في الأكل والخدمة"></textarea>
   <button class="btn green full" onclick="submitReview()">ابعت رأيك</button>`);
@@ -1486,7 +1487,7 @@ function addItem(){const name=$("newName").value.trim(),price=+$("newPrice").val
   saveAll();renderGrid();renderAdmin();toast("اتضاف الصنف ✅")}
 function changePin(){adminUnlocked=false;store.set("pin",null);openAdmin();toast("اعمل رقم سري جديد")}
 function exportBackup(){
-  const data={settings,items,orders,reviews,staff,visits,orderSeq,orderSeqDate,customer,inventory,manualSales,deletedSaleIds,inventoryBaselineAt};
+  const data={settings,items,orders,reviews,staff,visits,orderSeq,orderSeqDate,inventory,manualSales,deletedSaleIds,inventoryBaselineAt};
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
   a.download="matbakh-dodo-backup.json";a.click();URL.revokeObjectURL(a.href);toast("نزلت النسخة الاحتياطية ✅");
 }
@@ -1494,7 +1495,7 @@ function importBackup(input){
   const f=input.files[0];if(!f)return;
   f.text().then(t=>{try{const d=JSON.parse(t);
     settings=Object.assign({},DEF_SETTINGS,d.settings||{});delete settings.cash;if(!d.settings||d.settings.zonesVersion!==2){settings.zones=DEF_SETTINGS.zones;settings.zonesVersion=2}items=d.items||items;orders=d.orders||[];
-    reviews=d.reviews||[];staff=d.staff||[];inventory=d.inventory||{};manualSales=d.manualSales||[];deletedSaleIds=d.deletedSaleIds||[];if(d.inventoryBaselineAt)inventoryBaselineAt=d.inventoryBaselineAt;visits=d.visits||0;orderSeq=d.orderSeq||0;orderSeqDate=d.orderSeqDate||"";resetOrderSeqIfNewDay();customer=Object.assign({name:"",phone:"",address:"",zone:"",fulfil:"delivery"},d.customer||customer);
+    reviews=d.reviews||[];staff=d.staff||[];inventory=d.inventory||{};manualSales=d.manualSales||[];deletedSaleIds=d.deletedSaleIds||[];if(d.inventoryBaselineAt)inventoryBaselineAt=d.inventoryBaselineAt;visits=d.visits||0;orderSeq=d.orderSeq||0;orderSeqDate=d.orderSeqDate||"";resetOrderSeqIfNewDay();/* customer data is device-only; never restore it from a backup */
     saveAll();renderHero();renderGrid();renderReviews();renderAdmin();toast("اتسترجعت النسخة ✅");
   }catch(e){toast("الملف ده مش نسخة صحيحة")}});
 }
