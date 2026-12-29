@@ -418,6 +418,43 @@ body{background:var(--cream)}
  .coSeg button{padding:10px;gap:7px}.coSeg .coSegIcon svg{width:28px;height:28px}.coSeg .coSegTxt b{font-size:14.5px}
  .coTrust{font-size:11.5px}
 }
+
+/* Landing identity + proportional checkout palette: 60% cream, 30% deep green, 10% gold. */
+.landingGate{position:fixed;inset:0;z-index:85;display:none;align-items:center;justify-content:center;padding:18px;background:radial-gradient(120% 70% at 85% 0,#fff3cf 0,#fdf6df 48%,#f7efdb 100%)}
+.landingGate.show{display:flex}
+.landingCard{width:min(440px,100%);max-height:94dvh;overflow:auto;background:#fffdf8;border:1.5px solid #e7d6a4;border-radius:26px;padding:24px 20px calc(20px + env(safe-area-inset-bottom));box-shadow:0 24px 60px rgba(10,61,40,.18);color:#17301f;text-align:center}
+.landingLogo{width:92px;height:92px;border-radius:50%;object-fit:cover;border:3px solid #c49a3a;box-shadow:0 10px 26px rgba(10,61,40,.18)}
+.landingCard h1{margin:12px 0 4px;font-size:30px;line-height:1.25;color:#0a4d33;font-weight:900}
+.landingCard .landSub{margin:0 auto 18px;max-width:340px;color:#5f6a5c;font-size:15px;line-height:1.75}
+.landingField{text-align:right;margin-bottom:12px}
+.landingField label{display:block;font-size:13px;font-weight:800;color:#435044;margin:0 4px 6px}
+.landingField input{width:100%;min-height:54px;border:1.5px solid #e2d2a2;border-radius:16px;background:#fffaf0;padding:12px 15px;font:inherit;font-size:16px;font-weight:800;color:#0a4d33;outline:0}
+.landingField input:focus{border-color:#0d6b45;box-shadow:0 0 0 3px rgba(13,107,69,.14);background:#fffdf8}
+#landingPhone{direction:ltr;text-align:right;unicode-bidi:plaintext;letter-spacing:.4px}
+.landingErr{display:none;background:#fdecec;border:1px solid #f0c9c6;color:#8a2d24;border-radius:13px;padding:10px 12px;margin:4px 0 12px;font-size:14px;font-weight:700;line-height:1.6;text-align:right}
+.landingBtn{width:100%;min-height:56px;border:1.5px solid #c49a3a;border-radius:17px;background:linear-gradient(120deg,#083f2b,#0d5c3d);color:#fff;font:inherit;font-size:18px;font-weight:900;box-shadow:0 14px 30px rgba(10,61,40,.24);cursor:pointer}
+.landingBtn:disabled{opacity:.55;cursor:wait}
+.landingGuest{width:100%;min-height:46px;margin-top:8px;border:0;background:transparent;color:#0a4d33;font:inherit;font-size:15px;font-weight:900;cursor:pointer}
+.landingNote{margin:10px 4px 0;color:#7a7d6d;font-size:12.5px;line-height:1.7}
+.sheet:has(>.co2){background:linear-gradient(180deg,#fff8e8 0,#fdf6df 42%,#fffaf0 100%)}
+.co2{--co-cream:#fffdf8;--co-cream2:#fffaf0;--co-green:#0a4d33;--co-green2:#0d6b45;--co-gold:#c49a3a;--co-line:#e7d6a4;--co-muted:#5f6a5c;color:#17301f}
+.coWelcome{background:linear-gradient(120deg,#083f2b,#0a4d33 62%,#0d5c3d);border-color:rgba(196,154,58,.75);box-shadow:0 12px 28px rgba(10,61,40,.22)}
+.coConfirm{background:linear-gradient(120deg,#083f2b,#0a4d33 62%,#0d5c3d);border-color:rgba(196,154,58,.8);box-shadow:0 12px 28px rgba(10,61,40,.24)}
+.coCard,.coField,.coSeg button,.co2 #cartLines .line{background:var(--co-cream);border-color:var(--co-line);box-shadow:0 6px 20px rgba(122,92,0,.055)}
+.coField:focus-within{border-color:var(--co-green2);box-shadow:0 0 0 3px rgba(13,107,69,.13)}
+.coFieldIcon{background:#e4f1e7;color:var(--co-green2)}
+.coCheck,.coHeadCheck,.coAvatar i{background:var(--co-green2)}
+.coChip{background:#e4f1e7;color:var(--co-green)}
+.co2 .steps span{background:#f1e6c4;color:#6d5b25}
+.co2 .steps span.on{background:linear-gradient(90deg,#0a4d33,#0d6b45);box-shadow:0 4px 12px rgba(10,61,40,.18)}
+.coSeg button.on{background:#edf6ef;border-color:var(--co-green2);box-shadow:0 6px 18px rgba(10,61,40,.10)}
+.coSeg button.on .coRadio{border-color:var(--co-green2)}.coSeg button.on .coRadio::after{background:var(--co-green2)}
+.coTotals{background:linear-gradient(180deg,#fffdf8,#fff6df);border-color:var(--co-line)}
+.coBrand b,.coTitleRow h2,.coFieldMain input,.coFieldMain textarea,.coZoneVal strong,.coTotals .totrow.big,.coTotals .totrow.big span:last-child,.co2 #cartLines .line b,.co2 #cartLines .lt{color:var(--co-green)}
+.coBrand span,.coZoneVal b,.coTotals .totrow.big small{color:#a87f24}
+.coBagBadge{background:var(--co-gold)}
+.coSeg .coFee{background:#f3e3ae;color:#6d5200}
+@media(prefers-reduced-motion:reduce){.landingGate *{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
@@ -475,6 +512,20 @@ body{background:var(--cream)}
 <a class="wafloat" id="waFloat" target="_blank" rel="noopener" aria-label="واتساب"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.3Z"/></svg></a>
 <button id="toTop" aria-label="ارجع لفوق" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button><div class="cartbar" id="cartBar" aria-live="polite"><span id="cartBarTxt"></span><button class="go" id="btnCartBar">عرض الطلب</button></div>
 <div class="overlay" id="overlay"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+
+<div class="landingGate" id="landingGate" role="dialog" aria-modal="true" aria-labelledby="landingTitle">
+  <form class="landingCard" onsubmit="return submitLanding(event)">
+    <img class="landingLogo" id="landingLogo" alt="لوجو مطبخ دودو">
+    <h1 id="landingTitle">أهلاً بيك في مطبخ دودو</h1>
+    <p class="landSub">اكتب اسمك ورقم موبايلك أول مرة بس، عشان طلبك يبقى جاهز ومايحصلش لخبطة بينك وبين عميل تاني.</p>
+    <div class="landingField"><label for="landingName">الاسم بالكامل</label><input id="landingName" name="name" autocomplete="off" placeholder="اسمك"></div>
+    <div class="landingField"><label for="landingPhone">رقم الموبايل</label><input id="landingPhone" name="phone" autocomplete="off" inputmode="tel" placeholder="01xxxxxxxxx"></div>
+    <div class="landingErr" id="landingErr" role="alert"></div>
+    <button class="landingBtn" id="landingBtn" type="submit">ادخل المنيو</button>
+    <button class="landingGuest" type="button" onclick="skipLanding()">تصفح كزائر</button>
+    <p class="landingNote">بياناتك بتتحفظ على سيرفر المطعم برقم موبايلك، ومش بتتحفظ على الجهاز.</p>
+  </form>
+</div>
 <div class="toast" id="toast"><span id="toastTxt"></span></div>
 <script>
 "use strict";
@@ -504,10 +555,68 @@ const sanitizeCustomer=c=>{c=Object.assign({name:"",phone:"",address:"",zone:"",
 let cart=store.get("cart",[]),customer=clearedCustomer();store.remove("customer");
 function saveCustomerDraft(){customer=sanitizeCustomer(customer);store.remove("customer")}
 let phoneLookupDone="",registeredPhone="",registeredName="",autoFilledName="",returningSaved=false;
+let landingIdentity=null;
+const normNameKey=n=>String(n||"").trim().replace(/[\u064B-\u065F\u0670\u0640]/g,"").replace(/[إأآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/[^\p{L}\p{N}\s]/gu," ").replace(/\s+/g," ").trim().toLowerCase();
+const sameCustomerName=(a,b)=>{const x=normNameKey(a),y=normNameKey(b);if(!x||!y)return false;return x===y||x.split(" ")[0]===y.split(" ")[0]};
+async function fetchCustomerName(ph){
+  if(isOwnerPhone(ph)||!/^01[0-9]{9}$/.test(ph))return "";
+  try{
+    const rpc=await sb("rpc/customer_name_by_phone","POST",{p_phone:ph});
+    if(typeof rpc==="string")return rpc.trim();
+    if(Array.isArray(rpc)&&rpc[0])return String(rpc[0].name||rpc[0].customer_name||"").trim();
+    if(rpc&&typeof rpc==="object")return String(rpc.name||"").trim();
+    const rows=await sb("customers?select=name&phone=eq."+encodeURIComponent(ph)+"&limit=1");
+    if(Array.isArray(rows)&&rows[0])return String(rows[0].name||"").trim();
+  }catch(e){}
+  return "";
+}
+function landingError(m){const e=$("landingErr");if(e){e.textContent=m||"";e.style.display=m?"block":"none"}}
+function openLanding(){
+  if(new URLSearchParams(location.search).get("admin")==="1"||store.get("owner",false))return;
+  const g=$("landingGate");if(!g)return;
+  const img=$("landingLogo");if(img)img.src=LOGO;
+  landingError("");
+  g.classList.add("show");document.body.style.overflow="hidden";
+}
+function closeLanding(){const g=$("landingGate");if(g)g.classList.remove("show");document.body.style.overflow=""}
+function skipLanding(){landingIdentity=null;closeLanding()}
+function changeCustomerIdentity(){
+  landingIdentity=null;customer=clearedCustomer();store.remove("customer");
+  registeredPhone="";registeredName="";autoFilledName="";phoneLookupDone="";
+  closeSheet();openLanding();
+}
+async function submitLanding(ev){
+  if(ev)ev.preventDefault();
+  const name=$("landingName").value.trim().replace(/\s+/g," "),phone=normPhone($("landingPhone").value),btn=$("landingBtn");
+  landingError("");
+  if(name.length<2){landingError("اكتب اسمك الأول");$("landingName").focus();return false}
+  if(!/^01[0-9]{9}$/.test(phone)){landingError("اكتب رقم موبايل صح 11 رقم بيبدأ بـ 01");$("landingPhone").focus();return false}
+  if(isOwnerPhone(phone)){landingError("الرقم ده خاص بالمطعم، ادخل كزائر أو اكتب رقم العميل");return false}
+  btn.disabled=true;btn.textContent="بنحفظ بياناتك…";
+  try{
+    const foundName=await fetchCustomerName(phone);
+    if(foundName&&!sameCustomerName(name,foundName)){
+      landingError("الرقم ده متسجل عندنا باسم مختلف. راجع الاسم ورقم الموبايل عشان مايحصلش لخبطة، أو ادخل كزائر.");
+      return false;
+    }
+    if(!foundName){
+      const saved=await sb("customers?on_conflict=phone","POST",{name,phone,address:""},"resolution=ignore-duplicates,return=minimal");
+      if(saved===null){landingError("مقدرناش نحفظ بياناتك على السيرفر دلوقتي. جرّب تاني أو ادخل كزائر.");return false}
+    }
+    landingIdentity={name:foundName||name,phone};
+    customer={name:landingIdentity.name,phone,address:"",zone:"",fulfil:"delivery"};
+    registeredPhone=phone;registeredName=landingIdentity.name;autoFilledName=landingIdentity.name;phoneLookupDone=phone;
+    store.remove("customer");closeLanding();
+    toast(foundName?("أهلاً بيك تاني يا "+landingIdentity.name.split(" ")[0]+" 👋"):("أهلاً بيك يا "+landingIdentity.name.split(" ")[0]+" 👋"));
+    return false;
+  }finally{btn.disabled=false;btn.textContent="ادخل المنيو"}
+}
+
 function renderReturningBanner(){const el=$("returningBanner");if(!el)return;const ph=($("coPhone")?.value||"").replace(/\D/g,"");el.hidden=false;
   const side=(pill,small)=>`<div class="coWelcomeSide"><span class="coPill">${pill}</span><small>${small}</small></div>`;
   const wrap=(title,body,pill,small)=>`<div class="coAvatar"><img src="${LOGO}" alt=""><i>✓</i></div><div class="coWelcomeTxt"><h3>${title}</h3><p>${body}</p></div>${side(pill,small)}`;
   if(isOwnerPhone(ph))el.innerHTML=wrap("أهلاً بيك 👋","اكتب بيانات الطلب","✓ طلبك في خطوة واحدة","♡ أكل المطاعم من البيت");
+  else if(landingIdentity&&ph===landingIdentity.phone)el.innerHTML=wrap("أهلاً بيك يا "+esc(landingIdentity.name.split(" ")[0])+" 👋","اسمك ورقمك جاهزين من دخولك، اكتب العنوان وكمّل طلبك","✓ بياناتك جاهزة","♡ أكل المطاعم من البيت");
   else if(registeredPhone&&ph===registeredPhone&&registeredName)el.innerHTML=wrap("أهلاً بيك تاني يا "+esc(registeredName.split(" ")[0])+" 👋","اسمك ظهر من طلبك اللي فات، كمّل عنوانك واطلب على طول","✓ متسجل عندنا","♡ شكرًا لثقتك فينا");
   else if(registeredPhone&&ph===registeredPhone)el.innerHTML=wrap("رقمك متسجل عندنا ✅","كمّل بياناتك واطلب على طول","✓ متسجل عندنا","♡ شكرًا لثقتك فينا");
   else el.innerHTML=wrap("أهلاً بيك 👋","اكتب بياناتك مرة واحدة، وهتتحفظ لطلبك الجاي","✓ طلبك في خطوة واحدة","♡ أكل المطاعم من البيت");}
@@ -734,9 +843,9 @@ function copyOrderWaLink(num){const o=orders.find(x=>x.num===num);if(!o)return;c
 let audioCtx=null;
 function alertSound(){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();[880,1174,880].forEach((f,i)=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.frequency.value=f;o.connect(g);g.connect(audioCtx.destination);const t=audioCtx.currentTime+i*.22;g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.start(t);o.stop(t+.21)})}catch(e){}}
 /* إشعارات والموقع مقفول (Web Push) تحتاج خادم إرسال: المفتاح العام VAPID هنا،
-   والمفتاح الخاص على الخادم فقط ولا يوضع في الموقع أبدًا. فارغ = لم تُفعَّل خدمة الإرسال بعد.
+   والمفتاح الخاص على الخادم فقط ولا يوضع في الموقع أبدًا.
    خطوات التفعيل الكاملة في PUSH_NOTIFICATIONS.md بجانب هذا الملف في المستودع. */
-const VAPID_PUBLIC_KEY="";
+const VAPID_PUBLIC_KEY="BMyqbIi6nqymseSnWRYMzr17rAvmllDD_dHk11RfRxdUlEBQfLqCUaOqShHZvotBeV_aL4m9alqS_dOK-3NwPTI";
 let swReg=null;
 async function registerServiceWorker(){
   if(swReg)return swReg;
@@ -753,9 +862,14 @@ async function ensurePushSubscription(){
   const reg=await registerServiceWorker();
   if(!reg||!("PushManager" in window))return{ok:false,reason:"unsupported"};
   try{
-    const sub=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(VAPID_PUBLIC_KEY)});
-    store.set("pushSubscription",sub.toJSON());
-    const saved=await sb("push_subscriptions","POST",{endpoint:sub.endpoint,subscription:sub.toJSON(),user_agent:navigator.userAgent},"resolution=ignore-duplicates,return=minimal");
+    const appKey=urlBase64ToUint8Array(VAPID_PUBLIC_KEY);
+    let sub=await reg.pushManager.getSubscription();
+    /* اشتراك قديم بمفتاح مختلف لن يقبله خادم الإرسال: يُلغى ويُنشأ اشتراك بالمفتاح الحالي */
+    if(sub){const oldKey=sub.options&&sub.options.applicationServerKey?new Uint8Array(sub.options.applicationServerKey):null;
+      if(!oldKey||oldKey.length!==appKey.length||oldKey.some((b,i)=>b!==appKey[i])){await sub.unsubscribe();sub=null}}
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:appKey});
+    const subJson=sub.toJSON();store.set("pushSubscription",subJson);
+    const saved=await sb("push_subscriptions?on_conflict=endpoint","POST",{endpoint:sub.endpoint,p256dh:subJson.keys&&subJson.keys.p256dh,auth:subJson.keys&&subJson.keys.auth,user_agent:navigator.userAgent},"resolution=ignore-duplicates,return=minimal");
     return{ok:saved!==null,reason:saved!==null?"subscribed":"subscription-not-saved"};
   }catch(e){return{ok:false,reason:String(e&&e.message||e)}}
 }
@@ -1111,8 +1225,8 @@ function pickZone(i){zoneIdx=i;const pz=selectedZone();if(pz){customer.zone=pz.n
 function zoneBtnHtml(z){return `<span class="coFieldIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg></span><span class="coFieldMain"><label>منطقة التوصيل — سوهاج</label><span class="coZoneVal"><strong>${esc(z.name)}</strong><b>${z.other?"يتم الاتفاق على الواتساب":z.fee+" جنيه"}</b><span class="chev">▾</span></span></span><span class="coCheck show">✓</span>`}
 function openCart(){
   if(!cart.length){toast("السلة فاضية، اختار أكلة الأول");return}
-  customer=clearedCustomer();store.remove("customer");fulfil="delivery";zoneIdx=0;
-  returningSaved=false;phoneLookupDone="";registeredPhone="";registeredName="";autoFilledName="";
+  customer=landingIdentity?{name:landingIdentity.name,phone:landingIdentity.phone,address:"",zone:"",fulfil:"delivery"}:clearedCustomer();store.remove("customer");fulfil="delivery";zoneIdx=0;
+  returningSaved=!!landingIdentity;phoneLookupDone=landingIdentity?landingIdentity.phone:"";registeredPhone=landingIdentity?landingIdentity.phone:"";registeredName=landingIdentity?landingIdentity.name:"";autoFilledName=landingIdentity?landingIdentity.name:"";
   const zones=zonesList();
   const z0=zones.length?zones[Math.min(zoneIdx,zones.length-1)]:null;
   openSheet(`<div class="co2${fulfil==="pickup"?" fulfil-pickup":""}" id="coRoot">
@@ -1126,8 +1240,8 @@ function openCart(){
     <div class="steps" aria-label="خطوات الطلب"><span id="coStep1" class="on">١ راجع طلبك</span><span id="coStep2">٢ بياناتك</span><span id="coStep3">٣ ابعت واتساب</span></div>
     <section class="coCard"><div class="coCardHead"><div class="ttl"><span class="coHeadCheck">✓</span><div><h3>طلبك</h3><p>راجع الأصناف والكمية قبل التأكيد</p></div></div></div><div id="cartLines"></div></section>
     <section class="coCard">
-      <div class="coCardHead"><div class="ttl"><span class="coHeadCheck">✓</span><div><h3 id="coDataTitle">${fulfil==="pickup"?"بيانات الاستلام":"بيانات التوصيل"}</h3><p>اكتب رقم موبايلك ولو طلبت قبل كده اسمك هيظهر تلقائياً</p></div></div>
-      <button type="button" class="coEdit" onclick="document.getElementById('coName').focus()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>تعديل</button></div>
+      <div class="coCardHead"><div class="ttl"><span class="coHeadCheck">✓</span><div><h3 id="coDataTitle">${fulfil==="pickup"?"بيانات الاستلام":"بيانات التوصيل"}</h3><p>${landingIdentity?"اسمك ورقمك جاهزين، اكتب العنوان لكل طلب":"اكتب رقم موبايلك ولو طلبت قبل كده اسمك هيظهر تلقائياً"}</p></div></div>
+      <button type="button" class="coEdit" onclick="${landingIdentity?"changeCustomerIdentity()":"document.getElementById('coName').focus()"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>${landingIdentity?"مش أنا؟":"تعديل"}</button></div>
       <div class="coField"><span class="coFieldIcon"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5Z"/></svg></span>
         <div class="coFieldMain"><label for="coName">الاسم بالكامل *</label><input id="coName" name="name" autocomplete="off" value="${esc(customer.name||"")}" placeholder="اسمك"></div>
         <span class="coCheck" id="chkName">✓</span></div>
@@ -1153,7 +1267,8 @@ function openCart(){
     <button type="button" class="coBackLink" onclick="closeSheet()">رجوع للمنيو</button></div>
   </div>`);
   renderCartLines();renderTotals();updateCheckoutSteps();renderReturningBanner();lookupCustomerByPhone();
-  ["coName","coPhone","coAddr","coNotes"].forEach(id=>{const el=$(id);if(el){el.addEventListener("input",()=>{const ph=normPhone($("coPhone").value);if(isOwnerPhone(ph)){customer=clearedCustomer(customer);store.remove("customer");returningSaved=false;registeredPhone="";registeredName="";autoFilledName="";phoneLookupDone="";if(id==="coPhone"){$("coName").value="";$("coAddr").value=""}updateCheckoutSteps();renderReturningBanner();return}customer.name=$("coName").value.trim();customer.phone=ph;customer.address=$("coAddr").value.trim();if(id==="coName"&&customer.name!==autoFilledName)autoFilledName="";saveCustomerDraft();updateCheckoutSteps()});el.addEventListener("focus",updateCheckoutSteps);if(id==="coPhone"){el.addEventListener("blur",lookupCustomerByPhone);el.addEventListener("input",()=>{renderReturningBanner();lookupCustomerByPhone()})}}});
+  ["coName","coPhone","coAddr","coNotes"].forEach(id=>{const el=$(id);if(el){el.addEventListener("input",()=>{const ph=normPhone($("coPhone").value);if(isOwnerPhone(ph)){landingIdentity=null;customer=clearedCustomer(customer);store.remove("customer");returningSaved=false;registeredPhone="";registeredName="";autoFilledName="";phoneLookupDone="";if(id==="coPhone"){$("coName").value="";$("coAddr").value=""}updateCheckoutSteps();renderReturningBanner();return}if(id==="coPhone"&&((landingIdentity&&ph!==landingIdentity.phone)||(registeredPhone&&ph!==registeredPhone)||(autoFilledName&&ph!==registeredPhone))){landingIdentity=null;registeredPhone="";registeredName="";autoFilledName="";phoneLookupDone="";$("coName").value="";$("coAddr").value="";customer.zone="";zoneIdx=0;const zb=$("zoneBtn");if(zb&&zonesList()[0])zb.innerHTML=zoneBtnHtml(zonesList()[0]);renderTotals()}
+customer.name=$("coName").value.trim();customer.phone=ph;customer.address=$("coAddr").value.trim();if(id==="coName"&&customer.name!==autoFilledName)autoFilledName="";saveCustomerDraft();updateCheckoutSteps()});el.addEventListener("focus",updateCheckoutSteps);if(id==="coPhone"){el.addEventListener("blur",lookupCustomerByPhone);el.addEventListener("input",()=>{renderReturningBanner();lookupCustomerByPhone()})}}});
 }
 function checkoutReady(){const name=$("coName")?.value.trim(),phone=($("coPhone")?.value||"").replace(/\D/g,""),addr=$("coAddr")?.value.trim();return !!name&&/^01[0-9]{9}$/.test(phone)&&(fulfil!=="delivery"||!!addr)}
 function updateCheckoutSteps(){if(!$("coStep1"))return;const stage=checkoutReady()?3:2;[1,2,3].forEach(n=>$("coStep"+n).classList.toggle("on",n<=stage));
@@ -1185,15 +1300,20 @@ function renderTotals(){const t=totals();const el=$("totals");if(!el)return;
   const df=$("coDelFee");if(df)df.textContent=selectedZone()?.other?"يتم الاتفاق واتساب":(t.fee?t.fee+" ج":"التوصيل داخل سوهاج");
   const bag=$("coBagCount");if(bag)bag.textContent=cartCount();
 }
-function submitOrder(){
+async function submitOrder(){
   if(!cart.length){toast("السلة فاضية");return}
   cart=cart.filter(l=>{const i=itemById(l.id);return i&&i.available!==false});if(!cart.length){saveAll();renderGrid();toast("الأصناف دي بقت مش متاحة");return}
-  const name=$("coName").value.trim(),phone=normPhone($("coPhone").value),addr=$("coAddr").value.trim(),notes=$("coNotes").value.trim();
+  let name=$("coName").value.trim();const phone=normPhone($("coPhone").value),addr=$("coAddr").value.trim(),notes=$("coNotes").value.trim();
   const err=$("coErr");err.style.display="none";
   const fail=m=>{err.textContent=m;err.style.display="block"};
   if(!name){$("coName").focus();return fail("اكتب اسمك الأول")}
   if(!/^01[0-9]{9}$/.test(phone)){$("coPhone").focus();return fail("اكتب رقم موبايل صح 11 رقم بيبدأ بـ 01")}
   if(fulfil==="delivery"&&!addr){$("coAddr").focus();return fail("اكتب العنوان بالتفصيل عشان التوصيل")}
+  if(!isOwnerPhone(phone)&&phoneLookupDone!==phone)await lookupCustomerByPhone();
+  if(registeredPhone===phone&&registeredName){
+    if(!sameCustomerName(name,registeredName))return fail("الرقم ده متسجل عندنا باسم مختلف. راجع الاسم ورقم الموبايل عشان مايحصلش لخبطة.");
+    name=registeredName;$("coName").value=name;
+  }
   const t=totals();
   if(settings.minOrder>0&&t.sub<settings.minOrder)return fail("الحد الأدنى للطلب "+settings.minOrder+" جنيه");
   const zone0=selectedZone();customer=isOwnerPhone(phone)?clearedCustomer({fulfil}):{name,phone,address:addr,zone:zone0?zone0.name:"",fulfil};saveCustomerDraft();
@@ -1209,7 +1329,8 @@ function submitOrder(){
     else{const q=store.get("pendingRemoteOrders",[]);q.push(remotePayload);store.set("pendingRemoteOrders",q)}
   });
   if(!isOwnerPhone(phone))sb("customers?on_conflict=phone","POST",{name,phone,address:addr+(customer.zone?" — منطقة التوصيل: "+customer.zone:"")},"resolution=merge-duplicates,return=minimal");
-  customer=clearedCustomer();store.remove("customer");registeredPhone="";registeredName="";autoFilledName="";phoneLookupDone="";
+  landingIdentity=isOwnerPhone(phone)?null:{name,phone};
+  customer=landingIdentity?{name:landingIdentity.name,phone:landingIdentity.phone,address:"",zone:"",fulfil:"delivery"}:clearedCustomer();store.remove("customer");registeredPhone=landingIdentity?landingIdentity.phone:"";registeredName=landingIdentity?landingIdentity.name:"";autoFilledName=landingIdentity?landingIdentity.name:"";phoneLookupDone=landingIdentity?landingIdentity.phone:"";
   const msg=["طلب جديد من منيو مطبخ دودو 🍽","رقم الطلب: "+num,"الاسم: "+name,"الموبايل: "+phone,
     fulfil==="delivery"?("العنوان: "+addr+(zone?" ("+zone.name+")":"")):"استلام من المحل","—",
     ...order.lines.map(l=>`• ${l.name} (${l.spice==="حار"?"حراق 🌶️":"من غير شطة"}) × ${l.qty} = ${l.total} جنيه`+(l.extras.length?`\n  إضافات: ${l.extras.join("، ")}`:"")+(l.note?`\n  ملاحظة: ${l.note}`:"")),"—",
@@ -1296,7 +1417,7 @@ function renderAdmin(){
     <button class="mini" id="syncBtn" type="button" onclick="syncNow(this)">مزامنة الأصناف والإعدادات دلوقتي</button>
     <button class="mini" onclick="enableOrderAlerts()">تفعيل إشعار وصوت الطلب الجديد</button>
     <button class="mini" onclick="alertSound();toast('ده صوت التنبيه 🔔')">تجربة الصوت</button></div>
-    <div style="font-size:12px;color:var(--muted);margin-top:8px">الإشعار دلوقتي بيشتغل والموقع مفتوح أو في الخلفية القريبة (فحص كل 30 ثانية). الإشعار والموقع مقفول خالص محتاج خدمة إرسال على سيرفر (VAPID) — الكود جاهز لها، ولسه ما اتفعّلتش.</div></div>
+    <div style="font-size:12px;color:var(--muted);margin-top:8px">اضغط «تفعيل إشعار وصوت الطلب الجديد» واسمح بالإشعارات، وبعدها إشعار الطلب الجديد يوصلك حتى والموقع مقفول.</div></div>
   ${occasionAdminHtml()}
   <div class="adm-sec"><h3>🏪 بيانات المطعم</h3>
     <label class="f">اسم المطعم</label><input class="inp" id="sName" value="${esc(settings.name)}">
@@ -1429,7 +1550,7 @@ async function flushPendingVisits(){
 addEventListener("online",flushPendingVisits);
 
 (function(){const msgs=["🤲 صلِّ على أشرف الخلق ﷺ","🌿 استغفر الله العظيم وأتوب إليه","✨ سبحان الله وبحمده","💛 اللهم صلِّ وسلم على نبينا محمد","🌙 لا إله إلا الله"];let i=store.get("dhikrIndex",0);if(!Number.isInteger(i)||i<0)i=0;i%=msgs.length;const box=$("reminder"),msg=$("reminderMsg");msg.textContent=msgs[i];store.set("dhikrIndex",(i+1)%msgs.length);const hide=()=>box.classList.remove("show");setTimeout(()=>box.classList.add("show"),450);$("reminderClose").onclick=hide;setTimeout(hide,10000)})();
-applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderCats();renderReviews();if(store.get("orderAlerts",false)||store.get("owner",false))registerServiceWorker();pollNewOrders();document.addEventListener("visibilitychange",()=>{if(!document.hidden)pollNewOrders()});addEventListener("online",()=>{pollNewOrders();retryPendingOrders()});retryPendingOrders();setTimeout(renderGrid,350);sbLoad();addEventListener("scroll",()=>{$("toTop").style.display=scrollY>700?"block":"none"},{passive:true});
+openLanding();applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderCats();renderReviews();if(store.get("orderAlerts",false)||store.get("owner",false))registerServiceWorker();pollNewOrders();document.addEventListener("visibilitychange",()=>{if(!document.hidden)pollNewOrders()});addEventListener("online",()=>{pollNewOrders();retryPendingOrders()});retryPendingOrders();setTimeout(renderGrid,350);sbLoad();addEventListener("scroll",()=>{$("toTop").style.display=scrollY>700?"block":"none"},{passive:true});
 </script>
 </body>
 </html>
