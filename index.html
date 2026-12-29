@@ -1082,14 +1082,14 @@ if(isAdminLink){$("btnSettings").style.display="";openAdmin(true);setTimeout(()=
 /* Admin entry: long-press (450ms, before Android WebView long-press cancels the
    pointer) or 3 quick taps on either logo. Explicit entry always asks for PIN. */
 ["hLogo","heroLogo"].forEach(id=>{const el=$(id);if(!el)return;let t=null,sx=0,sy=0,taps=[];
-  el.draggable=false;el.style.webkitTouchCallout="none";el.style.userSelect="none";el.style.webkitUserDrag="none";el.style.touchAction="manipulation";
+  el.draggable=false;el.style.webkitTouchCallout="none";el.style.userSelect="none";el.style.webkitUserDrag="none";el.style.touchAction="none";
   const fire=()=>{clearTimeout(t);t=null;if(navigator.vibrate)navigator.vibrate(30);openAdmin(true)};
-  const start=e=>{const p=e.touches?e.touches[0]:e;sx=p.clientX;sy=p.clientY;clearTimeout(t);t=setTimeout(fire,450)};
+  const start=e=>{const p=e.touches?e.touches[0]:e;sx=p.clientX;sy=p.clientY;clearTimeout(t);t=setTimeout(fire,350)};
   const move=e=>{const p=e.touches?e.touches[0]:e;if(Math.abs(p.clientX-sx)>14||Math.abs(p.clientY-sy)>14){clearTimeout(t);t=null}};
   const stop=()=>{clearTimeout(t);t=null};
-  el.addEventListener("touchstart",start,{passive:true});
+  el.addEventListener("touchstart",e=>{e.preventDefault();start(e)},{passive:false});
   el.addEventListener("touchmove",move,{passive:true});
-  ["touchend","touchcancel"].forEach(ev=>el.addEventListener(ev,stop));
+  el.addEventListener("touchend",()=>{stop();const now=Date.now();taps=taps.filter(v=>now-v<1200);taps.push(now);if(taps.length>=3){taps=[];fire()}});el.addEventListener("touchcancel",stop);
   el.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse")start(e)});
   el.addEventListener("pointermove",e=>{if(e.pointerType==="mouse")move(e)});
   ["pointerup","pointerleave","pointercancel"].forEach(ev=>el.addEventListener(ev,e=>{if(e.pointerType==="mouse")stop()}));
