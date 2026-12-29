@@ -319,6 +319,23 @@ async function sbSyncMenuSettings(manual){
   return ok;
 }
 async function syncNow(btn){if(btn){btn.disabled=true;btn.textContent="بيزامن…"}syncStatus="المزامنة شغالة…";try{await sbSyncMenuSettings(true)}finally{if(btn){btn.disabled=false;btn.textContent="مزامنة الأصناف والإعدادات دلوقتي"}renderAdmin()}}
+function collectAdminInputs(){
+  if($("sName")){settings.name=$("sName").value.trim()||settings.name;settings.slogan=$("sSlogan").value.trim();settings.whatsapp=$("sWa").value.trim();settings.address=$("sAddr").value.trim()}
+  if($("sOpen")){settings.open=+$("sOpen").value;settings.close=+$("sClose").value;settings.prep=$("sPrep").value.trim();settings.ramadan=$("sRamadan").checked;settings.rOpen=+$("sROpen").value;settings.rClose=+$("sRClose").value}
+  if($("sOffer")){settings.offer=$("sOffer").value.trim();settings.minOrder=+$("sMin").value||0;settings.zones=$("sZones").value}
+  document.querySelectorAll("[data-price-id]").forEach(inp=>{const i=itemById(+inp.dataset.priceId);if(i)i.price=Math.max(0,+inp.value||0)});
+}
+async function saveAllEdits(btn){
+  collectAdminInputs();saveAll();renderHero();renderGrid();
+  if(btn){btn.disabled=true;btn.textContent="بيحفظ ويزامن…"}
+  const st=$("saveStatus");if(st)st.textContent="بيحفظ التعديلات ويزامنها للعملاء…";
+  const ok=await sbSyncMenuSettings(false);
+  syncStatus=ok?("✅ اتحفظت التعديلات واتزامنت للعملاء: "+new Date().toLocaleString("ar-EG")):("⚠️ اتحفظت على الجهاز، بس المزامنة ما كملتش — جرّب تاني: "+new Date().toLocaleString("ar-EG"));
+  store.set("syncStatus",syncStatus);
+  if(st)st.textContent=syncStatus;
+  if(btn){btn.disabled=false;btn.textContent="💾 حفظ التعديلات"}
+  toast(ok?"اتحفظت التعديلات واتزامنت ✅":"اتحفظت على الجهاز، المزامنة ما كملتش");
+}
 function orderWaStatusLink(o){
   const phone="20"+String(o.phone||"").replace(/\D/g,"").replace(/^0/,"");
   const msg=`أهلًا ${o.name||""}، طلبك رقم ${o.num} من ${settings.name} حالته دلوقتي: ${o.status}. الإجمالي ${o.total} جنيه. شكرًا لطلبك 🌿`;
@@ -583,7 +600,9 @@ function renderAdmin(){
   const sales=orders.filter(o=>o.status!=="اتلغى").reduce((s,o)=>s+o.total,0);
   const top={};orders.forEach(o=>o.lines.forEach(l=>top[l.name]=(top[l.name]||0)+l.qty));
   const topList=Object.entries(top).sort((a,b)=>b[1]-a[1]).slice(0,5);
-  openSheet(`${xBtn}<h2>إعدادات وإدارة المنيو</h2><div class="sub">كل تعديل بيتحفظ على طول</div>
+  openSheet(`${xBtn}<h2>إعدادات وإدارة المنيو</h2><div class="sub">عدّل براحتك، وبعدين دوس حفظ التعديلات</div>
+  <div class="adm-sec" style="position:sticky;top:0;z-index:5"><button class="btn green full" id="saveAllBtn" type="button" style="font-size:17px;padding:14px" onclick="saveAllEdits(this)">💾 حفظ التعديلات</button>
+    <div id="saveStatus" style="font-size:12.5px;color:var(--muted);margin-top:8px;text-align:center">${esc(syncStatus)}</div></div>
   <div class="adm-sec"><h3>📊 التقارير</h3><div class="stats">
     <div class="stat"><b>${visits}</b><span>زيارة (من غير زياراتك)</span></div>
     <div class="stat"><b>${orders.length}</b><span>طلب</span></div>
@@ -637,7 +656,7 @@ function renderAdmin(){
     <button class="btn green full" onclick="addStaff()">إضافة موظف</button></div>
   <div class="adm-sec"><h3>🍽 الأسعار والتوفر</h3>
     ${items.map(i=>`<div class="adm-item"><img src="${i.img}" alt="" style="width:52px;height:52px;object-fit:cover;border-radius:10px"><div class="grow">${esc(i.name)}<br><span style="color:var(--muted);font-size:11px">${esc(i.category)}</span><br><label class="mini" style="display:inline-flex;margin-top:4px">📷 صورة<input type="file" accept="image/*" style="display:none" onchange="uploadItemImage(${i.id},this)"></label> <button class="mini danger" onclick="removeItemImage(${i.id})">حذف الصورة</button></div>
-    <input type="number" min="0" value="${i.price}" onchange="setPrice(${i.id},this.value)">
+    <input type="number" min="0" value="${i.price}" data-price-id="${i.id}" onchange="setPrice(${i.id},this.value)">
     <label class="switch"><input type="checkbox" ${i.available!==false?"checked":""} onchange="setAvail(${i.id},this.checked)"><i></i></label></div>`).join("")}
     <div class="row2" style="margin-top:10px"><input class="inp" id="newName" placeholder="صنف جديد"><input class="inp" id="newPrice" type="number" min="0" placeholder="السعر"></div>
     <select class="inp" id="newCat" style="margin-top:8px">${CATS.slice(1).map(c=>`<option>${c}</option>`).join("")}</select>
