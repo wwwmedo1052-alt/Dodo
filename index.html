@@ -490,7 +490,7 @@ const CAT_IMGS={tuna:"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAk
 DEFAULT_ITEMS.forEach(i=>{const U=id=>`https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=520&q=70`;if([5,6].includes(i.id))i.img=CAT_IMGS.sandwich;else if(i.id===17)i.img=U("1573080496219-bb080dd4f877");else if(i.id===25)i.img=U("1607623814075-e51df1bdc82f");else if(i.id===31)i.img=U("1626700051175-6818013e1d4f");else if([44,45,46,62].includes(i.id))i.img=CAT_IMGS.kofta;else if(i.id===39)i.img=CAT_IMGS.fish;else if(i.id===49)i.img=CAT_IMGS.crepe;else if(i.id===51)i.img=CAT_IMGS.cake;else if(i.id===60)i.img=CAT_IMGS.tuna});
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const store={get(k,d){try{const v=localStorage.getItem("dodo2_"+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem("dodo2_"+k,JSON.stringify(v));return true}catch(e){return false}}};
+const store={get(k,d){try{const v=localStorage.getItem("dodo2_"+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem("dodo2_"+k,JSON.stringify(v));return true}catch(e){return false}},remove(k){try{localStorage.removeItem("dodo2_"+k)}catch(e){}}};
 const DEF_SETTINGS={name:"مطبخ دودو",slogan:"أكل المطاعم من البيت",whatsapp:"01128453664",address:"سوهاج، الشرق، بحري مستشفى الجامعة عند مشتل زهور الوادي",open:14,close:23,prep:"30 لـ 45 دقيقة",offer:"",minOrder:0,zones:"الشرق عند كازالوفا:25\nمديرية الأمن:25\nمستشفى راشد:35\nأخميم:50\nالمجلس:50\nالزهراء:50\nاليوم الواحد:50\nشارع الجمهورية:45\nسيتي:50\nالشهيد:45\nالعارف:40\nالقيسارية:45\nالمحطة:40\nالثقافة:35\nالمخبز الآلي:40\nالحويتي:40",zonesVersion:2,ramadan:false,rOpen:16,rClose:2};
 const storedSettings=store.get("settings",{});let settings=Object.assign({},DEF_SETTINGS,storedSettings);delete settings.cash;if(storedSettings.zonesVersion!==2){settings.zones=DEF_SETTINGS.zones;settings.zonesVersion=2;store.set("settings",settings)}if(/matbakh|dodo/i.test(settings.name||""))settings.name="مطبخ دودو";
 let items=store.get("items",null)||JSON.parse(JSON.stringify(DEFAULT_ITEMS));
@@ -501,18 +501,17 @@ const normPhone=p=>{let d=String(p||"").replace(/\D/g,"");if(d.startsWith("0020"
 const isOwnerPhone=p=>OWNER_PHONES.includes(normPhone(p));
 const clearedCustomer=c=>({name:"",phone:"",address:"",zone:"",fulfil:c&&c.fulfil==="pickup"?"pickup":"delivery"});
 const sanitizeCustomer=c=>{c=Object.assign({name:"",phone:"",address:"",zone:"",fulfil:"delivery"},c||{});return isOwnerPhone(c.phone)?clearedCustomer(c):c};
-let cart=store.get("cart",[]),customer=sanitizeCustomer(store.get("customer",{}));
-store.set("customer",customer);
-function saveCustomerDraft(){customer=sanitizeCustomer(customer);store.set("customer",customer)}
-let phoneLookupDone="",registeredPhone="",returningSaved=false;
+let cart=store.get("cart",[]),customer=clearedCustomer();store.remove("customer");
+function saveCustomerDraft(){customer=sanitizeCustomer(customer);store.remove("customer")}
+let phoneLookupDone="",registeredPhone="",registeredName="",autoFilledName="",returningSaved=false;
 function renderReturningBanner(){const el=$("returningBanner");if(!el)return;const ph=($("coPhone")?.value||"").replace(/\D/g,"");el.hidden=false;
   const side=(pill,small)=>`<div class="coWelcomeSide"><span class="coPill">${pill}</span><small>${small}</small></div>`;
   const wrap=(title,body,pill,small)=>`<div class="coAvatar"><img src="${LOGO}" alt=""><i>✓</i></div><div class="coWelcomeTxt"><h3>${title}</h3><p>${body}</p></div>${side(pill,small)}`;
   if(isOwnerPhone(ph))el.innerHTML=wrap("أهلاً بيك 👋","اكتب بيانات الطلب","✓ طلبك في خطوة واحدة","♡ أكل المطاعم من البيت");
-  else if(returningSaved)el.innerHTML=wrap("أهلاً بيك تاني 👋","بياناتك <b>جاهزة</b>، كمل طلبك في خطوة واحدة","👑 بيانات محفوظة","♡ شكرًا لثقتك فينا");
+  else if(registeredPhone&&ph===registeredPhone&&registeredName)el.innerHTML=wrap("أهلاً بيك تاني يا "+esc(registeredName.split(" ")[0])+" 👋","اسمك ظهر من طلبك اللي فات، كمّل عنوانك واطلب على طول","✓ متسجل عندنا","♡ شكرًا لثقتك فينا");
   else if(registeredPhone&&ph===registeredPhone)el.innerHTML=wrap("رقمك متسجل عندنا ✅","كمّل بياناتك واطلب على طول","✓ متسجل عندنا","♡ شكرًا لثقتك فينا");
   else el.innerHTML=wrap("أهلاً بيك 👋","اكتب بياناتك مرة واحدة، وهتتحفظ لطلبك الجاي","✓ طلبك في خطوة واحدة","♡ أكل المطاعم من البيت");}
-async function lookupCustomerByPhone(){const ph=normPhone($("coPhone")?.value||"");if(isOwnerPhone(ph)){registeredPhone="";phoneLookupDone="";renderReturningBanner();return}if(!/^01[0-9]{9}$/.test(ph))return;if(phoneLookupDone===ph){renderReturningBanner();return}phoneLookupDone=ph;let hit=false;try{const rpc=await sb("rpc/customer_registered","POST",{p_phone:ph});if(rpc===true)hit=true;else if(rpc===null){const rows=await sb("customers?select=phone&phone=eq."+encodeURIComponent(ph)+"&limit=1");hit=Array.isArray(rows)&&!!rows[0]}}catch(e){}if(hit)registeredPhone=ph;else if(registeredPhone===ph)registeredPhone="";renderReturningBanner()}
+async function lookupCustomerByPhone(){const ph=normPhone($("coPhone")?.value||"");if(isOwnerPhone(ph)){registeredPhone="";registeredName="";phoneLookupDone="";renderReturningBanner();return}if(!/^01[0-9]{9}$/.test(ph)){if(registeredPhone){registeredPhone="";registeredName="";phoneLookupDone=""}if(autoFilledName&&$("coName")?.value===autoFilledName){$("coName").value="";customer.name="";autoFilledName=""}renderReturningBanner();return}if(phoneLookupDone===ph){renderReturningBanner();return}phoneLookupDone=ph;let foundName="";try{const rpc=await sb("rpc/customer_name_by_phone","POST",{p_phone:ph});if(typeof rpc==="string")foundName=rpc.trim();else if(Array.isArray(rpc)&&rpc[0])foundName=String(rpc[0].name||rpc[0].customer_name||"").trim();else if(rpc&&typeof rpc==="object")foundName=String(rpc.name||"").trim();if(!foundName){const rows=await sb("customers?select=name&phone=eq."+encodeURIComponent(ph)+"&limit=1");if(Array.isArray(rows)&&rows[0])foundName=String(rows[0].name||"").trim()}}catch(e){}if(normPhone($("coPhone")?.value||"")!==ph)return;if(foundName&&!isOwnerPhone(ph)){registeredPhone=ph;registeredName=foundName;const nameEl=$("coName");if(nameEl){nameEl.value=foundName;customer.name=foundName;autoFilledName=foundName}}else{if(registeredPhone===ph){registeredPhone="";registeredName=""}if(autoFilledName&&$("coName")?.value===autoFilledName){$("coName").value="";customer.name="";autoFilledName=""}}renderReturningBanner();updateCheckoutSteps()}
 function restoreZoneIdx(){const z=zonesList();const i=z.findIndex(x=>x.name===customer.zone);zoneIdx=i>=0?i:0;return zoneIdx}
 let orders=store.get("orders",[]),staff=store.get("staff",[]);
 let inventory=store.get("inventory",{}),manualSales=store.get("manualSales",[]),deletedSaleIds=store.get("deletedSaleIds",[]);
@@ -524,7 +523,7 @@ function resetOrderSeqIfNewDay(){const today=todayKey();if(orderSeqDate!==today)
 if(!store.get("orderDailyV1",false)){orderSeq=0;orderSeqDate=todayKey();store.set("orderSeq",orderSeq);store.set("orderSeqDate",orderSeqDate);store.set("orderDailyV1",true)}
 resetOrderSeqIfNewDay();
 let cat="الكل",filter="all",query="",limit=24,adminUnlocked=false,adminTimer=null;
-const saveAll=()=>{store.set("orders",orders);store.set("settings",settings);store.set("items",items.map(i=>i.customImg?i:Object.assign({},i,{img:String(i.img||"").startsWith("data:")?"":i.img})));store.set("cart",cart);customer=sanitizeCustomer(customer);store.set("customer",customer);store.set("reviews",reviews);store.set("staff",staff);store.set("visits",visits);store.set("orderSeq",orderSeq);store.set("orderSeqDate",orderSeqDate);store.set("inventory",inventory);store.set("manualSales",manualSales);store.set("deletedSaleIds",deletedSaleIds)};
+const saveAll=()=>{store.set("orders",orders);store.set("settings",settings);store.set("items",items.map(i=>i.customImg?i:Object.assign({},i,{img:String(i.img||"").startsWith("data:")?"":i.img})));store.set("cart",cart);customer=sanitizeCustomer(customer);store.remove("customer");store.set("reviews",reviews);store.set("staff",staff);store.set("visits",visits);store.set("orderSeq",orderSeq);store.set("orderSeqDate",orderSeqDate);store.set("inventory",inventory);store.set("manualSales",manualSales);store.set("deletedSaleIds",deletedSaleIds)};
 const itemById=id=>items.find(i=>i.id===id);
 const imgPos=i=>{const x=Math.min(100,Math.max(0,i.posX==null?50:+i.posX)),y=Math.min(100,Math.max(0,i.posY==null?50:+i.posY));return x+"% "+y+"%"};
 const waNum=()=>"20"+String(settings.whatsapp).replace(/\D/g,"").replace(/^0/,"");
@@ -1112,9 +1111,8 @@ function pickZone(i){zoneIdx=i;const pz=selectedZone();if(pz){customer.zone=pz.n
 function zoneBtnHtml(z){return `<span class="coFieldIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg></span><span class="coFieldMain"><label>منطقة التوصيل — سوهاج</label><span class="coZoneVal"><strong>${esc(z.name)}</strong><b>${z.other?"يتم الاتفاق على الواتساب":z.fee+" جنيه"}</b><span class="chev">▾</span></span></span><span class="coCheck show">✓</span>`}
 function openCart(){
   if(!cart.length){toast("السلة فاضية، اختار أكلة الأول");return}
-  customer=sanitizeCustomer(customer);store.set("customer",customer);
-  fulfil=customer.fulfil==="pickup"?"pickup":"delivery";restoreZoneIdx();
-  returningSaved=!isOwnerPhone(customer.phone)&&!!(String(customer.name||"").trim()&&/^01[0-9]{9}$/.test(normPhone(customer.phone)));phoneLookupDone="";registeredPhone="";
+  customer=clearedCustomer();store.remove("customer");fulfil="delivery";zoneIdx=0;
+  returningSaved=false;phoneLookupDone="";registeredPhone="";registeredName="";autoFilledName="";
   const zones=zonesList();
   const z0=zones.length?zones[Math.min(zoneIdx,zones.length-1)]:null;
   openSheet(`<div class="co2${fulfil==="pickup"?" fulfil-pickup":""}" id="coRoot">
@@ -1128,16 +1126,16 @@ function openCart(){
     <div class="steps" aria-label="خطوات الطلب"><span id="coStep1" class="on">١ راجع طلبك</span><span id="coStep2">٢ بياناتك</span><span id="coStep3">٣ ابعت واتساب</span></div>
     <section class="coCard"><div class="coCardHead"><div class="ttl"><span class="coHeadCheck">✓</span><div><h3>طلبك</h3><p>راجع الأصناف والكمية قبل التأكيد</p></div></div></div><div id="cartLines"></div></section>
     <section class="coCard">
-      <div class="coCardHead"><div class="ttl"><span class="coHeadCheck">✓</span><div><h3 id="coDataTitle">${fulfil==="pickup"?"بيانات الاستلام":"بيانات التوصيل"}</h3><p>${returningSaved?"تم تعبئتها تلقائياً من آخر طلب":"اكتب بياناتك وهتتحفظ لطلبك الجاي"}</p></div></div>
+      <div class="coCardHead"><div class="ttl"><span class="coHeadCheck">✓</span><div><h3 id="coDataTitle">${fulfil==="pickup"?"بيانات الاستلام":"بيانات التوصيل"}</h3><p>اكتب رقم موبايلك ولو طلبت قبل كده اسمك هيظهر تلقائياً</p></div></div>
       <button type="button" class="coEdit" onclick="document.getElementById('coName').focus()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>تعديل</button></div>
       <div class="coField"><span class="coFieldIcon"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5Z"/></svg></span>
-        <div class="coFieldMain"><label for="coName">الاسم بالكامل *</label><input id="coName" name="name" autocomplete="name" value="${esc(customer.name||"")}" placeholder="اسمك"></div>
+        <div class="coFieldMain"><label for="coName">الاسم بالكامل *</label><input id="coName" name="name" autocomplete="off" value="${esc(customer.name||"")}" placeholder="اسمك"></div>
         <span class="coCheck" id="chkName">✓</span></div>
       <div class="coField"><span class="coFieldIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18.5h2"/></svg></span>
-        <div class="coFieldMain"><label for="coPhone">رقم الموبايل *</label><input id="coPhone" name="phone" autocomplete="tel" value="${esc(customer.phone||"")}" placeholder="01xxxxxxxxx" inputmode="tel"><span class="coChip" id="coPhoneChip">✓ رقم أساسي</span></div>
+        <div class="coFieldMain"><label for="coPhone">رقم الموبايل *</label><input id="coPhone" name="phone" autocomplete="off" value="${esc(customer.phone||"")}" placeholder="01xxxxxxxxx" inputmode="tel"><span class="coChip" id="coPhoneChip">✓ رقم أساسي</span></div>
         <span class="coCheck" id="chkPhone">✓</span></div>
       <div class="coField coDeliveryOnly"><span class="coFieldIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg></span>
-        <div class="coFieldMain"><label for="coAddr">العنوان بالتفصيل</label><input id="coAddr" name="address" autocomplete="street-address" value="${esc(customer.address||"")}" placeholder="الشارع، العمارة، علامة مميزة">${customer.address?'<span class="coChip show">🔖 العنوان المحفوظ</span>':""}</div>
+        <div class="coFieldMain"><label for="coAddr">العنوان بالتفصيل</label><input id="coAddr" name="address" autocomplete="off" value="${esc(customer.address||"")}" placeholder="الشارع، العمارة، علامة مميزة"></div>
         <span class="coCheck" id="chkAddr">✓</span></div>
       ${z0?`<button type="button" class="coField coZoneBtn coDeliveryOnly" id="zoneBtn" onclick="openZonePicker()">${zoneBtnHtml(z0)}</button>`:""}
       <div class="coField coNotes"><span class="coFieldIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>
@@ -1155,7 +1153,7 @@ function openCart(){
     <button type="button" class="coBackLink" onclick="closeSheet()">رجوع للمنيو</button></div>
   </div>`);
   renderCartLines();renderTotals();updateCheckoutSteps();renderReturningBanner();lookupCustomerByPhone();
-  ["coName","coPhone","coAddr","coNotes"].forEach(id=>{const el=$(id);if(el){el.addEventListener("input",()=>{const ph=normPhone($("coPhone").value);if(isOwnerPhone(ph)){customer=clearedCustomer(customer);store.set("customer",customer);returningSaved=false;registeredPhone="";phoneLookupDone="";if(id==="coPhone"){$("coName").value="";$("coAddr").value=""}updateCheckoutSteps();renderReturningBanner();return}const n=$("coName").value.trim(),ad=$("coAddr").value.trim();if(n)customer.name=n;if(ph)customer.phone=ph;if(ad)customer.address=ad;saveCustomerDraft();updateCheckoutSteps()});el.addEventListener("focus",updateCheckoutSteps);if(id==="coPhone"){el.addEventListener("blur",lookupCustomerByPhone);el.addEventListener("input",()=>{renderReturningBanner();if(/^01[0-9]{9}$/.test(el.value.replace(/\D/g,"")))lookupCustomerByPhone()})}}});
+  ["coName","coPhone","coAddr","coNotes"].forEach(id=>{const el=$(id);if(el){el.addEventListener("input",()=>{const ph=normPhone($("coPhone").value);if(isOwnerPhone(ph)){customer=clearedCustomer(customer);store.remove("customer");returningSaved=false;registeredPhone="";registeredName="";autoFilledName="";phoneLookupDone="";if(id==="coPhone"){$("coName").value="";$("coAddr").value=""}updateCheckoutSteps();renderReturningBanner();return}customer.name=$("coName").value.trim();customer.phone=ph;customer.address=$("coAddr").value.trim();if(id==="coName"&&customer.name!==autoFilledName)autoFilledName="";saveCustomerDraft();updateCheckoutSteps()});el.addEventListener("focus",updateCheckoutSteps);if(id==="coPhone"){el.addEventListener("blur",lookupCustomerByPhone);el.addEventListener("input",()=>{renderReturningBanner();lookupCustomerByPhone()})}}});
 }
 function checkoutReady(){const name=$("coName")?.value.trim(),phone=($("coPhone")?.value||"").replace(/\D/g,""),addr=$("coAddr")?.value.trim();return !!name&&/^01[0-9]{9}$/.test(phone)&&(fulfil!=="delivery"||!!addr)}
 function updateCheckoutSteps(){if(!$("coStep1"))return;const stage=checkoutReady()?3:2;[1,2,3].forEach(n=>$("coStep"+n).classList.toggle("on",n<=stage));
@@ -1198,7 +1196,7 @@ function submitOrder(){
   if(fulfil==="delivery"&&!addr){$("coAddr").focus();return fail("اكتب العنوان بالتفصيل عشان التوصيل")}
   const t=totals();
   if(settings.minOrder>0&&t.sub<settings.minOrder)return fail("الحد الأدنى للطلب "+settings.minOrder+" جنيه");
-  const zone0=selectedZone();customer=isOwnerPhone(phone)?clearedCustomer({fulfil}):{name,phone,address:addr||customer.address||"",zone:zone0?zone0.name:(customer.zone||""),fulfil};saveCustomerDraft();
+  const zone0=selectedZone();customer=isOwnerPhone(phone)?clearedCustomer({fulfil}):{name,phone,address:addr,zone:zone0?zone0.name:"",fulfil};saveCustomerDraft();
   resetOrderSeqIfNewDay();orderSeq++;const num=orderSeq;
   const zone=selectedZone();
   const order={num,date:new Date().toISOString(),name,phone,address:addr,fulfil,zone:zone?zone.name:"",notes,
@@ -1210,7 +1208,8 @@ function submitOrder(){
     if(Array.isArray(rows)&&rows[0]&&rows[0].id){order.remoteId=rows[0].id;store.set("orders",orders)}
     else{const q=store.get("pendingRemoteOrders",[]);q.push(remotePayload);store.set("pendingRemoteOrders",q)}
   });
-  if(!isOwnerPhone(phone))sb("customers?on_conflict=phone","POST",{name,phone,address:(customer.address||addr)+(customer.zone?" — منطقة التوصيل: "+customer.zone:"")},"resolution=merge-duplicates,return=minimal");
+  if(!isOwnerPhone(phone))sb("customers?on_conflict=phone","POST",{name,phone,address:addr+(customer.zone?" — منطقة التوصيل: "+customer.zone:"")},"resolution=merge-duplicates,return=minimal");
+  customer=clearedCustomer();store.remove("customer");registeredPhone="";registeredName="";autoFilledName="";phoneLookupDone="";
   const msg=["طلب جديد من منيو مطبخ دودو 🍽","رقم الطلب: "+num,"الاسم: "+name,"الموبايل: "+phone,
     fulfil==="delivery"?("العنوان: "+addr+(zone?" ("+zone.name+")":"")):"استلام من المحل","—",
     ...order.lines.map(l=>`• ${l.name} (${l.spice==="حار"?"حراق 🌶️":"من غير شطة"}) × ${l.qty} = ${l.total} جنيه`+(l.extras.length?`\n  إضافات: ${l.extras.join("، ")}`:"")+(l.note?`\n  ملاحظة: ${l.note}`:"")),"—",
@@ -1234,7 +1233,7 @@ function renderReviews(){
 }
 function openReview(){
   openSheet(`${xBtn}<h2>اكتب رأيك</h2><div class="sub">رأيك بيظهر بعد موافقة الإدارة</div>
-  <label class="f">اسمك</label><input class="inp" id="rvName" value="${esc(customer.name)}">
+  <label class="f">اسمك</label><input class="inp" id="rvName" value="" autocomplete="off">
   <label class="f">تقييمك</label><select class="inp" id="rvStars"><option value="5">★★★★★ ممتاز</option><option value="4">★★★★ كويس جدًا</option><option value="3">★★★ كويس</option><option value="2">★★ مقبول</option><option value="1">★ ضعيف</option></select>
   <label class="f">رأيك</label><textarea class="inp" id="rvText" placeholder="قولنا رأيك في الأكل والخدمة"></textarea>
   <button class="btn green full" onclick="submitReview()">ابعت رأيك</button>`);
@@ -1372,7 +1371,7 @@ function addItem(){const name=$("newName").value.trim(),price=+$("newPrice").val
   saveAll();renderGrid();renderAdmin();toast("اتضاف الصنف ✅")}
 function changePin(){adminUnlocked=false;store.set("pin",null);openAdmin();toast("اعمل رقم سري جديد")}
 function exportBackup(){
-  const data={settings,items,orders,reviews,staff,visits,orderSeq,orderSeqDate,customer:sanitizeCustomer(customer),inventory,manualSales,deletedSaleIds,inventoryBaselineAt};
+  const data={settings,items,orders,reviews,staff,visits,orderSeq,orderSeqDate,inventory,manualSales,deletedSaleIds,inventoryBaselineAt};
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
   a.download="matbakh-dodo-backup.json";a.click();URL.revokeObjectURL(a.href);toast("نزلت النسخة الاحتياطية ✅");
 }
@@ -1380,7 +1379,7 @@ function importBackup(input){
   const f=input.files[0];if(!f)return;
   f.text().then(t=>{try{const d=JSON.parse(t);
     settings=Object.assign({},DEF_SETTINGS,d.settings||{});delete settings.cash;if(!d.settings||d.settings.zonesVersion!==2){settings.zones=DEF_SETTINGS.zones;settings.zonesVersion=2}items=d.items||items;orders=d.orders||[];
-    reviews=d.reviews||[];staff=d.staff||[];inventory=d.inventory||{};manualSales=d.manualSales||[];deletedSaleIds=d.deletedSaleIds||[];if(d.inventoryBaselineAt)inventoryBaselineAt=d.inventoryBaselineAt;visits=d.visits||0;orderSeq=d.orderSeq||0;orderSeqDate=d.orderSeqDate||"";resetOrderSeqIfNewDay();customer=sanitizeCustomer(d.customer||customer);store.set("customer",customer);
+    reviews=d.reviews||[];staff=d.staff||[];inventory=d.inventory||{};manualSales=d.manualSales||[];deletedSaleIds=d.deletedSaleIds||[];if(d.inventoryBaselineAt)inventoryBaselineAt=d.inventoryBaselineAt;visits=d.visits||0;orderSeq=d.orderSeq||0;orderSeqDate=d.orderSeqDate||"";resetOrderSeqIfNewDay();customer=clearedCustomer();store.remove("customer");
     saveAll();renderHero();renderGrid();renderReviews();renderAdmin();toast("اتسترجعت النسخة ✅");
   }catch(e){toast("الملف ده مش نسخة صحيحة")}});
 }
