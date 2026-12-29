@@ -268,6 +268,7 @@ button,.btn{min-height:44px;border-radius:12px!important;font-weight:700}
 .add-btn,.btn-add{background:#24461D!important;color:#fff!important;padding:10px 16px!important}
 .hero{border-radius:22px!important;margin:12px!important}
 body{background:#f7f1de!important}
+.spiceSeg{display:flex!important;gap:3px;padding:3px}.spiceSeg button{flex:1 1 0!important;min-width:0;white-space:nowrap!important;font-size:12px!important;padding:6px 2px!important;min-height:36px!important;border-radius:999px!important;line-height:1!important}
 </style>
 </head>
 <body>
@@ -632,7 +633,7 @@ function renderCats(scrollActive=false){
 function tagHtml(i){let h="";if(i.tags.includes("popular"))h+='<span class="tag">الأكثر طلبًا</span>';if(i.tags.includes("new"))h+='<span class="tag">جديد</span>';return h}
 const cardSpice={};
 function setCardSpice(id,v){cardSpice[id]=v;renderGrid()}
-function spiceSeg(id,cur,dis){return `<div class="spiceLbl">عايزه سبايسي؟</div><div class="spiceSeg" role="group" aria-label="عايزه سبايسي؟"><button type="button" ${dis?"disabled":""} class="${cur!=="حار"?"on":""}" aria-pressed="${cur!=="حار"}" onclick="setCardSpice(${id},'بارد')">لا، من غير شطة</button><button type="button" ${dis?"disabled":""} class="${cur==="حار"?"on hot":""}" aria-pressed="${cur==="حار"}" onclick="setCardSpice(${id},'حار')">أيوه، حراق 🌶️</button></div>`}
+function spiceSeg(id,cur,dis){return `<div class="spiceLbl">عايزه سبايسي؟</div><div class="spiceSeg" role="group" aria-label="عايزه سبايسي؟"><button type="button" ${dis?"disabled":""} class="${cur!=="حار"?"on":""}" aria-pressed="${cur!=="حار"}" onclick="setCardSpice(${id},'بارد')">من غير شطة</button><button type="button" ${dis?"disabled":""} class="${cur==="حار"?"on hot":""}" aria-pressed="${cur==="حار"}" onclick="setCardSpice(${id},'حار')">حراق 🌶️</button></div>`}
 function renderGrid(){
   const list=visibleItems(),show=list.slice(0,limit);
   $("grid").innerHTML=show.map(i=>{const un=i.available===false;return `<article class="card${un?" unavailable":""}"${un?' aria-disabled="true"':""}>
@@ -688,7 +689,7 @@ function openItem(id){
     <div style="font-weight:800;color:var(--green);font-size:19px;margin-top:8px">${i.price} جنيه</div>
     <label class="f">إضافات</label>
     ${extras.map(e=>`<label class="chk"><input type="checkbox" class="extraChk" value="${e.id}" ${un?"disabled":""}> ${esc(e.name)}<span class="p">+${e.price}</span></label>`).join("")}
-    <label class="f">عايزه سبايسي؟</label><div class="spiceSeg" style="max-width:320px"><button type="button" id="dSpiceCold" ${un?"disabled":""} class="${cardSpice[id]!=="حار"?"on":""}" onclick="setDetailSpice('بارد')">لا، من غير شطة</button><button type="button" id="dSpiceHot" ${un?"disabled":""} class="${cardSpice[id]==="حار"?"on hot":""}" onclick="setDetailSpice('حار')">أيوه، حراق 🌶️</button></div><label class="f">ملاحظة على الصنف</label>
+    <label class="f">عايزه سبايسي؟</label><div class="spiceSeg" style="max-width:320px"><button type="button" id="dSpiceCold" ${un?"disabled":""} class="${cardSpice[id]!=="حار"?"on":""}" onclick="setDetailSpice('بارد')">من غير شطة</button><button type="button" id="dSpiceHot" ${un?"disabled":""} class="${cardSpice[id]==="حار"?"on hot":""}" onclick="setDetailSpice('حار')">حراق 🌶️</button></div><label class="f">ملاحظة على الصنف</label>
     <input class="inp" id="detailNote" ${un?"disabled":""} placeholder="مثال: من غير شطة، صوص زيادة...">
     <div class="qtyrow" style="margin-top:14px"><button class="qbtn" ${un?"disabled":""} onclick="detailQty=Math.max(1,detailQty-1);document.getElementById('dq').textContent=detailQty">−</button><b id="dq">1</b><button class="qbtn" ${un?"disabled":""} onclick="detailQty++;document.getElementById('dq').textContent=detailQty">+</button></div>
     <button class="btn green full" ${un?"disabled":""} onclick="confirmDetail(${i.id})">${un?"غير متوفر":"أضف للسلة"}</button>`);
