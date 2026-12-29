@@ -139,7 +139,7 @@ textarea.inp{resize:vertical;min-height:64px}
 .mini.danger{color:var(--red);border-color:#f0c9c6}
 .adm-item{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:13px}
 .adm-item .grow{flex:1;min-width:0}
-.adm-item input[type=number]{width:78px;border:1px solid var(--line);border-radius:9px;padding:7px 8px;font-size:13px}
+.adm-item input[type=number]{width:78px;border:1px solid var(--line);border-radius:9px;padding:7px 8px;font-size:13px}.posBox{margin-top:6px}.posBox summary{cursor:pointer;font-size:12px;font-weight:800;color:var(--green)}.posPrev{height:120px;border-radius:12px;overflow:hidden;margin:8px 0;border:2px solid var(--gold)}.posPrev img{width:100%;height:100%;object-fit:cover}.posRow{display:flex;align-items:center;gap:8px;font-size:12px}.posRow input{flex:1;accent-color:var(--green)}
 .switch{position:relative;width:44px;height:25px;flex:none}
 .switch input{opacity:0;width:100%;height:100%;position:absolute;margin:0;cursor:pointer;z-index:2}
 .switch i{position:absolute;inset:0;background:#d8cfb2;border-radius:99px;transition:.2s}
@@ -393,6 +393,7 @@ resetOrderSeqIfNewDay();
 let cat="الكل",filter="all",query="",limit=24,adminUnlocked=false,adminTimer=null;
 const saveAll=()=>{store.set("settings",settings);store.set("items",items);store.set("cart",cart);store.set("customer",customer);store.set("orders",orders);store.set("reviews",reviews);store.set("staff",staff);store.set("visits",visits);store.set("orderSeq",orderSeq);store.set("orderSeqDate",orderSeqDate)};
 const itemById=id=>items.find(i=>i.id===id);
+const imgPos=i=>{const x=Math.min(100,Math.max(0,i.posX==null?50:+i.posX)),y=Math.min(100,Math.max(0,i.posY==null?50:+i.posY));return x+"% "+y+"%"};
 const waNum=()=>"20"+String(settings.whatsapp).replace(/\D/g,"").replace(/^0/,"");
 function toast(m){$("toastTxt").textContent=m;$("toast").style.display="flex";clearTimeout(toast.t);toast.t=setTimeout(()=>$("toast").style.display="none",2400)}
 async function sb(table,method="GET",body,prefer){
@@ -411,12 +412,13 @@ async function sbLoad(){
     if(typeof r.zones==="string"&&r.zones.trim()){settings.zones=r.zones;settings.zonesVersion=2}
     if(typeof r.offer==="string")settings.offer=r.offer;
     let hrs=null;try{hrs=typeof r.hours==="string"&&r.hours.trim()?JSON.parse(r.hours):(r.hours&&typeof r.hours==="object"?r.hours:null)}catch(e){hrs=null}
-    if(hrs){if(Number.isFinite(+hrs.open))settings.open=+hrs.open;if(Number.isFinite(+hrs.close))settings.close=+hrs.close;if(typeof hrs.prep==="string"&&hrs.prep)settings.prep=hrs.prep;if(typeof hrs.ramadan==="boolean")settings.ramadan=hrs.ramadan;if(Number.isFinite(+hrs.rOpen))settings.rOpen=+hrs.rOpen;if(Number.isFinite(+hrs.rClose))settings.rClose=+hrs.rClose;if(Number.isFinite(+hrs.minOrder))settings.minOrder=+hrs.minOrder;if(typeof hrs.slogan==="string"&&hrs.slogan)settings.slogan=hrs.slogan}
+    if(hrs){if(Number.isFinite(+hrs.open))settings.open=+hrs.open;if(Number.isFinite(+hrs.close))settings.close=+hrs.close;if(typeof hrs.prep==="string"&&hrs.prep)settings.prep=hrs.prep;if(typeof hrs.ramadan==="boolean")settings.ramadan=hrs.ramadan;if(Number.isFinite(+hrs.rOpen))settings.rOpen=+hrs.rOpen;if(Number.isFinite(+hrs.rClose))settings.rClose=+hrs.rClose;if(Number.isFinite(+hrs.minOrder))settings.minOrder=+hrs.minOrder;if(typeof hrs.slogan==="string"&&hrs.slogan)settings.slogan=hrs.slogan;if(hrs.imgPos&&typeof hrs.imgPos==="object")Object.entries(hrs.imgPos).forEach(([id,v])=>{const i=itemById(+id);if(i&&Array.isArray(v)){i.posX=+v[0];i.posY=+v[1]}})}
     else if(typeof r.opening_hours==="string"){const m=r.opening_hours.match(/(\d{1,2})(?::\d{2})?\s*-\s*(\d{1,2})/);if(m){settings.open=+m[1];settings.close=+m[2]}}
     store.set("settings",settings);renderHero()}
   const rows=await sb("menu_items?select=*&order=sort_order.asc");
   if(Array.isArray(rows)&&rows.length>=10){
-    items=rows.map((r,i)=>({id:(r.sort_order>=1&&r.sort_order<=999?r.sort_order:i+1),name:r.name,price:+r.price,category:r.category,description:r.description||"",available:r.is_available!==false,tags:[...(POPULAR.includes(r.sort_order)?["popular"]:[]),...(NEW.includes(r.sort_order)?["new"]:[])],img:r.image_url||DEFAULT_ITEMS[i%63].img}));
+    const oldPos=Object.fromEntries(items.map(i=>[i.id,[i.posX,i.posY]]));
+    items=rows.map((r,i)=>({id:(r.sort_order>=1&&r.sort_order<=999?r.sort_order:i+1),name:r.name,price:+r.price,category:r.category,description:r.description||"",available:r.is_available!==false,tags:[...(POPULAR.includes(r.sort_order)?["popular"]:[]),...(NEW.includes(r.sort_order)?["new"]:[])],img:r.image_url||DEFAULT_ITEMS[i%63].img,posX:(oldPos[r.sort_order]||[])[0],posY:(oldPos[r.sort_order]||[])[1]}));
     items.forEach(i=>{const d=DEFAULT_ITEMS.find(x=>x.id===i.id);if(!i.img&&d)i.img=d.img;if(i.name==="سلطة تونة"){i.category="سلطات";i.price=290}});
     items=[...new Map(items.map(i=>[i.id,i])).values()];
     renderGrid();
@@ -428,7 +430,7 @@ const sbUuid=id=>"00000000-0000-4000-8000-"+String(id).padStart(12,"0");
 async function sbSyncMenuSettings(manual){
   const payload=[...new Map(items.map((i,idx)=>[sbUuid(i.id),{id:sbUuid(i.id),name:i.name,description:i.description||"",price:i.price,category:i.category,image_url:i.img||null,is_available:i.available!==false,sort_order:i.id}])).values()];
   const a=await sb("menu_items?on_conflict=id","POST",payload,"resolution=merge-duplicates,return=minimal");
-  const b=await sb("settings?id=eq.1","PATCH",{restaurant_name:settings.name,phone:settings.whatsapp,whatsapp:settings.whatsapp,address:settings.address,opening_hours:`${settings.open}:00-${settings.close}:00`,is_open:isOpenNow(),currency:"EGP",zones:settings.zones||"",offer:settings.offer||"",hours:JSON.stringify({open:+settings.open,close:+settings.close,prep:settings.prep||"",ramadan:!!settings.ramadan,rOpen:+settings.rOpen,rClose:+settings.rClose,minOrder:+settings.minOrder||0,slogan:settings.slogan||""})},"return=minimal");
+  const b=await sb("settings?id=eq.1","PATCH",{restaurant_name:settings.name,phone:settings.whatsapp,whatsapp:settings.whatsapp,address:settings.address,opening_hours:`${settings.open}:00-${settings.close}:00`,is_open:isOpenNow(),currency:"EGP",zones:settings.zones||"",offer:settings.offer||"",hours:JSON.stringify({open:+settings.open,close:+settings.close,prep:settings.prep||"",ramadan:!!settings.ramadan,rOpen:+settings.rOpen,rClose:+settings.rClose,minOrder:+settings.minOrder||0,slogan:settings.slogan||"",imgPos:Object.fromEntries(items.filter(i=>(i.posX==null?50:+i.posX)!==50||(i.posY==null?50:+i.posY)!==50).map(i=>[i.id,[i.posX==null?50:+i.posX,i.posY==null?50:+i.posY]]))})},"return=minimal");
   const ok=a!==null&&b!==null;
   syncStatus=ok?("آخر مزامنة ناجحة: "+new Date().toLocaleString("ar-EG")):("المزامنة ما كملتش — التعديل محفوظ على الجهاز، جرّب تاني: "+new Date().toLocaleString("ar-EG")+(window.lastSbError?" ("+window.lastSbError+")":""));
   store.set("syncStatus",syncStatus);
@@ -672,7 +674,7 @@ function addControl(i,un){const q=cartQty(i.id);if(!q)return `<button class="add
 function renderGrid(){
   const list=visibleItems(),show=list.slice(0,limit);
   $("grid").innerHTML=show.map(i=>{const un=i.available===false;return `<article class="card${un?" unavailable":""}"${un?' aria-disabled="true"':""}>
-    <div class="ph" onclick="openItem(${i.id})"><img src="${esc(i.img)}" alt="${esc(i.name)}" loading="lazy" decoding="async" width="520" height="390">${un?'<span class="unavail">غير متوفر</span>':""}</div>
+    <div class="ph" onclick="openItem(${i.id})"><img src="${esc(i.img)}" alt="${esc(i.name)}" style="object-position:${imgPos(i)}" loading="lazy" decoding="async" width="520" height="390">${un?'<span class="unavail">غير متوفر</span>':""}</div>
     <div class="bd"><span class="cat">${esc(i.category)}</span><h3>${esc(i.name)}</h3>
     <div>${tagHtml(i)}</div><div class="desc">${esc(i.description||"")}</div>
     <div class="price">${i.price} جنيه</div>
@@ -717,7 +719,7 @@ function setDetailSpice(v){detailSpice=v;const c=document.getElementById("dSpice
 function openItem(id){
   const i=itemById(id);if(!i)return;const un=i.available===false;detailQty=1;detailSpice=cardSpice[id]||"بارد";
   const extras=items.filter(x=>x.category==="الإضافات"&&x.available!==false);
-  openSheet(`${xBtn}<div class="bigWrap${un?" unavailable":""}"><img class="bigimg" src="${esc(i.img)}" alt="${esc(i.name)}">${un?'<span class="unavail">غير متوفر</span>':""}</div>
+  openSheet(`${xBtn}<div class="bigWrap${un?" unavailable":""}"><img class="bigimg" src="${esc(i.img)}" alt="${esc(i.name)}" style="object-position:${imgPos(i)}">${un?'<span class="unavail">غير متوفر</span>':""}</div>
     <h2>${esc(i.name)}</h2><div class="sub">${esc(i.category)} ${tagHtml(i)}</div>
     <p style="margin:0">${esc(i.description||"")}</p>
     <div style="font-weight:800;color:var(--green);font-size:19px;margin-top:8px">${i.price} جنيه</div>
@@ -921,7 +923,7 @@ function renderAdmin(){
     <input class="inp" id="stRole" placeholder="الدور (مثال: كاشير)" style="margin-top:8px">
     <button class="btn green full" onclick="addStaff()">إضافة موظف</button></div>
   <div class="adm-sec"><h3>🍽 الأسعار والتوفر</h3>
-    ${items.map(i=>`<div class="adm-item"><img src="${i.img}" alt="" style="width:52px;height:52px;object-fit:cover;border-radius:10px"><div class="grow">${esc(i.name)}<br><span style="color:var(--muted);font-size:11px">${esc(i.category)}</span><br><label class="mini" style="display:inline-flex;margin-top:4px">📷 صورة<input type="file" accept="image/*" style="display:none" onchange="uploadItemImage(${i.id},this)"></label> <button class="mini danger" onclick="removeItemImage(${i.id})">حذف الصورة</button></div>
+    ${items.map(i=>`<div class="adm-item"><img src="${i.img}" alt="" style="width:52px;height:52px;object-fit:cover;border-radius:10px;object-position:${imgPos(i)}"><div class="grow">${esc(i.name)}<br><span style="color:var(--muted);font-size:11px">${esc(i.category)}</span><br><label class="mini" style="display:inline-flex;margin-top:4px">📷 صورة<input type="file" accept="image/*" style="display:none" onchange="uploadItemImage(${i.id},this)"></label> <button class="mini danger" onclick="removeItemImage(${i.id})">حذف الصورة</button><details class="posBox"><summary>🎯 ضبط موضع الصورة</summary><div class="posPrev"><img id="posPrev${i.id}" src="${i.img}" alt="" style="object-position:${imgPos(i)}"></div><div class="posRow"><span>يمين/شمال</span><input type="range" min="0" max="100" value="${i.posX==null?50:+i.posX}" oninput="setImgPos(${i.id},'x',this.value)" onchange="saveImgPos()"><b id="posX${i.id}">${i.posX==null?50:+i.posX}%</b></div><div class="posRow"><span>فوق/تحت</span><input type="range" min="0" max="100" value="${i.posY==null?50:+i.posY}" oninput="setImgPos(${i.id},'y',this.value)" onchange="saveImgPos()"><b id="posY${i.id}">${i.posY==null?50:+i.posY}%</b></div><button class="mini" onclick="resetImgPos(${i.id})">رجوع للوسط</button></details></div>
     <input type="number" min="0" value="${i.price}" data-price-id="${i.id}" onchange="setPrice(${i.id},this.value)">
     <label class="switch"><input type="checkbox" ${i.available!==false?"checked":""} onchange="setAvail(${i.id},this.checked)"><i></i></label></div>`).join("")}
     <div class="row2" style="margin-top:10px"><input class="inp" id="newName" placeholder="صنف جديد"><input class="inp" id="newPrice" type="number" min="0" placeholder="السعر"></div>
@@ -942,6 +944,9 @@ function setStatus(num,s){const o=orders.find(x=>x.num===num);if(o){o.status=s;s
 function addStaff(){const name=$("stName").value.trim(),pin=$("stPin").value.trim(),role=$("stRole").value.trim();if(!name||!/^[0-9]{4,8}$/.test(pin)){toast("اكتب الاسم ورقم سري 4-8 أرقام");return}staff.push({name,pin,role});saveAll();renderAdmin()}
 function uploadItemImage(id,input){const f=input.files[0];if(!f)return;const img=new Image();img.onload=()=>{const c=document.createElement("canvas");const scale=Math.min(1,800/img.width);c.width=img.width*scale;c.height=img.height*scale;c.getContext("2d").drawImage(img,0,0,c.width,c.height);const url=c.toDataURL("image/jpeg",.72);const i=itemById(id);if(i){i.img=url;i.customImg=true;saveAll();renderGrid();renderAdmin();sbSyncMenuSettings(false);toast("اتحفظت الصورة ✅")}URL.revokeObjectURL(img.src)};img.src=URL.createObjectURL(f)}
 function removeItemImage(id){const i=itemById(id),d=DEFAULT_ITEMS.find(x=>x.id===id);if(i){i.img=d?d.img:"";i.customImg=false;saveAll();renderGrid();renderAdmin();sbSyncMenuSettings(false);toast("اتحذفت الصورة")}}
+function setImgPos(id,axis,v){const i=itemById(id);if(!i)return;if(axis==="x")i.posX=+v;else i.posY=+v;const img=$("posPrev"+id);if(img)img.style.objectPosition=imgPos(i);const lab=$(axis==="x"?"posX"+id:"posY"+id);if(lab)lab.textContent=v+"%";renderGrid()}
+function saveImgPos(){saveAll();sbSyncMenuSettings(false);toast("اتحفظ موضع الصورة واتزامن ✅")}
+function resetImgPos(id){const i=itemById(id);if(i){i.posX=50;i.posY=50;saveAll();renderGrid();renderAdmin();sbSyncMenuSettings(false)}}
 function setPrice(id,v){const i=itemById(id);if(i){i.price=Math.max(0,+v||0);saveAll();renderGrid();sbSyncMenuSettings(false)}}
 function setAvail(id,v){const i=itemById(id);if(i){i.available=v;saveAll();renderGrid();sbSyncMenuSettings(false)}}
 function addItem(){const name=$("newName").value.trim(),price=+$("newPrice").value,category=$("newCat").value;
