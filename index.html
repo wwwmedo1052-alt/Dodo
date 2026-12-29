@@ -668,8 +668,8 @@ function renderCats(scrollActive=false){
 }
 function tagHtml(i){let h="";if(i.tags.includes("popular"))h+='<span class="tag">الأكثر طلبًا</span>';if(i.tags.includes("new"))h+='<span class="tag">جديد</span>';return h}
 const cardSpice={};
-function setCardSpice(id,v){cardSpice[id]=v;renderGrid()}
-function spiceSeg(id,cur,dis){return `<div class="spiceLbl">عايزه سبايسي؟</div><div class="spiceSeg" role="group" aria-label="عايزه سبايسي؟"><button type="button" ${dis?"disabled":""} class="${cur!=="حار"?"on":""}" aria-pressed="${cur!=="حار"}" onclick="setCardSpice(${id},'بارد')">من غير شطة</button><button type="button" ${dis?"disabled":""} class="${cur==="حار"?"on hot":""}" aria-pressed="${cur==="حار"}" onclick="setCardSpice(${id},'حار')">حراق 🌶️</button></div>`}
+function setCardSpice(id,v,btn){cardSpice[id]=v;const seg=btn&&btn.closest('.spiceSeg');if(!seg)return;seg.querySelectorAll('button').forEach((b,i)=>{const on=(i===1)===(v==='حار');b.className=on?(i===1?'on hot':'on'):'';b.setAttribute('aria-pressed',on)})}
+function spiceSeg(id,cur,dis){return `<div class="spiceLbl">عايزه سبايسي؟</div><div class="spiceSeg" role="group" aria-label="عايزه سبايسي؟"><button type="button" ${dis?"disabled":""} class="${cur!=="حار"?"on":""}" aria-pressed="${cur!=="حار"}" onclick="setCardSpice(${id},'بارد',this)">من غير شطة</button><button type="button" ${dis?"disabled":""} class="${cur==="حار"?"on hot":""}" aria-pressed="${cur==="حار"}" onclick="setCardSpice(${id},'حار',this)">حراق 🌶️</button></div>`}
 function addControl(i,un){const q=cartQty(i.id);if(!q)return `<button class="addbtn" ${un?"disabled":""} onclick="addToCart(${i.id},[],'',1,cardSpice[${i.id}]||'بارد')">${un?"غير متوفر":"أضف +"}</button>`;return `<div class="addstep" role="group" aria-label="الكمية في السلة"><button type="button" class="stepbtn" aria-label="نقص" onclick="stepQty(${i.id},-1)">−</button><b>${q} في السلة</b><button type="button" class="stepbtn" aria-label="زوّد" ${un?"disabled":""} onclick="stepQty(${i.id},1)">+</button></div>`}
 function renderGrid(){
   const list=visibleItems(),show=list.slice(0,limit);
