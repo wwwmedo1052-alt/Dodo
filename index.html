@@ -120,8 +120,6 @@ textarea.inp{resize:vertical;min-height:64px}
 .noteinp{width:100%;border:1px solid var(--line);border-radius:9px;padding:7px 10px;font-size:12.5px;margin-top:6px}
 .totrow{display:flex;justify-content:space-between;padding:5px 0;font-size:14px}
 .totrow.big{font-size:17px;font-weight:800;color:var(--dark);border-top:1px solid var(--line);margin-top:6px;padding-top:10px}
-.transfer{background:#fdf6dd;border:1px dashed var(--gold);border-radius:14px;padding:12px;text-align:center;margin-top:10px}
-.transfer .num{font-size:21px;font-weight:800;letter-spacing:1px;color:var(--dark);direction:ltr}
 .err{color:var(--red);font-size:12.5px;font-weight:700;margin-top:8px;display:none}
 .full{width:100%;margin-top:14px}
 .chk{display:flex;align-items:center;gap:9px;padding:9px 2px;border-bottom:1px dashed var(--line);font-size:14px}
@@ -274,8 +272,8 @@ DEFAULT_ITEMS.forEach(i=>{const U=id=>`https://images.unsplash.com/photo-${id}?a
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const store={get(k,d){try{const v=localStorage.getItem("dodo2_"+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem("dodo2_"+k,JSON.stringify(v))}catch(e){}}};
-const DEF_SETTINGS={name:"مطبخ دودو",slogan:"أكل المطاعم من البيت",whatsapp:"01128453664",cash:"01146955449",address:"سوهاج، الشرق، بحري مستشفى الجامعة عند مشتل زهور الوادي",open:14,close:23,prep:"30 لـ 45 دقيقة",offer:"",minOrder:0,zones:"الشرق عند كازالوفا:25\nمديرية الأمن:25\nمستشفى راشد:35\nأخميم:50\nالمجلس:50\nالزهراء:50\nاليوم الواحد:50\nشارع الجمهورية:45\nسيتي:50\nالشهيد:45\nالعارف:40\nالقيسارية:45\nالمحطة:40\nالثقافة:35\nالمخبز الآلي:40\nالحويتي:40",zonesVersion:2,ramadan:false,rOpen:16,rClose:2};
-const storedSettings=store.get("settings",{});let settings=Object.assign({},DEF_SETTINGS,storedSettings);if(storedSettings.zonesVersion!==2){settings.zones=DEF_SETTINGS.zones;settings.zonesVersion=2;store.set("settings",settings)}if(/matbakh|dodo/i.test(settings.name||""))settings.name="مطبخ دودو";
+const DEF_SETTINGS={name:"مطبخ دودو",slogan:"أكل المطاعم من البيت",whatsapp:"01128453664",address:"سوهاج، الشرق، بحري مستشفى الجامعة عند مشتل زهور الوادي",open:14,close:23,prep:"30 لـ 45 دقيقة",offer:"",minOrder:0,zones:"الشرق عند كازالوفا:25\nمديرية الأمن:25\nمستشفى راشد:35\nأخميم:50\nالمجلس:50\nالزهراء:50\nاليوم الواحد:50\nشارع الجمهورية:45\nسيتي:50\nالشهيد:45\nالعارف:40\nالقيسارية:45\nالمحطة:40\nالثقافة:35\nالمخبز الآلي:40\nالحويتي:40",zonesVersion:2,ramadan:false,rOpen:16,rClose:2};
+const storedSettings=store.get("settings",{});let settings=Object.assign({},DEF_SETTINGS,storedSettings);delete settings.cash;if(storedSettings.zonesVersion!==2){settings.zones=DEF_SETTINGS.zones;settings.zonesVersion=2;store.set("settings",settings)}if(/matbakh|dodo/i.test(settings.name||""))settings.name="مطبخ دودو";
 let items=store.get("items",null)||JSON.parse(JSON.stringify(DEFAULT_ITEMS));
 items.forEach(i=>{const d=DEFAULT_ITEMS.find(x=>x.id===i.id);if(d)i.img=d.img});
 items.forEach(i=>{if(i.name==="سلطة تونة"){i.category="سلطات";i.price=290}});
@@ -454,7 +452,7 @@ function confirmDetail(id){
   const extras=[...document.querySelectorAll(".extraChk:checked")].map(c=>+c.value);
   addToCart(id,extras,$("detailNote").value.trim(),detailQty);closeSheet();
 }
-let fulfil="delivery",pay="cash";
+let fulfil="delivery";
 let zoneIdx=0;
 function zonesList(){const z=String(settings.zones||"").split("\n").map(s=>s.trim()).filter(Boolean).map(s=>{const[a,b]=s.split(":");return{name:(a||"").trim(),fee:+(b||0)}}).filter(z=>z.name);z.push({name:"مكان آخر / مش موجود في القائمة",fee:0,other:true});return z}
 function selectedZone(){const zones=zonesList();return fulfil==="delivery"&&zones.length?zones[Math.min(zoneIdx,zones.length-1)]:null}
@@ -464,7 +462,7 @@ function filterZones(q){document.querySelectorAll(".zoneRow").forEach(r=>r.style
 function pickZone(i){zoneIdx=i;closeZonePicker();const z=selectedZone();const b=$("zoneBtn");if(b&&z)b.innerHTML=`<span>${esc(z.name)}</span><b>${z.other?"يتم الاتفاق على الواتساب":z.fee+" جنيه"} ▾</b>`;renderTotals()}
 function openCart(){
   if(!cart.length){toast("السلة فاضية، اختار أكلة الأول");return}
-  fulfil="delivery";pay="cash";
+  fulfil="delivery";
   const zones=zonesList();
   openSheet(`${xBtn}<h2>طلبك</h2><div class="steps" aria-label="خطوات الطلب"><span id="coStep1" class="on">١ راجع طلبك</span><span id="coStep2">٢ بياناتك</span><span id="coStep3">٣ ابعت واتساب</span></div>
     <div id="cartLines"></div>
@@ -477,9 +475,6 @@ function openCart(){
     <label class="f">الاسم *</label><input class="inp" id="coName" value="${esc(customer.name)}" placeholder="اسمك">
     <label class="f">رقم الموبايل *</label><input class="inp" id="coPhone" value="${esc(customer.phone)}" placeholder="01xxxxxxxxx" inputmode="tel">
     <label class="f">العنوان بالتفصيل</label><input class="inp" id="coAddr" value="${esc(customer.address)}" placeholder="الشارع، العمارة، علامة مميزة">
-    <label class="f">طريقة الدفع</label>
-    <div class="seg"><button id="segCash" class="on" onclick="setPay('cash')">💵 كاش عند الاستلام</button><button id="segTransfer" onclick="setPay('transfer')">📱 تحويل كاش</button></div>
-    <div id="transferBox"></div>
     <label class="f">ملاحظات على الطلب</label><textarea class="inp" id="coNotes" placeholder="أي حاجة تحب تقولها لنا"></textarea>
     <div id="totals" style="margin-top:12px"></div>
     <div class="err" id="coErr"></div>
@@ -501,10 +496,6 @@ function renderCartLines(){
 }
 function lineQty(idx,d){cart[idx].qty+=d;if(cart[idx].qty<=0)cart.splice(idx,1);saveAll();if(!cart.length){closeSheet();renderGrid();return}renderCartLines();renderTotals();renderCartBar()}
 function setFulfil(v){fulfil=v;$("segDel").classList.toggle("on",v==="delivery");$("segPick").classList.toggle("on",v==="pickup");renderTotals();updateCheckoutSteps()}
-function setPay(v){pay=v;$("segCash").classList.toggle("on",v==="cash");$("segTransfer").classList.toggle("on",v==="transfer");
-  $("transferBox").innerHTML=v==="transfer"?`<div class="transfer"><div>حوّل الإجمالي على رقم الكاش</div><div class="num">${esc(settings.cash)}</div>
-  <button class="mini" onclick="copyCash()">نسخ الرقم</button><div style="font-size:12px;color:var(--muted);margin-top:6px">بعد التحويل ابعتلنا سكرين شوت على الواتساب للتأكيد</div></div>`:"";updateCheckoutSteps()}
-function copyCash(){if(navigator.clipboard)navigator.clipboard.writeText(settings.cash).then(()=>toast("اتنسخ الرقم ✅")).catch(()=>toast(settings.cash));else toast(settings.cash)}
 function applyCoupon(){
   const code=$("couponInp").value.trim().toUpperCase();
   const c=coupons.find(x=>x.code.toUpperCase()===code);
@@ -536,22 +527,22 @@ function submitOrder(){
   customer={name,phone,address:addr};
   resetOrderSeqIfNewDay();orderSeq++;const num=orderSeq;
   const zone=selectedZone();
-  const order={num,date:new Date().toISOString(),name,phone,address:addr,fulfil,pay,zone:zone?zone.name:"",notes,
+  const order={num,date:new Date().toISOString(),name,phone,address:addr,fulfil,zone:zone?zone.name:"",notes,
     lines:cart.map(l=>({id:l.id,name:itemById(l.id)?.name,price:itemById(l.id)?.price,qty:l.qty,note:l.note,extras:(l.extras||[]).map(x=>itemById(x)?.name).filter(Boolean),total:lineTotal(l)})),
     sub:t.sub,disc:t.disc,fee:t.fee,total:t.total,coupon:appliedCoupon?appliedCoupon.code:"",status:"استلمنا"};
   orders.unshift(order);points+=Math.floor(t.total/10);
-  sb("orders","POST",{customer_name:name,customer_phone:phone,customer_address:addr,items:order.lines,total:t.total,status:"pending",notes:[notes,fulfil==="delivery"?"توصيل":"استلام",pay==="transfer"?"تحويل كاش":"كاش","طلب رقم "+num].filter(Boolean).join(" | ")});
+  sb("orders","POST",{customer_name:name,customer_phone:phone,customer_address:addr,items:order.lines,total:t.total,status:"pending",notes:[notes,fulfil==="delivery"?"توصيل":"استلام","طلب رقم "+num].filter(Boolean).join(" | ")});
   sb("customers","POST",{name,phone,address:addr});
   const msg=["طلب جديد من منيو مطبخ دودو 🍽","رقم الطلب: "+num,"الاسم: "+name,"الموبايل: "+phone,
     fulfil==="delivery"?("العنوان: "+addr+(zone?" ("+zone.name+")":"")):"استلام من المحل","—",
     ...order.lines.map(l=>`• ${l.name} × ${l.qty} = ${l.total} جنيه`+(l.extras.length?`\n  إضافات: ${l.extras.join("، ")}`:"")+(l.note?`\n  ملاحظة: ${l.note}`:"")),"—",
     "المجموع: "+t.sub+" جنيه",t.disc?("خصم الكوبون: −"+t.disc+" جنيه"):"",t.fee?("التوصيل: "+t.fee+" جنيه"):(zone&&zone.other?"التوصيل: يتم الاتفاق على الواتساب (مكان آخر / مش موجود في القائمة)":""),
-    "الإجمالي: "+t.total+" جنيه"+(zone&&zone.other?" (من غير التوصيل)":""),"الدفع: "+(pay==="transfer"?("تحويل كاش على "+settings.cash):"كاش عند الاستلام"),
+    "الإجمالي: "+t.total+" جنيه"+(zone&&zone.other?" (من غير التوصيل)":""),
     notes?("ملاحظات: "+notes):""].filter(Boolean).join("\n");
   cart=[];appliedCoupon=null;saveAll();renderGrid();
   openSheet(`${xBtn}<div style="text-align:center;padding:10px 0"><div style="font-size:46px">✅</div>
     <h2>طلبك اتسجل يا ${esc(name.split(" ")[0])}</h2>
-    <p>رقم طلبك <b style="font-size:20px;color:var(--green)">${num}</b><br>الإجمالي ${t.total} جنيه — ${pay==="transfer"?"تحويل كاش":"كاش عند الاستلام"}</p>
+    <p>رقم طلبك <b style="font-size:20px;color:var(--green)">${num}</b><br>الإجمالي ${t.total} جنيه</p>
     <p style="color:var(--muted);font-size:13px">هنفتح الواتساب دلوقتي عشان تبعت الطلب وتأكده معانا.</p>
     <a class="btn green full" target="_blank" rel="noopener" href="https://wa.me/${waNum()}?text=${encodeURIComponent(msg)}">إرسال الطلب واتساب</a>
     <button class="btn ghost full" onclick="closeSheet()">تمام</button></div>`);
@@ -655,7 +646,6 @@ function renderAdmin(){
     <label class="f">اسم المطعم</label><input class="inp" id="sName" value="${esc(settings.name)}">
     <label class="f">الشعار</label><input class="inp" id="sSlogan" value="${esc(settings.slogan)}">
     <label class="f">رقم الواتساب</label><input class="inp" id="sWa" value="${esc(settings.whatsapp)}" inputmode="tel">
-    <label class="f">رقم تحويل الكاش</label><input class="inp" id="sCash" value="${esc(settings.cash)}" inputmode="tel">
     <label class="f">العنوان</label><input class="inp" id="sAddr" value="${esc(settings.address)}">
     <button class="btn green full" onclick="saveSettings()">حفظ البيانات</button></div>
   <div class="adm-sec"><h3>🕐 المواعيد</h3>
@@ -674,7 +664,7 @@ function renderAdmin(){
   <div class="adm-sec"><h3>🧾 الطلبات وحالتها</h3>
     <button class="mini danger" style="margin-bottom:10px" onclick="clearOrders()">مسح كل الطلبات المسجلة</button>
     ${orders.length?orders.slice(0,30).map(o=>`<div class="adm-item"><div class="grow"><b>${o.num}</b> — ${esc(o.name)} <span dir="ltr">${esc(o.phone)}</span><br>
-      <span style="color:var(--muted);font-size:11.5px">${o.lines.map(l=>esc(l.name)+" × "+l.qty).join("، ")} | ${o.total} جنيه | ${o.pay==="transfer"?"تحويل كاش":"كاش"}</span></div>
+      <span style="color:var(--muted);font-size:11.5px">${o.lines.map(l=>esc(l.name)+" × "+l.qty).join("، ")} | ${o.total} جنيه</span></div>
       <select class="st" onchange="setStatus(${o.num},this.value)">${STATUSES.map(s=>`<option ${s===o.status?"selected":""}>${s}</option>`).join("")}</select>
       <a class="mini" target="_blank" rel="noopener" href="${orderWaStatusLink(o)}">واتساب الحالة</a>
       <button class="mini" onclick="copyOrderWaLink(${o.num})">نسخ الرابط</button></div>`).join(""):'<div class="empty">لسه مفيش طلبات</div>'}</div>
@@ -705,7 +695,7 @@ function renderAdmin(){
     <button class="mini" onclick="changePin()">تغيير الرقم السري</button>
     <button class="mini danger" onclick="adminUnlocked=false;closeSheet();toast('اتقفلت الإدارة')">قفل الإدارة</button></div></div>`);
 }
-function saveSettings(){settings.name=$("sName").value.trim()||settings.name;settings.slogan=$("sSlogan").value.trim();settings.whatsapp=$("sWa").value.trim();settings.cash=$("sCash").value.trim();settings.address=$("sAddr").value.trim();saveAll();renderHero();sbSyncMenuSettings(false);toast("اتحفظت البيانات ✅")}
+function saveSettings(){settings.name=$("sName").value.trim()||settings.name;settings.slogan=$("sSlogan").value.trim();settings.whatsapp=$("sWa").value.trim();settings.address=$("sAddr").value.trim();saveAll();renderHero();sbSyncMenuSettings(false);toast("اتحفظت البيانات ✅")}
 function saveHours(){settings.open=+$("sOpen").value;settings.close=+$("sClose").value;settings.prep=$("sPrep").value.trim();settings.ramadan=$("sRamadan").checked;settings.rOpen=+$("sROpen").value;settings.rClose=+$("sRClose").value;saveAll();renderHero();sbSyncMenuSettings(false);toast("اتحفظت المواعيد ✅")}
 function saveOffer(){settings.offer=$("sOffer").value.trim();settings.minOrder=+$("sMin").value||0;settings.zones=$("sZones").value;saveAll();renderHero();sbSyncMenuSettings(false);toast("اتحفظ ✅")}
 function clearOrders(){openSheet(`${xBtn}<h2>مسح الطلبات؟</h2><div class="sub">هيتمسح كل الطلبات المسجلة على الجهاز ده، ورقم الطلب الجاي هيبدأ من 1.</div><button class="btn full" style="background:#b3261e;color:#fff" onclick="orders=[];orderSeq=0;orderSeqDate=todayKey();points=0;saveAll();renderAdmin();toast('اتمسحت الطلبات ✅')">أيوه، امسح الكل</button><button class="btn full" style="margin-top:8px" onclick="renderAdmin()">لأ، رجوع</button>`)}
@@ -730,7 +720,7 @@ function exportBackup(){
 function importBackup(input){
   const f=input.files[0];if(!f)return;
   f.text().then(t=>{try{const d=JSON.parse(t);
-    settings=Object.assign({},DEF_SETTINGS,d.settings||{});if(!d.settings||d.settings.zonesVersion!==2){settings.zones=DEF_SETTINGS.zones;settings.zonesVersion=2}items=d.items||items;orders=d.orders||[];coupons=d.coupons||[];
+    settings=Object.assign({},DEF_SETTINGS,d.settings||{});delete settings.cash;if(!d.settings||d.settings.zonesVersion!==2){settings.zones=DEF_SETTINGS.zones;settings.zonesVersion=2}items=d.items||items;orders=d.orders||[];coupons=d.coupons||[];
     reviews=d.reviews||[];staff=d.staff||[];visits=d.visits||0;orderSeq=d.orderSeq||0;orderSeqDate=d.orderSeqDate||"";resetOrderSeqIfNewDay();points=d.points||0;customer=d.customer||customer;
     saveAll();renderHero();renderGrid();renderReviews();renderAdmin();toast("اتسترجعت النسخة ✅");
   }catch(e){toast("الملف ده مش نسخة صحيحة")}});
