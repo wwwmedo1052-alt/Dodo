@@ -463,17 +463,58 @@ function orderWaStatusLink(o){
 function copyOrderWaLink(num){const o=orders.find(x=>x.num===num);if(!o)return;const u=orderWaStatusLink(o);if(navigator.clipboard)navigator.clipboard.writeText(u).then(()=>toast("اتنسخ رابط حالة الواتساب ✅")).catch(()=>toast(u));else toast(u)}
 let audioCtx=null;
 function alertSound(){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();[880,1174,880].forEach((f,i)=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.frequency.value=f;o.connect(g);g.connect(audioCtx.destination);const t=audioCtx.currentTime+i*.22;g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.start(t);o.stop(t+.21)})}catch(e){}}
+/* إشعارات والموقع مقفول (Web Push) تحتاج خادم إرسال: المفتاح العام VAPID هنا،
+   والمفتاح الخاص على الخادم فقط ولا يوضع في الموقع أبدًا. فارغ = لم تُفعَّل خدمة الإرسال بعد.
+   خطوات التفعيل الكاملة في PUSH_NOTIFICATIONS.md بجانب هذا الملف في المستودع. */
+const VAPID_PUBLIC_KEY="";
+let swReg=null;
+async function registerServiceWorker(){
+  if(swReg)return swReg;
+  if(!("serviceWorker" in navigator)||!(location.protocol==="https:"||location.hostname==="localhost"))return null;
+  try{swReg=await navigator.serviceWorker.register("sw.js");return swReg}catch(e){return null}
+}
+function urlBase64ToUint8Array(base64){
+  const pad="=".repeat((4-base64.length%4)%4);
+  const raw=atob((base64+pad).replace(/-/g,"+").replace(/_/g,"/"));
+  return Uint8Array.from(raw,c=>c.charCodeAt(0));
+}
+async function ensurePushSubscription(){
+  if(!VAPID_PUBLIC_KEY)return{ok:false,reason:"no-vapid"};
+  const reg=await registerServiceWorker();
+  if(!reg||!("PushManager" in window))return{ok:false,reason:"unsupported"};
+  try{
+    const sub=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(VAPID_PUBLIC_KEY)});
+    store.set("pushSubscription",sub.toJSON());
+    const saved=await sb("push_subscriptions","POST",{endpoint:sub.endpoint,subscription:sub.toJSON(),user_agent:navigator.userAgent},"resolution=ignore-duplicates,return=minimal");
+    return{ok:saved!==null,reason:saved!==null?"subscribed":"subscription-not-saved"};
+  }catch(e){return{ok:false,reason:String(e&&e.message||e)}}
+}
+async function showOrderNotification(title,body){
+  if(!("Notification" in window)||Notification.permission!=="granted")return false;
+  const reg=await registerServiceWorker();
+  try{
+    if(reg&&reg.showNotification){await reg.showNotification(title,{body,tag:"dodo-new-order",renotify:true,dir:"rtl",lang:"ar",data:{url:"./?admin=1"}});return true}
+  }catch(e){}
+  try{new Notification(title,{body});return true}catch(e){return false}
+}
 async function enableOrderAlerts(){
   let perm="unsupported";
+  await registerServiceWorker();
   if("Notification" in window)perm=await Notification.requestPermission();
   store.set("orderAlerts",true);alertSound();
-  if(perm==="granted")new Notification(settings.name,{body:"تنبيهات الطلبات اتفعّلت ✅"});
-  toast(perm==="granted"?"اتفعّلت التنبيهات والصوت ✅":"اتفعّل صوت التنبيه، وإذن الإشعارات: "+perm);
+  let push=null;
+  if(perm==="granted"){
+    await showOrderNotification(settings.name,"تنبيهات الطلبات اتفعّلت ✅");
+    push=await ensurePushSubscription();
+  }
+  if(perm!=="granted")toast("اتفعّل صوت التنبيه، وإذن الإشعارات: "+perm);
+  else if(push&&push.ok)toast("اتفعّلت الإشعارات حتى والموقع مقفول ✅");
+  else toast("اتفعّلت الإشعارات والموقع مفتوح ✅ — والموقع مقفول محتاج تفعيل خدمة الإرسال");
   pollNewOrders();
 }
 function notifyNewOrder(o){
   alertSound();
-  if("Notification" in window&&Notification.permission==="granted")new Notification("طلب جديد "+(o.num||o.id||""),{body:(o.name||o.customer_name||"عميل")+" — "+(o.total||"")+" جنيه"});
+  showOrderNotification("طلب جديد "+(o.num||o.id||""),(o.name||o.customer_name||"عميل")+" — "+(o.total||"")+" جنيه");
   toast("🔔 طلب جديد وصل");
 }
 let lastRemoteOrderId=store.get("lastRemoteOrderId",0),pollTimer=null;
@@ -885,7 +926,7 @@ function renderAdmin(){
     <button class="mini" id="syncBtn" type="button" onclick="syncNow(this)">مزامنة الأصناف والإعدادات دلوقتي</button>
     <button class="mini" onclick="enableOrderAlerts()">تفعيل إشعار وصوت الطلب الجديد</button>
     <button class="mini" onclick="alertSound();toast('ده صوت التنبيه 🔔')">تجربة الصوت</button></div>
-    <div style="font-size:12px;color:var(--muted);margin-top:8px">الإشعار بيشتغل والموقع مفتوح على الجهاز، وبيحاول يقرأ الطلبات الجديدة من خدمة البيانات كل 30 ثانية.</div></div>
+    <div style="font-size:12px;color:var(--muted);margin-top:8px">الإشعار دلوقتي بيشتغل والموقع مفتوح أو في الخلفية القريبة (فحص كل 30 ثانية). الإشعار والموقع مقفول خالص محتاج خدمة إرسال على سيرفر (VAPID) — الكود جاهز لها، ولسه ما اتفعّلتش.</div></div>
   ${occasionAdminHtml()}
   <div class="adm-sec"><h3>🏪 بيانات المطعم</h3>
     <label class="f">اسم المطعم</label><input class="inp" id="sName" value="${esc(settings.name)}">
@@ -982,7 +1023,7 @@ if(!store.get("owner",false)&&!sessionStorage.getItem("dodo_counted")){
 }
 
 (function(){const msgs=["🤲 صلِّ على أشرف الخلق ﷺ","🌿 استغفر الله العظيم وأتوب إليه","✨ سبحان الله وبحمده","💛 اللهم صلِّ وسلم على نبينا محمد","🌙 لا إله إلا الله"];let i=store.get("dhikrIndex",0);if(!Number.isInteger(i)||i<0)i=0;i%=msgs.length;const box=$("reminder"),msg=$("reminderMsg");msg.textContent=msgs[i];store.set("dhikrIndex",(i+1)%msgs.length);const hide=()=>box.classList.remove("show");setTimeout(()=>box.classList.add("show"),450);$("reminderClose").onclick=hide;setTimeout(hide,10000)})();
-applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderCats();renderReviews();pollNewOrders();setTimeout(renderGrid,350);sbLoad();addEventListener("scroll",()=>{$("toTop").style.display=scrollY>700?"block":"none"},{passive:true});
+applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderCats();renderReviews();if(store.get("orderAlerts",false)||store.get("owner",false))registerServiceWorker();pollNewOrders();document.addEventListener("visibilitychange",()=>{if(!document.hidden)pollNewOrders()});addEventListener("online",pollNewOrders);setTimeout(renderGrid,350);sbLoad();addEventListener("scroll",()=>{$("toTop").style.display=scrollY>700?"block":"none"},{passive:true});
 </script>
 </body>
 </html>
