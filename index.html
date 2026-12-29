@@ -228,10 +228,6 @@ button:active,.chip:active,.qcard:active{transform:scale(.97)}
   </section>
   <div id="offerBanner"></div>
   <div id="closedBanner"></div>
-  <div class="quick">
-    <button class="qcard" id="btnTrack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span>عندك طلب؟ تابع حالته برقم الطلب<small>استلمنا، بيتحضر، خرج للتوصيل، وصل</small></span></button>
-    <button class="qcard" id="btnAccount"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg><span>حسابي: طلباتي السابقة ونقط الولاء<small>اطلب تاني بضغطة واحدة</small></span></button>
-  </div>
   <div class="tools" id="menu">
     <div class="searchwrap"><input class="search" id="search" type="search" placeholder="دوّر على أكلة..." aria-label="بحث في المنيو" autocomplete="off"><button type="button" id="searchClear" aria-label="مسح البحث">×</button></div>
     <div class="cats" id="cats"></div>
@@ -278,15 +274,15 @@ let items=store.get("items",null)||JSON.parse(JSON.stringify(DEFAULT_ITEMS));
 items.forEach(i=>{const d=DEFAULT_ITEMS.find(x=>x.id===i.id);if(d)i.img=d.img});
 items.forEach(i=>{if(i.name==="سلطة تونة"){i.category="سلطات";i.price=290}});
 let cart=store.get("cart",[]),customer=store.get("customer",{name:"",phone:"",address:""});
-let orders=store.get("orders",[]),coupons=store.get("coupons",[]),staff=store.get("staff",[]);
+let orders=store.get("orders",[]),staff=store.get("staff",[]);
 let reviews=store.get("reviews",[]);
-let visits=store.get("visits",0),orderSeq=store.get("orderSeq",0),orderSeqDate=store.get("orderSeqDate",""),points=store.get("points",0);
+let visits=store.get("visits",0),orderSeq=store.get("orderSeq",0),orderSeqDate=store.get("orderSeqDate","");
 const todayKey=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Cairo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
 function resetOrderSeqIfNewDay(){const today=todayKey();if(orderSeqDate!==today){orderSeq=0;orderSeqDate=today;store.set("orderSeq",orderSeq);store.set("orderSeqDate",orderSeqDate)}}
 if(!store.get("orderDailyV1",false)){orderSeq=0;orderSeqDate=todayKey();store.set("orderSeq",orderSeq);store.set("orderSeqDate",orderSeqDate);store.set("orderDailyV1",true)}
 resetOrderSeqIfNewDay();
-let cat="الكل",filter="all",query="",limit=24,appliedCoupon=null,adminUnlocked=false,adminTimer=null;
-const saveAll=()=>{store.set("settings",settings);store.set("items",items);store.set("cart",cart);store.set("customer",customer);store.set("orders",orders);store.set("coupons",coupons);store.set("reviews",reviews);store.set("staff",staff);store.set("visits",visits);store.set("orderSeq",orderSeq);store.set("orderSeqDate",orderSeqDate);store.set("points",points)};
+let cat="الكل",filter="all",query="",limit=24,adminUnlocked=false,adminTimer=null;
+const saveAll=()=>{store.set("settings",settings);store.set("items",items);store.set("cart",cart);store.set("customer",customer);store.set("orders",orders);store.set("reviews",reviews);store.set("staff",staff);store.set("visits",visits);store.set("orderSeq",orderSeq);store.set("orderSeqDate",orderSeqDate)};
 const itemById=id=>items.find(i=>i.id===id);
 const waNum=()=>"20"+String(settings.whatsapp).replace(/\D/g,"").replace(/^0/,"");
 function toast(m){$("toastTxt").textContent=m;$("toast").style.display="flex";clearTimeout(toast.t);toast.t=setTimeout(()=>$("toast").style.display="none",2400)}
@@ -471,9 +467,6 @@ function openCart(){
   const zones=zonesList();
   openSheet(`${xBtn}<h2>طلبك</h2><div class="steps" aria-label="خطوات الطلب"><span id="coStep1" class="on">١ راجع طلبك</span><span id="coStep2">٢ بياناتك</span><span id="coStep3">٣ ابعت واتساب</span></div>
     <div id="cartLines"></div>
-    <label class="f">كوبون خصم</label>
-    <div style="display:flex;gap:8px"><input class="inp" id="couponInp" placeholder="اكتب الكوبون"><button class="mini" onclick="applyCoupon()">تطبيق</button></div>
-    <div id="couponMsg" style="font-size:12.5px;margin-top:5px"></div>
     <label class="f">طريقة الاستلام</label>
     <div class="seg"><button id="segDel" class="on" onclick="setFulfil('delivery')">🛵 توصيل للبيت</button><button id="segPick" onclick="setFulfil('pickup')">🏠 استلام من المحل</button></div>
     ${zones.length?`<label class="f">منطقة التوصيل</label><button type="button" class="zoneBtn" id="zoneBtn" onclick="openZonePicker()"><span>${esc(zones[Math.min(zoneIdx,zones.length-1)].name)}</span><b>${zones[Math.min(zoneIdx,zones.length-1)].other?"يتم الاتفاق على الواتساب":zones[Math.min(zoneIdx,zones.length-1)].fee+" جنيه"} ▾</b></button>`:""}
@@ -486,7 +479,7 @@ function openCart(){
     <button class="btn green full" onclick="submitOrder()">تأكيد الطلب وإرسال واتساب</button>
     <button class="btn ghost full" onclick="closeSheet()">رجوع للمنيو</button>`);
   renderCartLines();renderTotals();updateCheckoutSteps();
-  ["coName","coPhone","coAddr","coNotes","couponInp"].forEach(id=>{const el=$(id);if(el){el.addEventListener("input",updateCheckoutSteps);el.addEventListener("focus",updateCheckoutSteps)}});
+  ["coName","coPhone","coAddr","coNotes"].forEach(id=>{const el=$(id);if(el){el.addEventListener("input",updateCheckoutSteps);el.addEventListener("focus",updateCheckoutSteps)}});
 }
 function checkoutReady(){const name=$("coName")?.value.trim(),phone=($("coPhone")?.value||"").replace(/\D/g,""),addr=$("coAddr")?.value.trim();return !!name&&/^01[0-9]{9}$/.test(phone)&&(fulfil!=="delivery"||!!addr)}
 function updateCheckoutSteps(){if(!$("coStep1"))return;const stage=checkoutReady()?3:2;[1,2,3].forEach(n=>$("coStep"+n).classList.toggle("on",n<=stage))}
@@ -501,22 +494,14 @@ function renderCartLines(){
 }
 function lineQty(idx,d){cart[idx].qty+=d;if(cart[idx].qty<=0)cart.splice(idx,1);saveAll();if(!cart.length){closeSheet();renderGrid();return}renderCartLines();renderTotals();renderCartBar()}
 function setFulfil(v){fulfil=v;$("segDel").classList.toggle("on",v==="delivery");$("segPick").classList.toggle("on",v==="pickup");renderTotals();updateCheckoutSteps()}
-function applyCoupon(){
-  const code=$("couponInp").value.trim().toUpperCase();
-  const c=coupons.find(x=>x.code.toUpperCase()===code);
-  appliedCoupon=c||null;
-  $("couponMsg").innerHTML=c?`<span style="color:var(--green);font-weight:700">اتطبق خصم ${c.pct}% ✅</span>`:`<span style="color:var(--red);font-weight:700">الكوبون ده مش موجود</span>`;
-  renderTotals();
-}
 function totals(){
-  const sub=cartSubtotal(),disc=appliedCoupon?Math.round(sub*appliedCoupon.pct/100):0;
+  const sub=cartSubtotal();
   let fee=0;const zones=zonesList();
   if(fulfil==="delivery"&&zones.length){fee=(zones[Math.min(zoneIdx,zones.length-1)]||{}).fee||0}
-  return{sub,disc,fee,total:sub-disc+fee};
+  return{sub,fee,total:sub+fee};
 }
 function renderTotals(){const t=totals();
   $("totals").innerHTML=`<div class="totrow"><span>المجموع</span><span>${t.sub} جنيه</span></div>
-  ${t.disc?`<div class="totrow"><span>خصم الكوبون</span><span>−${t.disc} جنيه</span></div>`:""}
   ${fulfil==="delivery"?`<div class="totrow"><span>التوصيل</span><span>${t.fee?t.fee+" جنيه":(selectedZone()?.other?"يتم الاتفاق على الواتساب":"يتحسب عند التأكيد")}</span></div>`:""}
   <div class="totrow big"><span>الإجمالي</span><span>${t.total} جنيه</span></div>`;
 }
@@ -534,17 +519,17 @@ function submitOrder(){
   const zone=selectedZone();
   const order={num,date:new Date().toISOString(),name,phone,address:addr,fulfil,zone:zone?zone.name:"",notes,
     lines:cart.map(l=>({id:l.id,name:itemById(l.id)?.name,price:itemById(l.id)?.price,qty:l.qty,spice:l.spice||"بارد",note:l.note,extras:(l.extras||[]).map(x=>itemById(x)?.name).filter(Boolean),total:lineTotal(l)})),
-    sub:t.sub,disc:t.disc,fee:t.fee,total:t.total,coupon:appliedCoupon?appliedCoupon.code:"",status:"استلمنا"};
-  orders.unshift(order);points+=Math.floor(t.total/10);
+    sub:t.sub,fee:t.fee,total:t.total,status:"استلمنا"};
+  orders.unshift(order);
   sb("orders","POST",{customer_name:name,customer_phone:phone,customer_address:addr,items:order.lines,total:t.total,status:"pending",notes:[notes,fulfil==="delivery"?"توصيل":"استلام","طلب رقم "+num].filter(Boolean).join(" | ")});
   sb("customers","POST",{name,phone,address:addr});
   const msg=["طلب جديد من منيو مطبخ دودو 🍽","رقم الطلب: "+num,"الاسم: "+name,"الموبايل: "+phone,
     fulfil==="delivery"?("العنوان: "+addr+(zone?" ("+zone.name+")":"")):"استلام من المحل","—",
     ...order.lines.map(l=>`• ${l.name} (${l.spice==="حار"?"حراق 🌶️":"من غير شطة"}) × ${l.qty} = ${l.total} جنيه`+(l.extras.length?`\n  إضافات: ${l.extras.join("، ")}`:"")+(l.note?`\n  ملاحظة: ${l.note}`:"")),"—",
-    "المجموع: "+t.sub+" جنيه",t.disc?("خصم الكوبون: −"+t.disc+" جنيه"):"",t.fee?("التوصيل: "+t.fee+" جنيه"):(zone&&zone.other?"التوصيل: يتم الاتفاق على الواتساب (مكان آخر / مش موجود في القائمة)":""),
+    "المجموع: "+t.sub+" جنيه",t.fee?("التوصيل: "+t.fee+" جنيه"):(zone&&zone.other?"التوصيل: يتم الاتفاق على الواتساب (مكان آخر / مش موجود في القائمة)":""),
     "الإجمالي: "+t.total+" جنيه"+(zone&&zone.other?" (من غير التوصيل)":""),
     notes?("ملاحظات: "+notes):""].filter(Boolean).join("\n");
-  cart=[];appliedCoupon=null;saveAll();renderGrid();
+  cart=[];saveAll();renderGrid();
   openSheet(`${xBtn}<div style="text-align:center;padding:10px 0"><div style="font-size:46px">✅</div>
     <h2>طلبك اتسجل يا ${esc(name.split(" ")[0])}</h2>
     <p>رقم طلبك <b style="font-size:20px;color:var(--green)">${num}</b><br>الإجمالي ${t.total} جنيه</p>
@@ -553,38 +538,6 @@ function submitOrder(){
     <button class="btn ghost full" onclick="closeSheet()">تمام</button></div>`);
   window.open("https://wa.me/"+waNum()+"?text="+encodeURIComponent(msg),"_blank");
 }
-function openTrack(){
-  openSheet(`${xBtn}<h2>تابع حالة طلبك</h2><div class="sub">اكتب رقم الطلب ورقم موبايلك</div>
-  <label class="f">رقم الطلب</label><input class="inp" id="trNum" inputmode="numeric" placeholder="مثال: 1">
-  <label class="f">رقم الموبايل</label><input class="inp" id="trPhone" inputmode="tel" placeholder="01xxxxxxxxx">
-  <div id="trResult" style="margin-top:12px"></div>
-  <button class="btn green full" onclick="doTrack()">تابع</button>`);
-}
-function doTrack(){
-  const num=+$("trNum").value,phone=$("trPhone").value.replace(/\D/g,"");
-  const o=orders.find(x=>x.num===num&&x.phone===phone);
-  $("trResult").innerHTML=o?`<div class="rev"><b>طلب رقم ${o.num}</b> <span class="status">${esc(o.status)}</span>
-    <div style="font-size:13px;margin-top:6px">${o.lines.map(l=>esc(l.name)+" × "+l.qty).join("، ")}</div>
-    <div style="font-weight:800;color:var(--green)">الإجمالي ${o.total} جنيه</div></div>`
-    :`<div class="rev" style="color:var(--red);font-weight:700">مش لاقي الطلب ده، اتأكد من الرقم والموبايل.</div>`;
-}
-function openAccount(){
-  const mine=customer.phone?orders.filter(o=>o.phone===customer.phone):[];
-  openSheet(`${xBtn}<h2>حسابي</h2><div class="sub">${customer.name?"أهلًا يا "+esc(customer.name):"بياناتك بتتسجل تلقائيًا مع أول طلب"}</div>
-  <div class="stats"><div class="stat"><b>${points}</b><span>نقطة ولاء</span></div><div class="stat"><b>${mine.length}</b><span>طلب سابق</span></div></div>
-  <label class="f">الاسم</label><input class="inp" id="acName" value="${esc(customer.name)}">
-  <label class="f">رقم الموبايل</label><input class="inp" id="acPhone" value="${esc(customer.phone)}" inputmode="tel">
-  <label class="f">العنوان</label><input class="inp" id="acAddr" value="${esc(customer.address)}">
-  <button class="btn green full" onclick="saveAccount()">حفظ بياناتي</button>
-  <h3 style="color:var(--dark);margin:18px 0 6px">طلباتي السابقة</h3>
-  ${mine.length?mine.map(o=>`<div class="rev"><b>طلب ${o.num}</b> <span class="status">${esc(o.status)}</span>
-    <div style="font-size:12.5px;color:var(--muted)">${new Date(o.date).toLocaleString("ar-EG")}</div>
-    <div style="font-size:13px">${o.lines.map(l=>esc(l.name)+" × "+l.qty).join("، ")}</div>
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><b style="color:var(--green)">${o.total} جنيه</b>
-    <button class="mini" onclick="reorder(${o.num})">اطلب تاني</button></div></div>`).join(""):'<div class="empty">لسه مفيش طلبات سابقة</div>'}`);
-}
-function saveAccount(){customer={name:$("acName").value.trim(),phone:$("acPhone").value.replace(/\D/g,""),address:$("acAddr").value.trim()};saveAll();toast("اتحفظت بياناتك ✅");openAccount()}
-function reorder(num){const o=orders.find(x=>x.num===num);if(!o)return;o.lines.forEach(l=>{if(itemById(l.id))addToCart(l.id,[],l.note||"",l.qty)});closeSheet();openCart();toast("اتضافت طلباتك للسلة ✅")}
 function renderReviews(){
   const ok=reviews.filter(r=>r.ok);
   $("reviews").innerHTML=ok.length?ok.map(r=>`<div class="rev"><span class="stars">${"★".repeat(r.stars)}${"☆".repeat(5-r.stars)}</span> <b>${esc(r.name)}</b><div>${esc(r.text)}</div></div>`).join(""):'';
@@ -637,7 +590,7 @@ function renderAdmin(){
     <div class="stat"><b>${sales}</b><span>مبيعات جنيه</span></div>
     <div class="stat"><b>${todays.length} / ${todays.reduce((s,o)=>s+o.total,0)}</b><span>طلبات ومبيعات النهاردة</span></div>
     <div class="stat"><b>${orders.length?Math.round(sales/orders.length):0}</b><span>متوسط قيمة الطلب</span></div>
-    <div class="stat"><b>${points}</b><span>نقط ولاء العملاء</span></div></div>
+</div>
     ${topList.length?`<div style="margin-top:10px;font-size:13px"><b>الأكثر طلبًا:</b> ${topList.map(([n,q])=>esc(n)+" ("+q+")").join("، ")}</div>`:""}
     <button class="mini" style="margin-top:10px" onclick="visits=0;saveAll();renderAdmin()">تصفير عداد الزيارات</button></div>
   <div class="adm-sec"><h3>☁️ المزامنة وتنبيهات الطلبات</h3>
@@ -662,7 +615,7 @@ function renderAdmin(){
     <div><label class="f">قفل رمضان</label><input class="inp" id="sRClose" type="number" min="0" max="23" value="${settings.rClose}"></div></div>
     <button class="btn green full" onclick="saveHours()">حفظ المواعيد</button></div>
   <div class="adm-sec"><h3>🎁 عرض اليوم والتوصيل</h3>
-    <label class="f">نص عرض اليوم (سيبه فاضي لو مفيش)</label><input class="inp" id="sOffer" value="${esc(settings.offer)}" placeholder="مثال: خصم 10% على البشاميل النهاردة">
+    <label class="f">نص عرض اليوم (سيبه فاضي لو مفيش)</label><input class="inp" id="sOffer" value="${esc(settings.offer)}" placeholder="مثال: بشاميل النهاردة بسعر خاص">
     <label class="f">الحد الأدنى للطلب (جنيه)</label><input class="inp" id="sMin" type="number" min="0" value="${settings.minOrder}">
     <label class="f">مناطق التوصيل (سطر لكل منطقة: الاسم:الرسوم)</label><textarea class="inp" id="sZones" placeholder="الشرق:15">${esc(settings.zones)}</textarea>
     <button class="btn green full" onclick="saveOffer()">حفظ</button></div>
@@ -673,10 +626,6 @@ function renderAdmin(){
       <select class="st" onchange="setStatus(${o.num},this.value)">${STATUSES.map(s=>`<option ${s===o.status?"selected":""}>${s}</option>`).join("")}</select>
       <a class="mini" target="_blank" rel="noopener" href="${orderWaStatusLink(o)}">واتساب الحالة</a>
       <button class="mini" onclick="copyOrderWaLink(${o.num})">نسخ الرابط</button></div>`).join(""):'<div class="empty">لسه مفيش طلبات</div>'}</div>
-  <div class="adm-sec"><h3>🎟 الكوبونات</h3>
-    ${coupons.map((c,i)=>`<div class="adm-item"><div class="grow"><b>${esc(c.code)}</b> — خصم ${c.pct}%</div><button class="mini danger" onclick="coupons.splice(${i},1);saveAll();renderAdmin()">حذف</button></div>`).join("")||'<div class="empty">مفيش كوبونات</div>'}
-    <div class="row2" style="margin-top:8px"><input class="inp" id="cpCode" placeholder="الكود"><input class="inp" id="cpPct" type="number" min="1" max="90" placeholder="النسبة %"></div>
-    <button class="btn green full" onclick="addCoupon()">إضافة كوبون</button></div>
   <div class="adm-sec"><h3>⭐ آراء العملاء</h3>
     ${reviews.length?reviews.map((r,i)=>`<div class="adm-item"><div class="grow"><b>${esc(r.name)}</b> ${"★".repeat(r.stars)}<br><span style="font-size:12.5px">${esc(r.text)}</span> ${r.ok?'<span class="status">منشور</span>':'<span class="status">بانتظار الموافقة</span>'}</div>
     ${r.ok?"":`<button class="mini" onclick="reviews[${i}].ok=true;saveAll();renderReviews();renderAdmin()">موافقة</button>`}
@@ -703,9 +652,8 @@ function renderAdmin(){
 function saveSettings(){settings.name=$("sName").value.trim()||settings.name;settings.slogan=$("sSlogan").value.trim();settings.whatsapp=$("sWa").value.trim();settings.address=$("sAddr").value.trim();saveAll();renderHero();sbSyncMenuSettings(false);toast("اتحفظت البيانات ✅")}
 function saveHours(){settings.open=+$("sOpen").value;settings.close=+$("sClose").value;settings.prep=$("sPrep").value.trim();settings.ramadan=$("sRamadan").checked;settings.rOpen=+$("sROpen").value;settings.rClose=+$("sRClose").value;saveAll();renderHero();sbSyncMenuSettings(false);toast("اتحفظت المواعيد ✅")}
 function saveOffer(){settings.offer=$("sOffer").value.trim();settings.minOrder=+$("sMin").value||0;settings.zones=$("sZones").value;saveAll();renderHero();sbSyncMenuSettings(false);toast("اتحفظ ✅")}
-function clearOrders(){openSheet(`${xBtn}<h2>مسح الطلبات؟</h2><div class="sub">هيتمسح كل الطلبات المسجلة على الجهاز ده، ورقم الطلب الجاي هيبدأ من 1.</div><button class="btn full" style="background:#b3261e;color:#fff" onclick="orders=[];orderSeq=0;orderSeqDate=todayKey();points=0;saveAll();renderAdmin();toast('اتمسحت الطلبات ✅')">أيوه، امسح الكل</button><button class="btn full" style="margin-top:8px" onclick="renderAdmin()">لأ، رجوع</button>`)}
+function clearOrders(){openSheet(`${xBtn}<h2>مسح الطلبات؟</h2><div class="sub">هيتمسح كل الطلبات المسجلة على الجهاز ده، ورقم الطلب الجاي هيبدأ من 1.</div><button class="btn full" style="background:#b3261e;color:#fff" onclick="orders=[];orderSeq=0;orderSeqDate=todayKey();saveAll();renderAdmin();toast('اتمسحت الطلبات ✅')">أيوه، امسح الكل</button><button class="btn full" style="margin-top:8px" onclick="renderAdmin()">لأ، رجوع</button>`)}
 function setStatus(num,s){const o=orders.find(x=>x.num===num);if(o){o.status=s;saveAll();toast("حالة الطلب "+num+": "+s)}}
-function addCoupon(){const code=$("cpCode").value.trim().toUpperCase(),pct=+$("cpPct").value;if(!code||!pct){toast("اكتب الكود والنسبة");return}coupons.push({code,pct});saveAll();renderAdmin()}
 function addStaff(){const name=$("stName").value.trim(),pin=$("stPin").value.trim(),role=$("stRole").value.trim();if(!name||!/^[0-9]{4,8}$/.test(pin)){toast("اكتب الاسم ورقم سري 4-8 أرقام");return}staff.push({name,pin,role});saveAll();renderAdmin()}
 function uploadItemImage(id,input){const f=input.files[0];if(!f)return;const img=new Image();img.onload=()=>{const c=document.createElement("canvas");const scale=Math.min(1,800/img.width);c.width=img.width*scale;c.height=img.height*scale;c.getContext("2d").drawImage(img,0,0,c.width,c.height);const url=c.toDataURL("image/jpeg",.72);const i=itemById(id);if(i){i.img=url;saveAll();renderGrid();renderAdmin();sbSyncMenuSettings(false);toast("اتحفظت الصورة ✅")}URL.revokeObjectURL(img.src)};img.src=URL.createObjectURL(f)}
 function removeItemImage(id){const i=itemById(id),d=DEFAULT_ITEMS.find(x=>x.id===id);if(i){i.img=d?d.img:"";saveAll();renderGrid();renderAdmin();sbSyncMenuSettings(false);toast("اتحذفت الصورة")}}
@@ -718,22 +666,22 @@ function addItem(){const name=$("newName").value.trim(),price=+$("newPrice").val
   saveAll();renderGrid();renderAdmin();toast("اتضاف الصنف ✅")}
 function changePin(){adminUnlocked=false;store.set("pin",null);openAdmin();toast("اعمل رقم سري جديد")}
 function exportBackup(){
-  const data={settings,items,orders,coupons,reviews,staff,visits,orderSeq,orderSeqDate,points,customer};
+  const data={settings,items,orders,reviews,staff,visits,orderSeq,orderSeqDate,customer};
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
   a.download="matbakh-dodo-backup.json";a.click();URL.revokeObjectURL(a.href);toast("نزلت النسخة الاحتياطية ✅");
 }
 function importBackup(input){
   const f=input.files[0];if(!f)return;
   f.text().then(t=>{try{const d=JSON.parse(t);
-    settings=Object.assign({},DEF_SETTINGS,d.settings||{});delete settings.cash;if(!d.settings||d.settings.zonesVersion!==2){settings.zones=DEF_SETTINGS.zones;settings.zonesVersion=2}items=d.items||items;orders=d.orders||[];coupons=d.coupons||[];
-    reviews=d.reviews||[];staff=d.staff||[];visits=d.visits||0;orderSeq=d.orderSeq||0;orderSeqDate=d.orderSeqDate||"";resetOrderSeqIfNewDay();points=d.points||0;customer=d.customer||customer;
+    settings=Object.assign({},DEF_SETTINGS,d.settings||{});delete settings.cash;if(!d.settings||d.settings.zonesVersion!==2){settings.zones=DEF_SETTINGS.zones;settings.zonesVersion=2}items=d.items||items;orders=d.orders||[];
+    reviews=d.reviews||[];staff=d.staff||[];visits=d.visits||0;orderSeq=d.orderSeq||0;orderSeqDate=d.orderSeqDate||"";resetOrderSeqIfNewDay();customer=d.customer||customer;
     saveAll();renderHero();renderGrid();renderReviews();renderAdmin();toast("اتسترجعت النسخة ✅");
   }catch(e){toast("الملف ده مش نسخة صحيحة")}});
 }
 $("hLogo").src=LOGO;$("heroLogo").src=LOGO;$("fLogo").src=LOGO;
 $("btnCart").onclick=openCart;$("btnCartBar").onclick=openCart;
 $("btnOrderNow").onclick=()=>cart.length?openCart():document.getElementById("menu").scrollIntoView({behavior:"smooth"});
-$("btnTrack").onclick=openTrack;$("btnAccount").onclick=openAccount;$("btnReview").onclick=openReview;
+$("btnReview").onclick=openReview;
 $("btnSettings").onclick=openAdmin;$("btnAdminFoot").onclick=openAdmin;
 if(!store.get("owner",false)&&!sessionStorage.getItem("dodo_counted")){
   visits++;sessionStorage.setItem("dodo_counted","1");saveAll();
