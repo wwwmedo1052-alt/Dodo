@@ -196,6 +196,24 @@ button:active,.chip:active,.qcard:active{transform:scale(.97)}
 .zoneRow{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;background:#fff;border:0;border-bottom:1px solid #eee;padding:10px 6px;font:inherit;font-size:13px;cursor:pointer;text-align:right}
 .zoneRow.sel{background:#eef7ee;border-radius:10px;font-weight:800}
 .zoneFee{color:#666;font-size:12px;white-space:nowrap}.zoneCheck{color:var(--green,#14532d);font-weight:900}
+
+/* Islamic occasions theme */
+.occ-decor{display:none;position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+body[data-occasion] .occ-decor{display:block}
+body[data-occasion] .hero .in{z-index:2}
+.occ-decor .moon{position:absolute;top:10px;inset-inline-end:16px;font-size:44px;color:var(--gold2);text-shadow:0 0 18px rgba(230,201,106,.9);line-height:1}
+.occ-decor .star{position:absolute;color:#ffe9a8;font-size:15px;text-shadow:0 0 10px rgba(230,201,106,.9);animation:occTwinkle 2.6s ease-in-out infinite}
+.occ-decor .lantern{position:absolute;top:0;font-size:30px;transform-origin:top center;animation:occSway 4s ease-in-out infinite;filter:drop-shadow(0 4px 8px rgba(0,0,0,.35))}
+@keyframes occSway{0%,100%{transform:rotate(4deg)}50%{transform:rotate(-4deg)}}
+@keyframes occTwinkle{0%,100%{opacity:.45}50%{opacity:1}}
+.banner.occasion{background:linear-gradient(90deg,#0e3a1f,#174d2a 55%,#0e3a1f);color:#ffe9a8;border:1px solid var(--gold);box-shadow:0 8px 22px rgba(14,58,31,.22)}
+.banner.occasion small{display:block;font-weight:500;font-size:12.5px;color:#f7f1dd}
+body[data-occasion="ramadan"]{--cream:#fbf3da;--gold:#b98a2f}
+body[data-occasion="ramadan"] .hero{border:2px solid var(--gold2);box-shadow:0 14px 36px rgba(122,92,0,.35)}
+body[data-occasion="ramadan"] .hero .shade{background:linear-gradient(180deg,rgba(6,24,38,.62),rgba(10,42,22,.9))}
+body[data-occasion="ramadan"] .banner.occasion{background:linear-gradient(90deg,#06243a,#0e3a1f 55%,#06243a);font-size:16px}
+body[data-occasion="eid-fitr"] .banner.occasion,body[data-occasion="eid-adha"] .banner.occasion{background:linear-gradient(90deg,#7a5c00,#c9a13b 55%,#7a5c00);color:#fff8e1}
+body[data-occasion="eid-fitr"] .hero,body[data-occasion="eid-adha"] .hero{border:2px solid var(--gold2)}
 </style>
 </head>
 <body>
@@ -212,7 +230,7 @@ button:active,.chip:active,.qcard:active{transform:scale(.97)}
 <div class="wrap">
   <section class="hero">
     <img class="bg" src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=1200&q=70" alt="" fetchpriority="high">
-    <div class="shade"></div>
+    <div class="shade"></div><div class="occ-decor" aria-hidden="true"><span class="moon">☾</span><span class="lantern" style="inset-inline-start:18px">🏮</span><span class="lantern" style="inset-inline-start:64px;font-size:22px;animation-delay:1.2s">🏮</span><span class="star" style="top:16px;inset-inline-start:42%">✦</span><span class="star" style="top:52px;inset-inline-end:74px;animation-delay:.8s">✦</span><span class="star" style="bottom:18px;inset-inline-start:12%;animation-delay:1.6s">✦</span></div>
     <div class="in">
       <div class="top">
         <img class="logo" id="heroLogo" alt="لوجو مطبخ دودو">
@@ -226,6 +244,7 @@ button:active,.chip:active,.qcard:active{transform:scale(.97)}
       </div>
     </div>
   </section>
+  <div id="occasionBanner"></div>
   <div id="offerBanner"></div>
   <div id="closedBanner"></div>
   <div class="tools" id="menu">
@@ -380,6 +399,80 @@ function isOpenNow(){const{o,c}=hours();const h=new Date().getHours();return c>o
 function hours(){return settings.ramadan?{o:+settings.rOpen,c:+settings.rClose}:{o:+settings.open,c:+settings.close}}
 function isOpen(){const h=new Date().getHours(),{o,c}=hours();return c>o?(h>=o&&h<c):(h>=o||h<c)}
 function fmtHour(h){h=((h%24)+24)%24;if(h===0)return"12 بالليل";if(h<12)return h+" الصبح";if(h===12)return"12 ظهرًا";if(h<18)return(h-12)+" ظهرًا";return(h-12)+" بالليل"}
+
+/* occasion:start */
+const OCCASIONS={
+ "ramadan":{title:"رمضان كريم 🌙",msg:"كل سنة وانتوا طيبين، ربنا يتقبل منا ومنكم صالح الأعمال"},
+ "eid-fitr":{title:"عيد فطر مبارك 🎉",msg:"كل سنة وانتوا طيبين، عيدكم مبارك"},
+ "eid-adha":{title:"عيد أضحى مبارك 🐑",msg:"كل سنة وانتوا طيبين، تقبل الله منا ومنكم"},
+ "arafah":{title:"يوم عرفة 🤲",msg:"تقبل الله منا ومنكم، لا تنسونا من دعائكم"},
+ "dhul-hijjah":{title:"العشر الأوائل من ذي الحجة 🌙",msg:"أيام مباركة، تقبل الله منا ومنكم صالح الأعمال"},
+ "hijri-new":{title:"عام هجري جديد 🌙",msg:"كل سنة وانتوا طيبين، سنة سعيدة عليكم"},
+ "ashura":{title:"يوم عاشوراء 🌿",msg:"تقبل الله منا ومنكم صالح الأعمال"},
+ "mawlid":{title:"المولد النبوي الشريف ﷺ",msg:"صلوا على أشرف الخلق، كل سنة وانتوا طيبين"},
+ "isra":{title:"الإسراء والمعراج 🌙",msg:"كل سنة وانتوا طيبين، صلوا على النبي ﷺ"},
+ "shaban":{title:"ليلة النصف من شعبان 🌙",msg:"كل سنة وانتوا طيبين، ربنا يبلغنا رمضان"}
+};
+const HIJRI_MONTHS=["محرم","صفر","ربيع الأول","ربيع الآخر","جمادى الأولى","جمادى الآخرة","رجب","شعبان","رمضان","شوال","ذو القعدة","ذو الحجة"];
+function hijriParts(date){
+  try{
+    const parts=new Intl.DateTimeFormat("en-u-ca-islamic",{timeZone:"Africa/Cairo",day:"numeric",month:"numeric",year:"numeric"}).formatToParts(date||new Date());
+    const get=t=>{const x=parts.find(p=>p.type===t);return x?parseInt(x.value,10):NaN};
+    const d=get("day"),m=get("month"),y=get("year");
+    return (d>=1&&m>=1&&m<=12&&y>0)?{day:d,month:m,year:y}:null;
+  }catch(e){return null}
+}
+function occasionForHijri(h){
+  if(!h)return null;
+  const d=h.day,m=h.month;
+  if(m===9)return "ramadan";
+  if(m===10&&d<=3)return "eid-fitr";
+  if(m===12&&d===9)return "arafah";
+  if(m===12&&d>=10&&d<=13)return "eid-adha";
+  if(m===12&&d<=8)return "dhul-hijjah";
+  if(m===1&&d===1)return "hijri-new";
+  if(m===1&&(d===9||d===10))return "ashura";
+  if(m===3&&d===12)return "mawlid";
+  if(m===7&&d===27)return "isra";
+  if(m===8&&d===15)return "shaban";
+  return null;
+}
+/* occasion:end */
+function currentOccasionKey(){
+  const preview=store.get("occasionPreview","auto");
+  if(preview==="none")return null;
+  if(preview&&preview!=="auto"&&OCCASIONS[preview])return preview;
+  return occasionForHijri(hijriParts());
+}
+function applyOccasion(){
+  const key=currentOccasionKey(),box=$("occasionBanner");
+  if(key&&OCCASIONS[key]){
+    document.body.dataset.occasion=key;
+    const h=hijriParts();
+    let extra="";
+    if(key==="ramadan"&&h&&h.day>=21)extra=" — العشر الأواخر، ليلة القدر خير من ألف شهر";
+    if(box)box.innerHTML='<div class="banner occasion">'+esc(OCCASIONS[key].title)+'<small>'+esc(OCCASIONS[key].msg+extra)+'</small></div>';
+  }else{
+    delete document.body.dataset.occasion;
+    if(box)box.innerHTML="";
+  }
+}
+function setOccasionPreview(v){
+  store.set("occasionPreview",v);
+  applyOccasion();
+  toast(v==="auto"?"الثيم بقى تلقائي حسب التاريخ الهجري 🌙":v==="none"?"اتقفل ثيم المناسبات على جهازك":"دي معاينة على جهازك بس، العملاء على التلقائي");
+}
+function occasionAdminHtml(){
+  const h=hijriParts(),auto=occasionForHijri(h),preview=store.get("occasionPreview","auto");
+  const opts=[["auto","تلقائي حسب التاريخ الهجري"],["none","من غير ثيم"],["ramadan","معاينة: رمضان 🌙"],["eid-fitr","معاينة: عيد الفطر"],["eid-adha","معاينة: عيد الأضحى"],["arafah","معاينة: يوم عرفة"],["dhul-hijjah","معاينة: العشر الأوائل"],["hijri-new","معاينة: رأس السنة الهجرية"],["ashura","معاينة: عاشوراء"],["mawlid","معاينة: المولد النبوي"],["isra","معاينة: الإسراء والمعراج"],["shaban","معاينة: النصف من شعبان"]];
+  return '<div class="adm-sec"><h3>🌙 ثيم المناسبات الإسلامية</h3>'
+    +'<div style="font-size:12.5px;color:var(--muted);margin-bottom:8px">النهاردة هجريًا: '+(h?(h.day+" "+HIJRI_MONTHS[h.month-1]+" "+h.year+"هـ"):"مش متاح على الجهاز ده")
+    +' — المناسبة التلقائية: '+(auto?esc(OCCASIONS[auto].title):"مفيش مناسبة النهاردة")
+    +'. التاريخ تقريبي حسب تقويم الجهاز وممكن يفرق يوم عن رؤية الهلال. المعاينة بتظهر على جهازك بس ومش بتتزامن للعملاء.</div>'
+    +'<label class="f">الثيم</label><select class="inp" id="occPreview" onchange="setOccasionPreview(this.value)">'
+    +opts.map(function(o){return '<option value="'+o[0]+'"'+(preview===o[0]?" selected":"")+'>'+o[1]+'</option>'}).join("")
+    +'</select><button class="btn green full" type="button" onclick="closeSheet()">شوف المعاينة</button></div>';
+}
 function renderHero(){
   if(/matbakh|dodo/i.test(settings.name||""))settings.name="مطبخ دودو";
   const open=isOpen(),{o,c}=hours();
@@ -631,6 +724,7 @@ function renderAdmin(){
     <button class="mini" onclick="enableOrderAlerts()">تفعيل إشعار وصوت الطلب الجديد</button>
     <button class="mini" onclick="alertSound();toast('ده صوت التنبيه 🔔')">تجربة الصوت</button></div>
     <div style="font-size:12px;color:var(--muted);margin-top:8px">الإشعار بيشتغل والموقع مفتوح على الجهاز، وبيحاول يقرأ الطلبات الجديدة من خدمة البيانات كل 30 ثانية.</div></div>
+  ${occasionAdminHtml()}
   <div class="adm-sec"><h3>🏪 بيانات المطعم</h3>
     <label class="f">اسم المطعم</label><input class="inp" id="sName" value="${esc(settings.name)}">
     <label class="f">الشعار</label><input class="inp" id="sSlogan" value="${esc(settings.slogan)}">
@@ -720,7 +814,7 @@ if(!store.get("owner",false)&&!sessionStorage.getItem("dodo_counted")){
 }
 
 (function(){const msgs=["🤲 صلِّ على أشرف الخلق ﷺ","🌿 استغفر الله العظيم وأتوب إليه","✨ سبحان الله وبحمده","💛 اللهم صلِّ وسلم على نبينا محمد","🌙 لا إله إلا الله"];let i=store.get("dhikrIndex",0);if(!Number.isInteger(i)||i<0)i=0;i%=msgs.length;const box=$("reminder"),msg=$("reminderMsg");msg.textContent=msgs[i];store.set("dhikrIndex",(i+1)%msgs.length);const hide=()=>box.classList.remove("show");setTimeout(()=>box.classList.add("show"),450);$("reminderClose").onclick=hide;setTimeout(hide,10000)})();
-renderHero();renderCats();renderReviews();pollNewOrders();setTimeout(renderGrid,350);sbLoad();addEventListener("scroll",()=>{$("toTop").style.display=scrollY>700?"block":"none"},{passive:true});
+applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderCats();renderReviews();pollNewOrders();setTimeout(renderGrid,350);sbLoad();addEventListener("scroll",()=>{$("toTop").style.display=scrollY>700?"block":"none"},{passive:true});
 </script>
 </body>
 </html>
