@@ -298,7 +298,13 @@ async function sb(table,method="GET",body,prefer){
 }
 async function sbLoad(){
   const srows=await sb("settings?select=*&id=eq.1");
-  if(Array.isArray(srows)&&srows[0]){const r=srows[0];if(r.restaurant_name)settings.name=/matbakh|dodo/i.test(r.restaurant_name)?"مطبخ دودو":r.restaurant_name;if(r.whatsapp)settings.whatsapp=r.whatsapp;else if(r.phone)settings.whatsapp=r.phone;if(r.address)settings.address=r.address;if(typeof r.is_open==="boolean")settings.sbOpen=r.is_open;renderHero()}
+  if(Array.isArray(srows)&&srows[0]){const r=srows[0];if(r.restaurant_name)settings.name=/matbakh|dodo/i.test(r.restaurant_name)?"مطبخ دودو":r.restaurant_name;if(r.whatsapp)settings.whatsapp=r.whatsapp;else if(r.phone)settings.whatsapp=r.phone;if(r.address)settings.address=r.address;if(typeof r.is_open==="boolean")settings.sbOpen=r.is_open;
+    if(typeof r.zones==="string"&&r.zones.trim()){settings.zones=r.zones;settings.zonesVersion=2}
+    if(typeof r.offer==="string")settings.offer=r.offer;
+    let hrs=null;try{hrs=typeof r.hours==="string"&&r.hours.trim()?JSON.parse(r.hours):(r.hours&&typeof r.hours==="object"?r.hours:null)}catch(e){hrs=null}
+    if(hrs){if(Number.isFinite(+hrs.open))settings.open=+hrs.open;if(Number.isFinite(+hrs.close))settings.close=+hrs.close;if(typeof hrs.prep==="string"&&hrs.prep)settings.prep=hrs.prep;if(typeof hrs.ramadan==="boolean")settings.ramadan=hrs.ramadan;if(Number.isFinite(+hrs.rOpen))settings.rOpen=+hrs.rOpen;if(Number.isFinite(+hrs.rClose))settings.rClose=+hrs.rClose;if(Number.isFinite(+hrs.minOrder))settings.minOrder=+hrs.minOrder;if(typeof hrs.slogan==="string"&&hrs.slogan)settings.slogan=hrs.slogan}
+    else if(typeof r.opening_hours==="string"){const m=r.opening_hours.match(/(\d{1,2})(?::\d{2})?\s*-\s*(\d{1,2})/);if(m){settings.open=+m[1];settings.close=+m[2]}}
+    store.set("settings",settings);renderHero()}
   const rows=await sb("menu_items?select=*&order=sort_order.asc");
   if(Array.isArray(rows)&&rows.length>=10){
     items=rows.map((r,i)=>({id:(r.sort_order>=1&&r.sort_order<=999?r.sort_order:i+1),name:r.name,price:+r.price,category:r.category,description:r.description||"",available:r.is_available!==false,tags:[...(POPULAR.includes(r.sort_order)?["popular"]:[]),...(NEW.includes(r.sort_order)?["new"]:[])],img:r.image_url||DEFAULT_ITEMS[i%63].img}));
@@ -312,7 +318,7 @@ const sbUuid=id=>"00000000-0000-4000-8000-"+String(id).padStart(12,"0");
 async function sbSyncMenuSettings(manual){
   const payload=items.map((i,idx)=>({id:sbUuid(i.id),name:i.name,description:i.description||"",price:i.price,category:i.category,image_url:i.img||null,is_available:i.available!==false,sort_order:idx+1}));
   const a=await sb("menu_items?on_conflict=id","POST",payload,"resolution=merge-duplicates,return=minimal");
-  const b=await sb("settings?id=eq.1","PATCH",{restaurant_name:settings.name,phone:settings.whatsapp,whatsapp:settings.whatsapp,address:settings.address,opening_hours:`${settings.open}:00-${settings.close}:00`,is_open:isOpenNow(),currency:"EGP"},"return=minimal");
+  const b=await sb("settings?id=eq.1","PATCH",{restaurant_name:settings.name,phone:settings.whatsapp,whatsapp:settings.whatsapp,address:settings.address,opening_hours:`${settings.open}:00-${settings.close}:00`,is_open:isOpenNow(),currency:"EGP",zones:settings.zones||"",offer:settings.offer||"",hours:JSON.stringify({open:+settings.open,close:+settings.close,prep:settings.prep||"",ramadan:!!settings.ramadan,rOpen:+settings.rOpen,rClose:+settings.rClose,minOrder:+settings.minOrder||0,slogan:settings.slogan||""})},"return=minimal");
   const ok=a!==null&&b!==null;
   syncStatus=ok?("آخر مزامنة ناجحة: "+new Date().toLocaleString("ar-EG")):("المزامنة ما كملتش — التعديل محفوظ على الجهاز، جرّب تاني: "+new Date().toLocaleString("ar-EG")+(window.lastSbError?" ("+window.lastSbError+")":""));
   store.set("syncStatus",syncStatus);
