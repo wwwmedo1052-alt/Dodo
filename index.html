@@ -382,6 +382,8 @@ items.forEach(i=>{const d=DEFAULT_ITEMS.find(x=>x.id===i.id);if(d&&!i.customImg)
 items.forEach(i=>{if(i.name==="سلطة تونة"){i.category="سلطات";i.price=290}});
 let cart=store.get("cart",[]),customer=Object.assign({name:"",phone:"",address:"",zone:"",fulfil:"delivery"},store.get("customer",{}));
 function saveCustomerDraft(){store.set("customer",customer)}
+let phoneLookupDone="";
+async function lookupCustomerByPhone(){const ph=($("coPhone")?.value||"").replace(/\D/g,"");if(!/^01[0-9]{9}$/.test(ph)||phoneLookupDone===ph)return;phoneLookupDone=ph;try{const rows=await sb("customers?select=name,phone,address&phone=eq."+encodeURIComponent(ph)+"&limit=1");if(Array.isArray(rows)&&rows[0]){const r=rows[0];let addr=r.address||"",zone="";const m=addr.split(" — منطقة التوصيل: ");if(m.length>1){addr=m[0];zone=m.slice(1).join(" — منطقة التوصيل: ")}if(!$("coName").value.trim()&&r.name){$("coName").value=r.name;customer.name=r.name}if(!$("coAddr").value.trim()&&addr){$("coAddr").value=addr;customer.address=addr}if(zone&&!customer.zone){customer.zone=zone;restoreZoneIdx();const z=selectedZone(),b=$("zoneBtn");if(b&&z)b.innerHTML=`<span>${esc(z.name)}</span><b>${z.other?"يتم الاتفاق على الواتساب":z.fee+" جنيه"} ▾</b>`;renderTotals()}customer.phone=ph;saveCustomerDraft();updateCheckoutSteps()}}catch(e){}}
 function restoreZoneIdx(){const z=zonesList();const i=z.findIndex(x=>x.name===customer.zone);zoneIdx=i>=0?i:0;return zoneIdx}
 let orders=store.get("orders",[]),staff=store.get("staff",[]);
 let reviews=store.get("reviews",[]);
@@ -802,7 +804,7 @@ function openCart(){
     <button class="btn green full" onclick="submitOrder()">تأكيد الطلب وإرسال واتساب</button>
     <button class="btn ghost full" onclick="closeSheet()">رجوع للمنيو</button>`);
   renderCartLines();renderTotals();updateCheckoutSteps();
-  ["coName","coPhone","coAddr","coNotes"].forEach(id=>{const el=$(id);if(el){el.addEventListener("input",()=>{updateCheckoutSteps();const n=$("coName").value.trim(),ph=$("coPhone").value.replace(/\D/g,""),ad=$("coAddr").value.trim();if(n)customer.name=n;if(ph)customer.phone=ph;if(ad)customer.address=ad;saveCustomerDraft()});el.addEventListener("focus",updateCheckoutSteps)}});
+  ["coName","coPhone","coAddr","coNotes"].forEach(id=>{const el=$(id);if(el){el.addEventListener("input",()=>{updateCheckoutSteps();const n=$("coName").value.trim(),ph=$("coPhone").value.replace(/\D/g,""),ad=$("coAddr").value.trim();if(n)customer.name=n;if(ph)customer.phone=ph;if(ad)customer.address=ad;saveCustomerDraft()});el.addEventListener("focus",updateCheckoutSteps);if(id==="coPhone"){el.addEventListener("blur",lookupCustomerByPhone);el.addEventListener("input",()=>{if(/^01[0-9]{9}$/.test(el.value.replace(/\D/g,"")))lookupCustomerByPhone()})}}});
 }
 function checkoutReady(){const name=$("coName")?.value.trim(),phone=($("coPhone")?.value||"").replace(/\D/g,""),addr=$("coAddr")?.value.trim();return !!name&&/^01[0-9]{9}$/.test(phone)&&(fulfil!=="delivery"||!!addr)}
 function updateCheckoutSteps(){if(!$("coStep1"))return;const stage=checkoutReady()?3:2;[1,2,3].forEach(n=>$("coStep"+n).classList.toggle("on",n<=stage))}
