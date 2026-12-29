@@ -214,6 +214,12 @@ body[data-occasion="ramadan"] .hero .shade{background:linear-gradient(180deg,rgb
 body[data-occasion="ramadan"] .banner.occasion{background:linear-gradient(90deg,#06243a,#0e3a1f 55%,#06243a);font-size:16px}
 body[data-occasion="eid-fitr"] .banner.occasion,body[data-occasion="eid-adha"] .banner.occasion{background:linear-gradient(90deg,#7a5c00,#c9a13b 55%,#7a5c00);color:#fff8e1}
 body[data-occasion="eid-fitr"] .hero,body[data-occasion="eid-adha"] .hero{border:2px solid var(--gold2)}
+/* Christian occasions: subtle, max 2 days each */
+.occ-decor .chr{display:none;position:absolute;top:12px;inset-inline-end:18px;font-size:34px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.35))}
+body[data-occasion^="chr-"] .occ-decor .moon,body[data-occasion^="chr-"] .occ-decor .lantern{display:none}
+body[data-occasion="chr-christmas"] .chr-star,body[data-occasion="chr-epiphany"] .chr-dove,body[data-occasion="chr-easter"] .chr-dove,body[data-occasion="chr-palm"] .chr-palm{display:block}
+body[data-occasion^="chr-"] .banner.occasion{background:linear-gradient(90deg,#123524,#1d5c3a 55%,#123524);color:#fff3cf}
+body[data-occasion^="chr-"] .hero{border:2px solid var(--gold2)}
 </style>
 </head>
 <body>
@@ -230,7 +236,7 @@ body[data-occasion="eid-fitr"] .hero,body[data-occasion="eid-adha"] .hero{border
 <div class="wrap">
   <section class="hero">
     <img class="bg" src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=1200&q=70" alt="" fetchpriority="high">
-    <div class="shade"></div><div class="occ-decor" aria-hidden="true"><span class="moon">☾</span><span class="lantern" style="inset-inline-start:18px">🏮</span><span class="lantern" style="inset-inline-start:64px;font-size:22px;animation-delay:1.2s">🏮</span><span class="star" style="top:16px;inset-inline-start:42%">✦</span><span class="star" style="top:52px;inset-inline-end:74px;animation-delay:.8s">✦</span><span class="star" style="bottom:18px;inset-inline-start:12%;animation-delay:1.6s">✦</span></div>
+    <div class="shade"></div><div class="occ-decor" aria-hidden="true"><span class="moon">☾</span><span class="chr chr-star">⭐</span><span class="chr chr-dove">🕊️</span><span class="chr chr-palm">🌿</span><span class="lantern" style="inset-inline-start:18px">🏮</span><span class="lantern" style="inset-inline-start:64px;font-size:22px;animation-delay:1.2s">🏮</span><span class="star" style="top:16px;inset-inline-start:42%">✦</span><span class="star" style="top:52px;inset-inline-end:74px;animation-delay:.8s">✦</span><span class="star" style="bottom:18px;inset-inline-start:12%;animation-delay:1.6s">✦</span></div>
     <div class="in">
       <div class="top">
         <img class="logo" id="heroLogo" alt="لوجو مطبخ دودو">
@@ -411,7 +417,11 @@ const OCCASIONS={
  "ashura":{title:"يوم عاشوراء 🌿",msg:"تقبل الله منا ومنكم صالح الأعمال"},
  "mawlid":{title:"المولد النبوي الشريف ﷺ",msg:"صلوا على أشرف الخلق، كل سنة وانتوا طيبين"},
  "isra":{title:"الإسراء والمعراج 🌙",msg:"كل سنة وانتوا طيبين، صلوا على النبي ﷺ"},
- "shaban":{title:"ليلة النصف من شعبان 🌙",msg:"كل سنة وانتوا طيبين، ربنا يبلغنا رمضان"}
+ "shaban":{title:"ليلة النصف من شعبان 🌙",msg:"كل سنة وانتوا طيبين، ربنا يبلغنا رمضان"},
+ "chr-christmas":{title:"عيد ميلاد مجيد ⭐",msg:"كل سنة وانتوا طيبين، أيامكم فرحة وسلام"},
+ "chr-epiphany":{title:"عيد الغطاس المجيد 🕊️",msg:"كل سنة وانتوا طيبين، أيامكم فرحة وسلام"},
+ "chr-palm":{title:"أحد الشعانين 🌿",msg:"كل سنة وانتوا طيبين، أيامكم فرحة وسلام"},
+ "chr-easter":{title:"عيد قيامة مجيد 🕊️",msg:"كل سنة وانتوا طيبين، أيامكم فرحة وسلام"}
 };
 const HIJRI_MONTHS=["محرم","صفر","ربيع الأول","ربيع الآخر","جمادى الأولى","جمادى الآخرة","رجب","شعبان","رمضان","شوال","ذو القعدة","ذو الحجة"];
 function hijriParts(date){
@@ -437,12 +447,40 @@ function occasionForHijri(h){
   if(m===8&&d===15)return "shaban";
   return null;
 }
+function cairoParts(date){
+  try{
+    const parts=new Intl.DateTimeFormat("en",{timeZone:"Africa/Cairo",day:"numeric",month:"numeric",year:"numeric"}).formatToParts(date||new Date());
+    const get=t=>{const x=parts.find(p=>p.type===t);return x?parseInt(x.value,10):NaN};
+    const d=get("day"),m=get("month"),y=get("year");
+    return (d>=1&&m>=1&&m<=12&&y>0)?{day:d,month:m,year:y}:null;
+  }catch(e){return null}
+}
+function orthodoxEaster(year){ /* Julian computus, +13 days Gregorian (1900-2099) */
+  const a=year%4,b=year%7,c=year%19,d=(19*c+15)%30,e=(2*a+4*b-d+34)%7;
+  const month=Math.floor((d+e+114)/31),day=((d+e+114)%31)+1;
+  const dt=new Date(Date.UTC(year,month-1,day+13));
+  return {year:dt.getUTCFullYear(),month:dt.getUTCMonth()+1,day:dt.getUTCDate()};
+}
+function dayDiff(a,b){return Math.round((Date.UTC(a.year,a.month-1,a.day)-Date.UTC(b.year,b.month-1,b.day))/86400000)}
+function shiftDay(p,n){const dt=new Date(Date.UTC(p.year,p.month-1,p.day+n));return{year:dt.getUTCFullYear(),month:dt.getUTCMonth()+1,day:dt.getUTCDate()}}
+function christianOccasionFor(p){ /* each occasion shows max 2 days: the day and the next */
+  if(!p)return null;
+  const within2=target=>{const x=dayDiff(p,target);return x===0||x===1};
+  for(const y of [p.year-1,p.year]){
+    if(within2({year:y,month:1,day:7}))return "chr-christmas";
+    if(within2({year:y,month:1,day:19}))return "chr-epiphany";
+    const easter=orthodoxEaster(y);
+    if(within2(shiftDay(easter,-7)))return "chr-palm";
+    if(within2(easter))return "chr-easter";
+  }
+  return null;
+}
 /* occasion:end */
 function currentOccasionKey(){
   const preview=store.get("occasionPreview","auto");
   if(preview==="none")return null;
   if(preview&&preview!=="auto"&&OCCASIONS[preview])return preview;
-  return occasionForHijri(hijriParts());
+  return christianOccasionFor(cairoParts())||occasionForHijri(hijriParts());
 }
 function applyOccasion(){
   const key=currentOccasionKey(),box=$("occasionBanner");
@@ -460,12 +498,12 @@ function applyOccasion(){
 function setOccasionPreview(v){
   store.set("occasionPreview",v);
   applyOccasion();
-  toast(v==="auto"?"الثيم بقى تلقائي حسب التاريخ الهجري 🌙":v==="none"?"اتقفل ثيم المناسبات على جهازك":"دي معاينة على جهازك بس، العملاء على التلقائي");
+  toast(v==="auto"?"الثيم بقى تلقائي حسب المناسبات 🌙":v==="none"?"اتقفل ثيم المناسبات على جهازك":"دي معاينة على جهازك بس، العملاء على التلقائي");
 }
 function occasionAdminHtml(){
-  const h=hijriParts(),auto=occasionForHijri(h),preview=store.get("occasionPreview","auto");
-  const opts=[["auto","تلقائي حسب التاريخ الهجري"],["none","من غير ثيم"],["ramadan","معاينة: رمضان 🌙"],["eid-fitr","معاينة: عيد الفطر"],["eid-adha","معاينة: عيد الأضحى"],["arafah","معاينة: يوم عرفة"],["dhul-hijjah","معاينة: العشر الأوائل"],["hijri-new","معاينة: رأس السنة الهجرية"],["ashura","معاينة: عاشوراء"],["mawlid","معاينة: المولد النبوي"],["isra","معاينة: الإسراء والمعراج"],["shaban","معاينة: النصف من شعبان"]];
-  return '<div class="adm-sec"><h3>🌙 ثيم المناسبات الإسلامية</h3>'
+  const h=hijriParts(),auto=christianOccasionFor(cairoParts())||occasionForHijri(h),preview=store.get("occasionPreview","auto");
+  const opts=[["auto","تلقائي حسب المناسبات"],["none","من غير ثيم"],["ramadan","معاينة: رمضان 🌙"],["eid-fitr","معاينة: عيد الفطر"],["eid-adha","معاينة: عيد الأضحى"],["arafah","معاينة: يوم عرفة"],["dhul-hijjah","معاينة: العشر الأوائل"],["hijri-new","معاينة: رأس السنة الهجرية"],["ashura","معاينة: عاشوراء"],["mawlid","معاينة: المولد النبوي"],["isra","معاينة: الإسراء والمعراج"],["shaban","معاينة: النصف من شعبان"],["chr-christmas","معاينة: عيد الميلاد ⭐"],["chr-epiphany","معاينة: عيد الغطاس 🕊️"],["chr-palm","معاينة: أحد الشعانين 🌿"],["chr-easter","معاينة: عيد القيامة 🕊️"]];
+  return '<div class="adm-sec"><h3>🌙 ثيم المناسبات</h3>'
     +'<div style="font-size:12.5px;color:var(--muted);margin-bottom:8px">النهاردة هجريًا: '+(h?(h.day+" "+HIJRI_MONTHS[h.month-1]+" "+h.year+"هـ"):"مش متاح على الجهاز ده")
     +' — المناسبة التلقائية: '+(auto?esc(OCCASIONS[auto].title):"مفيش مناسبة النهاردة")
     +'. التاريخ تقريبي حسب تقويم الجهاز وممكن يفرق يوم عن رؤية الهلال. المعاينة بتظهر على جهازك بس ومش بتتزامن للعملاء.</div>'
