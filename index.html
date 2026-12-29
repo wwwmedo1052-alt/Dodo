@@ -374,7 +374,7 @@ const CAT_IMGS={tuna:"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAk
 DEFAULT_ITEMS.forEach(i=>{const U=id=>`https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=520&q=70`;if([5,6].includes(i.id))i.img=CAT_IMGS.sandwich;else if(i.id===17)i.img=U("1573080496219-bb080dd4f877");else if(i.id===25)i.img=U("1607623814075-e51df1bdc82f");else if(i.id===31)i.img=U("1626700051175-6818013e1d4f");else if([44,45,46,62].includes(i.id))i.img=CAT_IMGS.kofta;else if(i.id===39)i.img=CAT_IMGS.fish;else if(i.id===49)i.img=CAT_IMGS.crepe;else if(i.id===51)i.img=CAT_IMGS.cake;else if(i.id===60)i.img=CAT_IMGS.tuna});
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const store={get(k,d){try{const v=localStorage.getItem("dodo2_"+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem("dodo2_"+k,JSON.stringify(v))}catch(e){}}};
+const store={get(k,d){try{const v=localStorage.getItem("dodo2_"+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem("dodo2_"+k,JSON.stringify(v));return true}catch(e){return false}}};
 const DEF_SETTINGS={name:"مطبخ دودو",slogan:"أكل المطاعم من البيت",whatsapp:"01128453664",address:"سوهاج، الشرق، بحري مستشفى الجامعة عند مشتل زهور الوادي",open:14,close:23,prep:"30 لـ 45 دقيقة",offer:"",minOrder:0,zones:"الشرق عند كازالوفا:25\nمديرية الأمن:25\nمستشفى راشد:35\nأخميم:50\nالمجلس:50\nالزهراء:50\nاليوم الواحد:50\nشارع الجمهورية:45\nسيتي:50\nالشهيد:45\nالعارف:40\nالقيسارية:45\nالمحطة:40\nالثقافة:35\nالمخبز الآلي:40\nالحويتي:40",zonesVersion:2,ramadan:false,rOpen:16,rClose:2};
 const storedSettings=store.get("settings",{});let settings=Object.assign({},DEF_SETTINGS,storedSettings);delete settings.cash;if(storedSettings.zonesVersion!==2){settings.zones=DEF_SETTINGS.zones;settings.zonesVersion=2;store.set("settings",settings)}if(/matbakh|dodo/i.test(settings.name||""))settings.name="مطبخ دودو";
 let items=store.get("items",null)||JSON.parse(JSON.stringify(DEFAULT_ITEMS));
@@ -393,7 +393,7 @@ function resetOrderSeqIfNewDay(){const today=todayKey();if(orderSeqDate!==today)
 if(!store.get("orderDailyV1",false)){orderSeq=0;orderSeqDate=todayKey();store.set("orderSeq",orderSeq);store.set("orderSeqDate",orderSeqDate);store.set("orderDailyV1",true)}
 resetOrderSeqIfNewDay();
 let cat="الكل",filter="all",query="",limit=24,adminUnlocked=false,adminTimer=null;
-const saveAll=()=>{store.set("settings",settings);store.set("items",items);store.set("cart",cart);store.set("customer",customer);store.set("orders",orders);store.set("reviews",reviews);store.set("staff",staff);store.set("visits",visits);store.set("orderSeq",orderSeq);store.set("orderSeqDate",orderSeqDate)};
+const saveAll=()=>{store.set("orders",orders);store.set("settings",settings);store.set("items",items.map(i=>i.customImg?i:Object.assign({},i,{img:String(i.img||"").startsWith("data:")?"":i.img})));store.set("cart",cart);store.set("customer",customer);store.set("reviews",reviews);store.set("staff",staff);store.set("visits",visits);store.set("orderSeq",orderSeq);store.set("orderSeqDate",orderSeqDate)};
 const itemById=id=>items.find(i=>i.id===id);
 const imgPos=i=>{const x=Math.min(100,Math.max(0,i.posX==null?50:+i.posX)),y=Math.min(100,Math.max(0,i.posY==null?50:+i.posY));return x+"% "+y+"%"};
 const waNum=()=>"20"+String(settings.whatsapp).replace(/\D/g,"").replace(/^0/,"");
@@ -519,16 +519,52 @@ function notifyNewOrder(o){
   showOrderNotification("طلب جديد "+(o.num||o.id||""),(o.name||o.customer_name||"عميل")+" — "+(o.total||"")+" جنيه");
   toast("🔔 طلب جديد وصل");
 }
-let lastRemoteOrderId=store.get("lastRemoteOrderId",0),pollTimer=null;
+let lastRemoteOrderAt=store.get("lastRemoteOrderAt",""),pollTimer=null,ordersLoading=false;
+const REMOTE_STATUS={"pending":"استلمنا","confirmed":"بيتحضر","preparing":"بيتحضر","delivering":"خرج للتوصيل","completed":"وصل","cancelled":"اتلغى"};
+function remoteOrderToLocal(r){
+  const notes=String(r.notes||"");
+  const numM=notes.match(/طلب رقم\s*(\d+)/),zoneM=notes.match(/منطقة التوصيل:\s*([^|]+)/);
+  return{remoteId:r.id,num:numM?+numM[1]:0,date:r.created_at||new Date().toISOString(),name:r.customer_name||"",phone:r.customer_phone||"",address:r.customer_address||"",
+    fulfil:/استلام/.test(notes)?"pickup":"delivery",zone:zoneM?zoneM[1].trim():"",notes,
+    lines:Array.isArray(r.items)?r.items:[],sub:+r.total||0,fee:0,total:+r.total||0,status:REMOTE_STATUS[r.status]||"استلمنا"};
+}
+async function sbLoadOrders(){
+  if(ordersLoading)return false;ordersLoading=true;
+  try{
+    const rows=await sb("orders?select=*&order=created_at.desc&limit=100");
+    if(!Array.isArray(rows))return false;
+    let changed=false;
+    const cleared=new Set(store.get("clearedRemoteOrderIds",[]));
+    for(const r of rows){
+      if(cleared.has(r.id))continue;
+      const ro=remoteOrderToLocal(r);
+      let local=orders.find(o=>o.remoteId&&o.remoteId===r.id)
+        ||orders.find(o=>!o.remoteId&&o.phone===ro.phone&&o.total===ro.total&&(!ro.num||o.num===ro.num)&&Math.abs(new Date(o.date)-new Date(ro.date))<86400000);
+      if(local){if(!local.remoteId){local.remoteId=r.id;changed=true}}
+      else{orders.push(ro);changed=true}
+    }
+    orders.sort((a,b)=>new Date(b.date)-new Date(a.date));
+    if(changed)store.set("orders",orders);
+    return changed;
+  }finally{ordersLoading=false}
+}
 async function pollNewOrders(){
   if(!store.get("orderAlerts",false))return;
-  const rows=await sb("orders?select=id,customer_name,total,status&order=id.desc&limit=5");
+  const rows=await sb("orders?select=id,customer_name,total,status,created_at&order=created_at.desc&limit=5");
   if(Array.isArray(rows)&&rows.length){
     const newest=rows[0];
-    if(lastRemoteOrderId&&newest.id>lastRemoteOrderId)notifyNewOrder({id:newest.id,name:newest.customer_name,total:newest.total});
-    if(newest.id>lastRemoteOrderId){lastRemoteOrderId=newest.id;store.set("lastRemoteOrderId",lastRemoteOrderId)}
+    if(lastRemoteOrderAt&&newest.created_at>lastRemoteOrderAt)notifyNewOrder({id:newest.id,name:newest.customer_name,total:newest.total});
+    if(newest.created_at>lastRemoteOrderAt){lastRemoteOrderAt=newest.created_at;store.set("lastRemoteOrderAt",lastRemoteOrderAt)}
+    if(adminUnlocked)sbLoadOrders().then(c=>{if(c&&adminUnlocked)renderAdmin()});
   }
   clearTimeout(pollTimer);pollTimer=setTimeout(pollNewOrders,30000);
+}
+async function retryPendingOrders(){
+  const q=store.get("pendingRemoteOrders",[]);if(!Array.isArray(q)||!q.length)return;
+  const left=[];
+  for(const payload of q){const rows=await sb("orders","POST",payload);if(!(Array.isArray(rows)&&rows[0]))left.push(payload)}
+  store.set("pendingRemoteOrders",left);
+  if(left.length<q.length)sbLoadOrders();
 }
 function isOpenNow(){const{o,c}=hours();const h=new Date().getHours();return c>o?(h>=o&&h<c):(h>=o||h<c)}
 function hours(){return settings.ramadan?{o:+settings.rOpen,c:+settings.rClose}:{o:+settings.open,c:+settings.close}}
@@ -847,8 +883,12 @@ function submitOrder(){
   const order={num,date:new Date().toISOString(),name,phone,address:addr,fulfil,zone:zone?zone.name:"",notes,
     lines:cart.map(l=>({id:l.id,name:itemById(l.id)?.name,price:itemById(l.id)?.price,qty:l.qty,spice:l.spice||"بارد",note:l.note,extras:(l.extras||[]).map(x=>itemById(x)?.name).filter(Boolean),total:lineTotal(l)})),
     sub:t.sub,fee:t.fee,total:t.total,status:"استلمنا"};
-  orders.unshift(order);
-  sb("orders","POST",{customer_name:name,customer_phone:phone,customer_address:addr,items:order.lines,total:t.total,status:"pending",notes:[notes,fulfil==="delivery"?"توصيل":"استلام",zone?("منطقة التوصيل: "+zone.name):"","طلب رقم "+num].filter(Boolean).join(" | ")});
+  orders.unshift(order);store.set("orders",orders);store.set("orderSeq",orderSeq);store.set("orderSeqDate",orderSeqDate);
+  const remotePayload={customer_name:name,customer_phone:phone,customer_address:addr,items:order.lines,total:t.total,status:"pending",notes:[notes,fulfil==="delivery"?"توصيل":"استلام",zone?("منطقة التوصيل: "+zone.name):"","طلب رقم "+num].filter(Boolean).join(" | ")};
+  sb("orders","POST",remotePayload).then(rows=>{
+    if(Array.isArray(rows)&&rows[0]&&rows[0].id){order.remoteId=rows[0].id;store.set("orders",orders)}
+    else{const q=store.get("pendingRemoteOrders",[]);q.push(remotePayload);store.set("pendingRemoteOrders",q)}
+  });
   sb("customers?on_conflict=phone","POST",{name,phone,address:(customer.address||addr)+(customer.zone?" — منطقة التوصيل: "+customer.zone:"")},"resolution=merge-duplicates,return=minimal");
   const msg=["طلب جديد من منيو مطبخ دودو 🍽","رقم الطلب: "+num,"الاسم: "+name,"الموبايل: "+phone,
     fulfil==="delivery"?("العنوان: "+addr+(zone?" ("+zone.name+")":"")):"استلام من المحل","—",
@@ -902,7 +942,7 @@ function unlockAdmin(){
   adminUnlocked=true;
   if(!store.get("owner",false)){store.set("owner",true);if(sessionStorage.getItem("dodo_counted")){visits=Math.max(0,visits-1);sessionStorage.removeItem("dodo_counted");saveAll()}}
   clearTimeout(adminTimer);adminTimer=setTimeout(()=>{adminUnlocked=false},30*60*1000);
-  renderAdmin();
+  renderAdmin();retryPendingOrders();sbLoadOrders().then(c=>{if(adminUnlocked)renderAdmin()});
 }
 const STATUSES=["استلمنا","بيتحضر","خرج للتوصيل","وصل","اتلغى"];
 function renderAdmin(){
@@ -983,8 +1023,10 @@ function renderAdmin(){
 function saveSettings(){settings.name=$("sName").value.trim()||settings.name;settings.slogan=$("sSlogan").value.trim();settings.whatsapp=$("sWa").value.trim();settings.address=$("sAddr").value.trim();saveAll();renderHero();sbSyncMenuSettings(false);toast("اتحفظت البيانات ✅")}
 function saveHours(){settings.open=+$("sOpen").value;settings.close=+$("sClose").value;settings.prep=$("sPrep").value.trim();settings.ramadan=$("sRamadan").checked;settings.rOpen=+$("sROpen").value;settings.rClose=+$("sRClose").value;saveAll();renderHero();sbSyncMenuSettings(false);toast("اتحفظت المواعيد ✅")}
 function saveOffer(){settings.offer=$("sOffer").value.trim();settings.minOrder=+$("sMin").value||0;settings.zones=$("sZones").value;saveAll();renderHero();sbSyncMenuSettings(false);toast("اتحفظ ✅")}
-function clearOrders(){openSheet(`${xBtn}<h2>مسح الطلبات؟</h2><div class="sub">هيتمسح كل الطلبات المسجلة على الجهاز ده، ورقم الطلب الجاي هيبدأ من 1.</div><button class="btn full" style="background:#b3261e;color:#fff" onclick="orders=[];orderSeq=0;orderSeqDate=todayKey();saveAll();renderAdmin();toast('اتمسحت الطلبات ✅')">أيوه، امسح الكل</button><button class="btn full" style="margin-top:8px" onclick="renderAdmin()">لأ، رجوع</button>`)}
-function setStatus(num,s){const o=orders.find(x=>x.num===num);if(o){o.status=s;saveAll();toast("حالة الطلب "+num+": "+s)}}
+function clearOrders(){openSheet(`${xBtn}<h2>مسح الطلبات؟</h2><div class="sub">هيتمسح كل الطلبات المسجلة على الجهاز ده، ورقم الطلب الجاي هيبدأ من 1.</div><button class="btn full" style="background:#b3261e;color:#fff" onclick="store.set('clearedRemoteOrderIds',orders.filter(o=>o.remoteId).map(o=>o.remoteId));orders=[];orderSeq=0;orderSeqDate=todayKey();saveAll();renderAdmin();toast('اتمسحت الطلبات ✅')">أيوه، امسح الكل</button><button class="btn full" style="margin-top:8px" onclick="renderAdmin()">لأ، رجوع</button>`)}
+function setStatus(num,s){const o=orders.find(x=>x.num===num);if(o){o.status=s;saveAll();toast("حالة الطلب "+num+": "+s);
+  if(o.remoteId){const rev={"استلمنا":"pending","بيتحضر":"preparing","خرج للتوصيل":"delivering","وصل":"completed","اتلغى":"cancelled"};
+    sb("orders?id=eq."+encodeURIComponent(o.remoteId),"PATCH",{status:rev[s]||"pending"},"return=minimal")}}}
 function addStaff(){const name=$("stName").value.trim(),pin=$("stPin").value.trim(),role=$("stRole").value.trim();if(!name||!/^[0-9]{4,8}$/.test(pin)){toast("اكتب الاسم ورقم سري 4-8 أرقام");return}staff.push({name,pin,role});saveAll();renderAdmin()}
 function uploadItemImage(id,input){const f=input.files[0];if(!f)return;const img=new Image();img.onload=()=>{const c=document.createElement("canvas");const scale=Math.min(1,800/img.width);c.width=img.width*scale;c.height=img.height*scale;c.getContext("2d").drawImage(img,0,0,c.width,c.height);const url=c.toDataURL("image/jpeg",.72);const i=itemById(id);if(i){i.img=url;i.customImg=true;saveAll();renderGrid();renderAdmin();sbSyncMenuSettings(false);toast("اتحفظت الصورة ✅")}URL.revokeObjectURL(img.src)};img.src=URL.createObjectURL(f)}
 function removeItemImage(id){const i=itemById(id),d=DEFAULT_ITEMS.find(x=>x.id===id);if(i){i.img=d?d.img:"";i.customImg=false;saveAll();renderGrid();renderAdmin();sbSyncMenuSettings(false);toast("اتحذفت الصورة")}}
@@ -1043,7 +1085,7 @@ if(!store.get("owner",false)&&!sessionStorage.getItem("dodo_counted")){
 }
 
 (function(){const msgs=["🤲 صلِّ على أشرف الخلق ﷺ","🌿 استغفر الله العظيم وأتوب إليه","✨ سبحان الله وبحمده","💛 اللهم صلِّ وسلم على نبينا محمد","🌙 لا إله إلا الله"];let i=store.get("dhikrIndex",0);if(!Number.isInteger(i)||i<0)i=0;i%=msgs.length;const box=$("reminder"),msg=$("reminderMsg");msg.textContent=msgs[i];store.set("dhikrIndex",(i+1)%msgs.length);const hide=()=>box.classList.remove("show");setTimeout(()=>box.classList.add("show"),450);$("reminderClose").onclick=hide;setTimeout(hide,10000)})();
-applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderCats();renderReviews();if(store.get("orderAlerts",false)||store.get("owner",false))registerServiceWorker();pollNewOrders();document.addEventListener("visibilitychange",()=>{if(!document.hidden)pollNewOrders()});addEventListener("online",pollNewOrders);setTimeout(renderGrid,350);sbLoad();addEventListener("scroll",()=>{$("toTop").style.display=scrollY>700?"block":"none"},{passive:true});
+applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderCats();renderReviews();if(store.get("orderAlerts",false)||store.get("owner",false))registerServiceWorker();pollNewOrders();document.addEventListener("visibilitychange",()=>{if(!document.hidden)pollNewOrders()});addEventListener("online",()=>{pollNewOrders();retryPendingOrders()});retryPendingOrders();setTimeout(renderGrid,350);sbLoad();addEventListener("scroll",()=>{$("toTop").style.display=scrollY>700?"block":"none"},{passive:true});
 </script>
 </body>
 </html>
