@@ -56,6 +56,9 @@ header{position:sticky;top:0;z-index:40;background:rgba(247,241,221,.96);backdro
 .banner{border-radius:var(--r);padding:13px 16px;margin-top:12px;font-size:14.5px;font-weight:700;text-align:center;line-height:1.7}
 .banner.closed{background:var(--pink);color:var(--red)}
 .banner.offer{background:linear-gradient(90deg,#f3df9e,#e6c96a);color:#4a3600}
+.banner.returning{background:#eef6e9;color:var(--green);border:1px solid var(--gold);margin:0 0 12px;padding:10px 12px;font-size:14px}
+.banner.returning small{display:block;font-weight:500;font-size:12px;color:var(--muted)}
+.banner.returning[hidden]{display:none}
 .quick{display:grid;gap:10px;margin-top:12px}
 .qcard{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;display:flex;align-items:center;gap:10px;font-weight:800;color:var(--dark);font-size:15px;text-align:right;width:100%;min-height:54px}
 .qcard svg{width:22px;height:22px;color:var(--green);flex:none}
@@ -303,6 +306,119 @@ body{background:var(--cream)}
 }
 @media(prefers-reduced-motion:reduce){.discount-badge{animation:none}}
 </style>
+
+<style id="checkout-mockup-v1">
+/* Checkout restyled to the returning-customer mockup; scoped to .co2 only. */
+.sheet:has(>.co2){background:radial-gradient(120% 55% at 85% 0,#fff3cf 0,#fdf6df 46%,#fffaf0 100%);max-width:560px;max-height:96dvh;padding:14px 14px calc(14px + env(safe-area-inset-bottom));border-radius:26px 26px 0 0}
+@media(min-width:700px){.sheet:has(>.co2){border-radius:26px}}
+.co2{color:#17301f}
+.co2 button{font-family:inherit}
+.coHead{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;gap:8px;margin:2px 0 14px}
+.coCircleBtn{width:46px;height:46px;border-radius:50%;background:#fffdf4;border:1.5px solid #e3cf96;color:#0b5a37;display:grid;place-items:center;font-size:27px;line-height:1;box-shadow:0 4px 14px rgba(122,92,0,.10);position:relative;padding:0}
+.coCircleBtn svg{width:23px;height:23px}
+.coBagBadge{position:absolute;top:-5px;inset-inline-start:-5px;min-width:21px;height:21px;padding:0 5px;border-radius:99px;background:#d9a92f;color:#fff;font-size:12px;font-weight:900;display:grid;place-items:center;border:2px solid #fff8e6}
+.coBrand{display:flex;align-items:center;justify-content:center;gap:11px;min-width:0}
+.coBrand img{width:62px;height:62px;border-radius:50%;object-fit:cover;border:2.5px solid #c9a13b;box-shadow:0 5px 16px rgba(14,58,31,.18);flex:none}
+.coBrand b{display:block;font-size:29px;line-height:1.15;color:#07583a;font-weight:900;white-space:nowrap}
+.coBrand span{display:block;color:#b98a2f;font-size:12px;font-weight:800;letter-spacing:4px;direction:ltr;text-align:center;white-space:nowrap}
+.coWelcome{position:relative;overflow:hidden;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;background:linear-gradient(120deg,#043d2b,#07583a 58%,#0a6b43);color:#fff;border:1.5px solid #d9bd72;border-radius:20px;padding:15px 16px;box-shadow:0 14px 30px rgba(4,61,43,.28);margin-bottom:16px}
+.coWelcome::before,.coWelcome::after{content:"";position:absolute;border:2px solid rgba(230,201,106,.55);border-radius:50%;pointer-events:none}
+.coWelcome::before{width:190px;height:190px;inset-inline-start:-105px;top:-95px}
+.coWelcome::after{width:150px;height:150px;inset-inline-end:-80px;bottom:-105px}
+.coAvatar{position:relative;z-index:1;width:72px;height:72px;flex:none}
+.coAvatar img{width:72px;height:72px;border-radius:50%;object-fit:cover;border:3px solid #f0d47a;background:#fff}
+.coAvatar i{position:absolute;bottom:-2px;inset-inline-end:2px;width:25px;height:25px;border-radius:50%;background:#079669;color:#fff;border:2.5px solid #fff;display:grid;place-items:center;font-style:normal;font-size:14px;font-weight:900}
+.coWelcomeTxt{position:relative;z-index:1;min-width:0}
+.coWelcomeTxt h3{margin:0;font-size:25px;line-height:1.25;font-weight:900}
+.coWelcomeTxt p{margin:4px 0 0;font-size:14.5px;line-height:1.65;color:#fff8e6}
+.coWelcomeTxt p b{color:#f0d47a}
+.coWelcomeSide{position:relative;z-index:1;text-align:center}
+.coPill{display:inline-flex;align-items:center;gap:5px;border:1.5px solid rgba(240,212,122,.85);background:rgba(255,255,255,.08);color:#ffe9a8;border-radius:99px;padding:6px 12px;font-size:13px;font-weight:900;white-space:nowrap}
+.coWelcomeSide small{display:block;margin-top:7px;color:#ffe9a8;font-size:12px;white-space:nowrap}
+.coTitleRow{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:0 2px 10px}
+.coTitleRow h2{margin:0!important;font-size:23px!important;color:#07583a!important;font-weight:900;position:relative;padding-bottom:5px}
+.coTitleRow h2::after{content:"";position:absolute;bottom:0;inset-inline-start:0;width:46px;height:3px;border-radius:99px;background:#d9a92f}
+.coStepTxt{font-size:13px;color:#5c6658;font-weight:700;white-space:nowrap}
+.co2 .steps{gap:7px;margin:0 2px 14px}
+.co2 .steps span{background:#eee3bd;color:#7a6a3a;border-radius:99px;padding:6px 2px;font-size:11.5px;position:relative;overflow:hidden}
+.co2 .steps span.on{background:linear-gradient(90deg,#0a6b43,#079669);color:#fff;box-shadow:0 4px 12px rgba(7,150,105,.25)}
+.coCard{background:rgba(255,253,246,.94);border:1.5px solid #ead9a8;border-radius:19px;padding:14px;margin-bottom:12px;box-shadow:0 7px 22px rgba(122,92,0,.08)}
+.coCardHead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.coCardHead .ttl{display:flex;align-items:center;gap:9px;min-width:0}
+.coHeadCheck{width:30px;height:30px;border-radius:50%;background:#079669;color:#fff;display:grid;place-items:center;font-weight:900;flex:none;box-shadow:0 4px 12px rgba(7,150,105,.3)}
+.coCardHead h3{margin:0;font-size:19px;color:#17301f;font-weight:900;line-height:1.3}
+.coCardHead p{margin:1px 0 0;font-size:12.5px;color:#6b6b5e}
+.coEdit{flex:none;display:inline-flex;align-items:center;gap:6px;background:#fffdf4;border:1.5px solid #e3cf96;color:#07583a;border-radius:12px;padding:8px 13px;font-weight:900;font-size:14px;min-height:42px}
+.coEdit svg{width:17px;height:17px}
+.co2 #cartLines .line{background:#fffdf8;border:1.5px solid #ead9a8;border-radius:16px;padding:10px;margin-bottom:9px;align-items:flex-start}
+.co2 #cartLines .line:last-child{margin-bottom:0}
+.co2 #cartLines .line img{width:58px;height:58px;border-radius:14px;border:1px solid #ead9a8}
+.co2 #cartLines .line b{font-size:15px;color:#07583a}
+.co2 #cartLines .lt{color:#07583a;font-size:15px;padding-top:3px}
+.co2 .noteinp{border-color:#ead9a8;background:#fff;border-radius:10px;min-height:38px}
+.co2 #cartLines select{border:1px solid #ead9a8;border-radius:9px;background:#fff;padding:5px 7px;font:inherit;font-size:12.5px;color:#07583a;font-weight:700}
+.coField{display:flex;align-items:center;gap:11px;background:#fffdf8;border:1.5px solid #ead9a8;border-radius:16px;padding:10px 13px;margin-bottom:10px;transition:border-color .18s,box-shadow .18s}
+.coField:focus-within{border-color:#079669;box-shadow:0 0 0 3px rgba(7,150,105,.14)}
+.coFieldIcon{width:44px;height:44px;border-radius:50%;background:#dff3e4;color:#0a7a4b;display:grid;place-items:center;flex:none}
+.coFieldIcon svg{width:23px;height:23px}
+.coFieldMain{flex:1;min-width:0}
+.coFieldMain label{display:block;font-size:12.5px;color:#6b6b5e;font-weight:700;margin:0;line-height:1.35}
+.coFieldMain input,.coFieldMain textarea{width:100%;border:0!important;outline:0!important;background:transparent!important;padding:1px 0!important;margin:0;font-size:16.5px;font-weight:900;color:#07583a;line-height:1.45;box-shadow:none!important}
+.coFieldMain textarea{resize:none;min-height:26px;font-weight:700}
+.coFieldMain input::placeholder,.coFieldMain textarea::placeholder{color:#a99f83;font-weight:600;font-size:14.5px}
+#coPhone{direction:ltr;text-align:right;unicode-bidi:plaintext;letter-spacing:.4px}
+.coCheck{width:29px;height:29px;border-radius:50%;background:#079669;color:#fff;display:grid;place-items:center;font-size:16px;font-weight:900;flex:none;opacity:0;transform:scale(.65);transition:opacity .18s,transform .18s}
+.coCheck.show{opacity:1;transform:none}
+.coChip{display:none;align-items:center;gap:4px;background:#dff3e4;color:#0a7a4b;border-radius:99px;padding:3px 10px;font-size:11.5px;font-weight:900;margin-top:3px}
+.coChip.show{display:inline-flex}
+.coZoneBtn{width:100%;text-align:right;cursor:pointer;font-family:inherit}
+.coZoneVal{display:flex;align-items:center;gap:8px;min-width:0}
+.coZoneVal strong{font-size:16px;color:#07583a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.coZoneVal b{color:#b98a2f;font-size:13px;white-space:nowrap}
+.coZoneVal .chev{color:#0a7a4b;font-size:18px;margin-inline-start:auto}
+.coNotes{border-style:dashed;background:#fffaf0}
+.co2.fulfil-pickup .coDeliveryOnly{opacity:.55}
+.coSeg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.coSeg button{display:flex;align-items:center;gap:9px;text-align:right;background:#fffdf8;border:1.5px solid #ead9a8;border-radius:16px;padding:12px;min-height:76px;color:#17301f;transition:border-color .18s,background .18s,box-shadow .18s}
+.coSeg button.on{background:#eaf7ee;border-color:#079669;box-shadow:0 6px 18px rgba(7,150,105,.14)}
+.coSeg .coSegIcon{color:#b98a2f;flex:none;display:grid;place-items:center}
+.coSeg .coSegIcon svg{width:34px;height:34px}
+.coSeg .coSegTxt{flex:1;min-width:0}
+.coSeg .coSegTxt b{display:block;font-size:16px;color:#17301f;line-height:1.35}
+.coSeg .coSegTxt small{display:block;font-size:12px;color:#6b6b5e;margin-top:2px}
+.coSeg .coFee{display:inline-block;background:#f7df9e;color:#7a5200;border-radius:99px;padding:2px 10px;font-size:12.5px;font-weight:900;margin-top:5px}
+.coRadio{width:24px;height:24px;border-radius:50%;border:2px solid #cbbd8f;display:grid;place-items:center;flex:none}
+.coSeg button.on .coRadio{border-color:#079669}
+.coSeg button.on .coRadio::after{content:"";width:12px;height:12px;border-radius:50%;background:#079669}
+.coTotals{background:linear-gradient(180deg,#fffaf0,#fff3d6);border:1.5px solid #ead9a8;border-radius:18px;padding:13px 15px;margin-bottom:10px}
+.coTotals .totrow{padding:5px 0;font-size:15px;color:#3d4a3e}
+.coTotals .totrow span:last-child{font-weight:800;color:#17301f;white-space:nowrap}
+.coTotals .totrow.big{border-top:1.5px dashed #d9bd72;margin-top:7px;padding-top:10px;font-size:19px;color:#07583a}
+.coTotals .totrow.big span:last-child{font-size:25px;color:#07583a;font-weight:900}
+.coTotals .totrow.big small{font-size:13px;color:#b98a2f}
+.coTrust{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;color:#4c5a4d;font-size:12.5px;font-weight:800;padding:4px 2px 12px}
+.coTrust span{display:flex;align-items:center;justify-content:center;gap:5px}
+.coTrust svg{width:19px;height:19px;color:#0a7a4b;flex:none}
+.coConfirmWrap{position:sticky;bottom:0;background:linear-gradient(180deg,rgba(253,246,223,0),#fdf6df 26%);padding:12px 0 calc(2px + env(safe-area-inset-bottom));margin-top:2px}
+.coConfirm{width:100%;display:flex;align-items:center;gap:10px;background:linear-gradient(120deg,#043d2b,#07583a 60%,#0a6b43);color:#fff;border:1.5px solid #d9bd72;border-radius:18px;padding:11px 14px;min-height:70px;box-shadow:0 14px 30px rgba(4,61,43,.32);text-align:center}
+.coConfirm .coConfirmTxt{flex:1}
+.coConfirm .coConfirmTxt b{display:flex;align-items:center;justify-content:center;gap:7px;font-size:20px;font-weight:900;line-height:1.3}
+.coConfirm .coConfirmTxt b svg{width:19px;height:19px;color:#f0d47a}
+.coConfirm .coConfirmTxt small{display:block;color:#f0d47a;font-size:14px;font-weight:800;margin-top:1px}
+.coConfirm .coGo{width:42px;height:42px;border-radius:50%;border:1.5px solid rgba(240,212,122,.8);display:grid;place-items:center;font-size:27px;line-height:1;flex:none}
+.coTerms{text-align:center;font-size:12.5px;color:#6b6b5e;margin:10px 4px 0}
+.coTerms b{color:#0a7a4b}
+.coBackLink{display:block;margin:8px auto 0;background:none;color:#07583a;font-weight:900;font-size:14px;padding:8px 14px;min-height:40px}
+.co2 .err{background:#fdecec;border:1px solid #f0c9c6;border-radius:12px;padding:9px 12px;margin:0 0 10px}
+.co2 .coCircleBtn,.co2 .qbtn{border-radius:50%!important}.co2 .coConfirm{border-radius:18px!important}.co2 .coSeg button,.co2 .coZoneBtn{border-radius:16px!important}.co2 .coEdit{border-radius:12px!important}.co2 .coBackLink{border-radius:99px!important}
+@media(max-width:430px){
+ .coBrand img{width:54px;height:54px}.coBrand b{font-size:25px}.coBrand span{font-size:10.5px;letter-spacing:3px}
+ .coWelcome{grid-template-columns:auto 1fr;padding:14px}.coWelcomeSide{grid-column:1/-1;text-align:right;display:flex;align-items:center;gap:9px}.coWelcomeSide small{margin:0}
+ .coAvatar,.coAvatar img{width:62px;height:62px}.coWelcomeTxt h3{font-size:22px}.coWelcomeTxt p{font-size:13.5px}
+ .coSeg button{padding:10px;gap:7px}.coSeg .coSegIcon svg{width:28px;height:28px}.coSeg .coSegTxt b{font-size:14.5px}
+ .coTrust{font-size:11.5px}
+}
+</style>
 </head>
 <body>
 <div class="reminder" id="reminder" role="status" aria-live="polite"><span class="msg" id="reminderMsg">🤲 صلِّ على أشرف الخلق ﷺ</span><button id="reminderClose" aria-label="إغلاق التذكير">×</button></div>
@@ -382,8 +498,14 @@ items.forEach(i=>{const d=DEFAULT_ITEMS.find(x=>x.id===i.id);if(d&&!i.customImg)
 items.forEach(i=>{if(i.name==="سلطة تونة"){i.category="سلطات";i.price=290}});
 let cart=store.get("cart",[]),customer=Object.assign({name:"",phone:"",address:"",zone:"",fulfil:"delivery"},store.get("customer",{}));
 function saveCustomerDraft(){store.set("customer",customer)}
-let phoneLookupDone="";
-async function lookupCustomerByPhone(){const ph=($("coPhone")?.value||"").replace(/\D/g,"");if(!/^01[0-9]{9}$/.test(ph)||phoneLookupDone===ph)return;phoneLookupDone=ph;try{const rows=await sb("customers?select=name,phone,address&phone=eq."+encodeURIComponent(ph)+"&limit=1");if(Array.isArray(rows)&&rows[0]){const r=rows[0];let addr=r.address||"",zone="";const m=addr.split(" — منطقة التوصيل: ");if(m.length>1){addr=m[0];zone=m.slice(1).join(" — منطقة التوصيل: ")}if(!$("coName").value.trim()&&r.name){$("coName").value=r.name;customer.name=r.name}if(!$("coAddr").value.trim()&&addr){$("coAddr").value=addr;customer.address=addr}if(zone&&!customer.zone){customer.zone=zone;restoreZoneIdx();const z=selectedZone(),b=$("zoneBtn");if(b&&z)b.innerHTML=`<span>${esc(z.name)}</span><b>${z.other?"يتم الاتفاق على الواتساب":z.fee+" جنيه"} ▾</b>`;renderTotals()}customer.phone=ph;saveCustomerDraft();updateCheckoutSteps()}}catch(e){}}
+let phoneLookupDone="",registeredPhone="",returningSaved=false;
+function renderReturningBanner(){const el=$("returningBanner");if(!el)return;const ph=($("coPhone")?.value||"").replace(/\D/g,"");el.hidden=false;
+  const side=(pill,small)=>`<div class="coWelcomeSide"><span class="coPill">${pill}</span><small>${small}</small></div>`;
+  const wrap=(title,body,pill,small)=>`<div class="coAvatar"><img src="${LOGO}" alt=""><i>✓</i></div><div class="coWelcomeTxt"><h3>${title}</h3><p>${body}</p></div>${side(pill,small)}`;
+  if(returningSaved)el.innerHTML=wrap("أهلاً بيك تاني 👋","بياناتك <b>جاهزة</b>، كمل طلبك في خطوة واحدة","👑 بيانات محفوظة","♡ شكرًا لثقتك فينا");
+  else if(registeredPhone&&ph===registeredPhone)el.innerHTML=wrap("رقمك متسجل عندنا ✅","كمّل بياناتك واطلب على طول","✓ متسجل عندنا","♡ شكرًا لثقتك فينا");
+  else el.innerHTML=wrap("أهلاً بيك 👋","اكتب بياناتك مرة واحدة، وهتتحفظ لطلبك الجاي","✓ طلبك في خطوة واحدة","♡ أكل المطاعم من البيت");}
+async function lookupCustomerByPhone(){const ph=($("coPhone")?.value||"").replace(/\D/g,"");if(!/^01[0-9]{9}$/.test(ph))return;if(phoneLookupDone===ph){renderReturningBanner();return}phoneLookupDone=ph;let hit=false;try{const rpc=await sb("rpc/customer_registered","POST",{p_phone:ph});if(rpc===true)hit=true;else if(rpc===null){const rows=await sb("customers?select=phone&phone=eq."+encodeURIComponent(ph)+"&limit=1");hit=Array.isArray(rows)&&!!rows[0]}}catch(e){}if(hit)registeredPhone=ph;else if(registeredPhone===ph)registeredPhone="";renderReturningBanner()}
 function restoreZoneIdx(){const z=zonesList();const i=z.findIndex(x=>x.name===customer.zone);zoneIdx=i>=0?i:0;return zoneIdx}
 let orders=store.get("orders",[]),staff=store.get("staff",[]);
 let inventory=store.get("inventory",{}),manualSales=store.get("manualSales",[]),deletedSaleIds=store.get("deletedSaleIds",[]);
@@ -979,29 +1101,59 @@ function selectedZone(){const zones=zonesList();return fulfil==="delivery"&&zone
 function openZonePicker(){const z=zonesList();const d=document.createElement("div");d.className="zoneSheet";d.id="zoneSheet";d.innerHTML=`<div class="zoneCard"><div class="zoneHead"><span>اختار منطقة التوصيل</span><button class="zoneCheck" onclick="closeZonePicker()" aria-label="إغلاق">✕</button></div><input class="zoneSearch" placeholder="دوّر على منطقتك…" oninput="filterZones(this.value)"><div class="zoneList" id="zoneList">${z.map((x,i)=>`<button class="zoneRow ${i===zoneIdx?"sel":""}" data-name="${esc(x.name)}" onclick="pickZone(${i})"><span>${i===zoneIdx?'<span class="zoneCheck">✓</span> ':""}${esc(x.name)}</span><span class="zoneFee">${x.other?"يتم الاتفاق على الواتساب":x.fee+" جنيه"}</span></button>`).join("")}</div></div>`;d.onclick=e=>{if(e.target===d)closeZonePicker()};document.body.appendChild(d)}
 function closeZonePicker(){const d=$("zoneSheet");if(d)d.remove()}
 function filterZones(q){document.querySelectorAll(".zoneRow").forEach(r=>r.style.display=r.dataset.name.includes(q.trim())?"":"none")}
-function pickZone(i){zoneIdx=i;const pz=selectedZone();if(pz){customer.zone=pz.name;saveCustomerDraft()}closeZonePicker();const z=selectedZone();const b=$("zoneBtn");if(b&&z)b.innerHTML=`<span>${esc(z.name)}</span><b>${z.other?"يتم الاتفاق على الواتساب":z.fee+" جنيه"} ▾</b>`;renderTotals()}
+function pickZone(i){zoneIdx=i;const pz=selectedZone();if(pz){customer.zone=pz.name;saveCustomerDraft()}closeZonePicker();const z=selectedZone();const b=$("zoneBtn");if(b&&z)b.innerHTML=zoneBtnHtml(z);renderTotals()}
+function zoneBtnHtml(z){return `<span class="coFieldIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg></span><span class="coFieldMain"><label>منطقة التوصيل — سوهاج</label><span class="coZoneVal"><strong>${esc(z.name)}</strong><b>${z.other?"يتم الاتفاق على الواتساب":z.fee+" جنيه"}</b><span class="chev">▾</span></span></span><span class="coCheck show">✓</span>`}
 function openCart(){
   if(!cart.length){toast("السلة فاضية، اختار أكلة الأول");return}
   fulfil=customer.fulfil==="pickup"?"pickup":"delivery";restoreZoneIdx();
+  returningSaved=!!(String(customer.name||"").trim()&&/^01[0-9]{9}$/.test(String(customer.phone||"").replace(/\D/g,"")));phoneLookupDone="";
   const zones=zonesList();
-  openSheet(`${xBtn}<h2>طلبك</h2><div class="steps" aria-label="خطوات الطلب"><span id="coStep1" class="on">١ راجع طلبك</span><span id="coStep2">٢ بياناتك</span><span id="coStep3">٣ ابعت واتساب</span></div>
-    <div id="cartLines"></div>
-    <label class="f">طريقة الاستلام</label>
-    <div class="seg"><button id="segDel" class="${fulfil==="delivery"?"on":""}" onclick="setFulfil('delivery')">🛵 توصيل للبيت</button><button id="segPick" class="${fulfil==="pickup"?"on":""}" onclick="setFulfil('pickup')">🏠 استلام من المحل</button></div>
-    ${zones.length?`<label class="f">منطقة التوصيل</label><button type="button" class="zoneBtn" id="zoneBtn" onclick="openZonePicker()"><span>${esc(zones[Math.min(zoneIdx,zones.length-1)].name)}</span><b>${zones[Math.min(zoneIdx,zones.length-1)].other?"يتم الاتفاق على الواتساب":zones[Math.min(zoneIdx,zones.length-1)].fee+" جنيه"} ▾</b></button>`:""}
-    <label class="f">الاسم *</label><input class="inp" id="coName" name="name" autocomplete="name" value="${esc(customer.name||"")}" placeholder="اسمك">
-    <label class="f">رقم الموبايل *</label><input class="inp" id="coPhone" name="phone" autocomplete="tel" value="${esc(customer.phone||"")}" placeholder="01xxxxxxxxx" inputmode="tel">
-    <label class="f">العنوان بالتفصيل</label><input class="inp" id="coAddr" name="address" autocomplete="street-address" value="${esc(customer.address||"")}" placeholder="الشارع، العمارة، علامة مميزة">
-    <label class="f">ملاحظات على الطلب</label><textarea class="inp" id="coNotes" placeholder="أي حاجة تحب تقولها لنا"></textarea>
-    <div id="totals" style="margin-top:12px"></div>
+  const z0=zones.length?zones[Math.min(zoneIdx,zones.length-1)]:null;
+  openSheet(`<div class="co2${fulfil==="pickup"?" fulfil-pickup":""}" id="coRoot">
+    <div class="coHead">
+      <button type="button" class="coCircleBtn" onclick="closeSheet()" aria-label="السلة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8h15l-1.5 9h-12z"/><path d="M6 8 5 3H2"/><circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/></svg><span class="coBagBadge" id="coBagCount">${cartCount()}</span></button>
+      <div class="coBrand"><img src="${LOGO}" alt="لوجو مطبخ دودو"><div><b>مطبخ دودو</b><span>DODO KITCHEN</span></div></div>
+      <button type="button" class="coCircleBtn" onclick="closeSheet()" aria-label="رجوع للمنيو">‹</button>
+    </div>
+    <div class="coWelcome" id="returningBanner" role="status"></div>
+    <div class="coTitleRow"><h2>إتمام الطلب</h2><span class="coStepTxt">خطوة ٢ من ٢</span></div>
+    <div class="steps" aria-label="خطوات الطلب"><span id="coStep1" class="on">١ راجع طلبك</span><span id="coStep2">٢ بياناتك</span><span id="coStep3">٣ ابعت واتساب</span></div>
+    <section class="coCard"><div class="coCardHead"><div class="ttl"><span class="coHeadCheck">✓</span><div><h3>طلبك</h3><p>راجع الأصناف والكمية قبل التأكيد</p></div></div></div><div id="cartLines"></div></section>
+    <section class="coCard">
+      <div class="coCardHead"><div class="ttl"><span class="coHeadCheck">✓</span><div><h3 id="coDataTitle">${fulfil==="pickup"?"بيانات الاستلام":"بيانات التوصيل"}</h3><p>${returningSaved?"تم تعبئتها تلقائياً من آخر طلب":"اكتب بياناتك وهتتحفظ لطلبك الجاي"}</p></div></div>
+      <button type="button" class="coEdit" onclick="document.getElementById('coName').focus()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>تعديل</button></div>
+      <div class="coField"><span class="coFieldIcon"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5Z"/></svg></span>
+        <div class="coFieldMain"><label for="coName">الاسم بالكامل *</label><input id="coName" name="name" autocomplete="name" value="${esc(customer.name||"")}" placeholder="اسمك"></div>
+        <span class="coCheck" id="chkName">✓</span></div>
+      <div class="coField"><span class="coFieldIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18.5h2"/></svg></span>
+        <div class="coFieldMain"><label for="coPhone">رقم الموبايل *</label><input id="coPhone" name="phone" autocomplete="tel" value="${esc(customer.phone||"")}" placeholder="01xxxxxxxxx" inputmode="tel"><span class="coChip" id="coPhoneChip">✓ رقم أساسي</span></div>
+        <span class="coCheck" id="chkPhone">✓</span></div>
+      <div class="coField coDeliveryOnly"><span class="coFieldIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg></span>
+        <div class="coFieldMain"><label for="coAddr">العنوان بالتفصيل</label><input id="coAddr" name="address" autocomplete="street-address" value="${esc(customer.address||"")}" placeholder="الشارع، العمارة، علامة مميزة">${customer.address?'<span class="coChip show">🔖 العنوان المحفوظ</span>':""}</div>
+        <span class="coCheck" id="chkAddr">✓</span></div>
+      ${z0?`<button type="button" class="coField coZoneBtn coDeliveryOnly" id="zoneBtn" onclick="openZonePicker()">${zoneBtnHtml(z0)}</button>`:""}
+      <div class="coField coNotes"><span class="coFieldIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>
+        <div class="coFieldMain"><label for="coNotes">ملاحظات على الطلب (اختياري)</label><textarea id="coNotes" rows="1" placeholder="مثال: علامة مميزة، أو أي حاجة تحب تقولها لنا..."></textarea></div></div>
+    </section>
+    <div class="coSeg" role="group" aria-label="طريقة الاستلام">
+      <button type="button" id="segDel" class="${fulfil==="delivery"?"on":""}" onclick="setFulfil('delivery')"><span class="coSegIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 6h12v10H2zM14 10h4l3 3v3h-7z"/><circle cx="6.5" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/></svg></span><span class="coSegTxt"><b>توصيل للمنزل</b><small>التوصيل داخل سوهاج</small><span class="coFee" id="coDelFee"></span></span><span class="coRadio"></span></button>
+      <button type="button" id="segPick" class="${fulfil==="pickup"?"on":""}" onclick="setFulfil('pickup')"><span class="coSegIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 10v10h16V10M3 6l1.5-3h15L21 6c0 2-1.5 3.5-3.5 3.5S14 8 12 8 8 9.5 6.5 9.5 3 8 3 6Z"/><path d="M9.5 20v-6h5v6"/></svg></span><span class="coSegTxt"><b>استلام من الفرع</b><small>من مطبخ دودو</small><span class="coFee">مجاني</span></span><span class="coRadio"></span></button>
+    </div>
+    <div class="coTotals" id="totals"></div>
+    <div class="coTrust"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6Z"/><path d="m9 12 2 2 4-4"/></svg>تأكيد واتساب</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21C7 17 4 13.5 4 9.5A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 8 3.5C20 13.5 17 17 12 21Z"/></svg>يتحضر طازة</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></svg>بياناتك محفوظة</span></div>
     <div class="err" id="coErr"></div>
-    <button class="btn green full" onclick="submitOrder()">تأكيد الطلب وإرسال واتساب</button>
-    <button class="btn ghost full" onclick="closeSheet()">رجوع للمنيو</button>`);
-  renderCartLines();renderTotals();updateCheckoutSteps();
-  ["coName","coPhone","coAddr","coNotes"].forEach(id=>{const el=$(id);if(el){el.addEventListener("input",()=>{updateCheckoutSteps();const n=$("coName").value.trim(),ph=$("coPhone").value.replace(/\D/g,""),ad=$("coAddr").value.trim();if(n)customer.name=n;if(ph)customer.phone=ph;if(ad)customer.address=ad;saveCustomerDraft()});el.addEventListener("focus",updateCheckoutSteps);if(id==="coPhone"){el.addEventListener("blur",lookupCustomerByPhone);el.addEventListener("input",()=>{if(/^01[0-9]{9}$/.test(el.value.replace(/\D/g,"")))lookupCustomerByPhone()})}}});
+    <div class="coConfirmWrap"><button type="button" class="coConfirm" onclick="submitOrder()"><span class="coConfirmTxt"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>تأكيد الطلب</b><small>إرسال واتساب • <span id="coConfirmTotal"></span></small></span><span class="coGo">‹</span></button>
+    <p class="coTerms">بالضغط على تأكيد الطلب هيفتح <b>واتساب</b> لتأكيد طلبك معانا</p>
+    <button type="button" class="coBackLink" onclick="closeSheet()">رجوع للمنيو</button></div>
+  </div>`);
+  renderCartLines();renderTotals();updateCheckoutSteps();renderReturningBanner();lookupCustomerByPhone();
+  ["coName","coPhone","coAddr","coNotes"].forEach(id=>{const el=$(id);if(el){el.addEventListener("input",()=>{updateCheckoutSteps();const n=$("coName").value.trim(),ph=$("coPhone").value.replace(/\D/g,""),ad=$("coAddr").value.trim();if(n)customer.name=n;if(ph)customer.phone=ph;if(ad)customer.address=ad;saveCustomerDraft()});el.addEventListener("focus",updateCheckoutSteps);if(id==="coPhone"){el.addEventListener("blur",lookupCustomerByPhone);el.addEventListener("input",()=>{renderReturningBanner();if(/^01[0-9]{9}$/.test(el.value.replace(/\D/g,"")))lookupCustomerByPhone()})}}});
 }
 function checkoutReady(){const name=$("coName")?.value.trim(),phone=($("coPhone")?.value||"").replace(/\D/g,""),addr=$("coAddr")?.value.trim();return !!name&&/^01[0-9]{9}$/.test(phone)&&(fulfil!=="delivery"||!!addr)}
-function updateCheckoutSteps(){if(!$("coStep1"))return;const stage=checkoutReady()?3:2;[1,2,3].forEach(n=>$("coStep"+n).classList.toggle("on",n<=stage))}
+function updateCheckoutSteps(){if(!$("coStep1"))return;const stage=checkoutReady()?3:2;[1,2,3].forEach(n=>$("coStep"+n).classList.toggle("on",n<=stage));
+  const okName=!!$("coName")?.value.trim(),okPhone=/^01[0-9]{9}$/.test(($("coPhone")?.value||"").replace(/\D/g,"")),okAddr=!!$("coAddr")?.value.trim();
+  $("chkName")?.classList.toggle("show",okName);$("chkPhone")?.classList.toggle("show",okPhone);$("chkAddr")?.classList.toggle("show",okAddr);
+  $("coPhoneChip")?.classList.toggle("show",okPhone)}
 function renderCartLines(){
   $("cartLines").innerHTML=cart.map((l,idx)=>{const i=itemById(l.id);if(!i)return"";
     const ex=(l.extras||[]).map(x=>itemById(x)?.name).filter(Boolean).join("، ");
@@ -1012,17 +1164,20 @@ function renderCartLines(){
     <span class="lt">${lineTotal(l)} جنيه</span></div>`}).join("");
 }
 function lineQty(idx,d){cart[idx].qty+=d;if(cart[idx].qty<=0)cart.splice(idx,1);saveAll();if(!cart.length){closeSheet();renderGrid();return}renderCartLines();renderTotals();renderCartBar()}
-function setFulfil(v){fulfil=v;customer.fulfil=v;saveCustomerDraft();$("segDel").classList.toggle("on",v==="delivery");$("segPick").classList.toggle("on",v==="pickup");renderTotals();updateCheckoutSteps()}
+function setFulfil(v){fulfil=v;customer.fulfil=v;saveCustomerDraft();$("segDel").classList.toggle("on",v==="delivery");$("segPick").classList.toggle("on",v==="pickup");$("coRoot")?.classList.toggle("fulfil-pickup",v==="pickup");const t=$("coDataTitle");if(t)t.textContent=v==="pickup"?"بيانات الاستلام":"بيانات التوصيل";renderTotals();updateCheckoutSteps()}
 function totals(){
   const sub=cartSubtotal();
   let fee=0;const zones=zonesList();
   if(fulfil==="delivery"&&zones.length){fee=(zones[Math.min(zoneIdx,zones.length-1)]||{}).fee||0}
   return{sub,fee,total:sub+fee};
 }
-function renderTotals(){const t=totals();
-  $("totals").innerHTML=`<div class="totrow"><span>المجموع</span><span>${t.sub} جنيه</span></div>
-  ${fulfil==="delivery"?`<div class="totrow"><span>التوصيل</span><span>${t.fee?t.fee+" جنيه":(selectedZone()?.other?"يتم الاتفاق على الواتساب":"يتحسب عند التأكيد")}</span></div>`:""}
-  <div class="totrow big"><span>الإجمالي</span><span>${t.total} جنيه</span></div>`;
+function renderTotals(){const t=totals();const el=$("totals");if(!el)return;
+  el.innerHTML=`<div class="totrow"><span>المجموع الفرعي (${cartCount()} ${cartCount()===1?"صنف":"أصناف"})</span><span>${t.sub} جنيه</span></div>
+  ${fulfil==="delivery"?`<div class="totrow"><span>رسوم التوصيل</span><span>${t.fee?t.fee+" جنيه":(selectedZone()?.other?"يتم الاتفاق على الواتساب":"يتحسب عند التأكيد")}</span></div>`:`<div class="totrow"><span>الاستلام من الفرع</span><span>مجاني</span></div>`}
+  <div class="totrow big"><span>الإجمالي</span><span>${t.total} <small>جنيه</small></span></div>`;
+  const ct=$("coConfirmTotal");if(ct)ct.textContent=t.total+" جنيه";
+  const df=$("coDelFee");if(df)df.textContent=selectedZone()?.other?"يتم الاتفاق واتساب":(t.fee?t.fee+" ج":"التوصيل داخل سوهاج");
+  const bag=$("coBagCount");if(bag)bag.textContent=cartCount();
 }
 function submitOrder(){
   if(!cart.length){toast("السلة فاضية");return}
