@@ -393,7 +393,7 @@ function renderCats(scrollActive=false){
 function tagHtml(i){let h="";if(i.tags.includes("popular"))h+='<span class="tag">الأكثر طلبًا</span>';if(i.tags.includes("new"))h+='<span class="tag">جديد</span>';return h}
 const cardSpice={};
 function setCardSpice(id,v){cardSpice[id]=v;renderGrid()}
-function spiceSeg(id,cur){return `<div class="spiceLbl">اختار: حار ولا بارد؟</div><div class="spiceSeg" role="group" aria-label="حار ولا بارد"><button type="button" class="${cur!=="حار"?"on":""}" aria-pressed="${cur!=="حار"}" onclick="setCardSpice(${id},'بارد')">❄️ بارد</button><button type="button" class="${cur==="حار"?"on hot":""}" aria-pressed="${cur==="حار"}" onclick="setCardSpice(${id},'حار')">🌶️ حار</button></div>`}
+function spiceSeg(id,cur){return `<div class="spiceLbl">عايزه سبايسي؟</div><div class="spiceSeg" role="group" aria-label="عايزه سبايسي؟"><button type="button" class="${cur!=="حار"?"on":""}" aria-pressed="${cur!=="حار"}" onclick="setCardSpice(${id},'بارد')">لا، من غير شطة</button><button type="button" class="${cur==="حار"?"on hot":""}" aria-pressed="${cur==="حار"}" onclick="setCardSpice(${id},'حار')">أيوه، حراق 🌶️</button></div>`}
 function renderGrid(){
   const list=visibleItems(),show=list.slice(0,limit);
   $("grid").innerHTML=show.map(i=>`<article class="card">
@@ -448,7 +448,7 @@ function openItem(id){
     <div style="font-weight:800;color:var(--green);font-size:19px;margin-top:8px">${i.price} جنيه</div>
     <label class="f">إضافات</label>
     ${extras.map(e=>`<label class="chk"><input type="checkbox" class="extraChk" value="${e.id}"> ${esc(e.name)}<span class="p">+${e.price}</span></label>`).join("")}
-    <label class="f">اختار: حار ولا بارد؟</label><div class="spiceSeg" style="max-width:320px"><button type="button" id="dSpiceCold" class="${cardSpice[id]!=="حار"?"on":""}" onclick="setDetailSpice('بارد')">❄️ بارد</button><button type="button" id="dSpiceHot" class="${cardSpice[id]==="حار"?"on hot":""}" onclick="setDetailSpice('حار')">🌶️ حار</button></div><label class="f">ملاحظة على الصنف</label>
+    <label class="f">عايزه سبايسي؟</label><div class="spiceSeg" style="max-width:320px"><button type="button" id="dSpiceCold" class="${cardSpice[id]!=="حار"?"on":""}" onclick="setDetailSpice('بارد')">لا، من غير شطة</button><button type="button" id="dSpiceHot" class="${cardSpice[id]==="حار"?"on hot":""}" onclick="setDetailSpice('حار')">أيوه، حراق 🌶️</button></div><label class="f">ملاحظة على الصنف</label>
     <input class="inp" id="detailNote" placeholder="مثال: من غير شطة، صوص زيادة...">
     <div class="qtyrow" style="margin-top:14px"><button class="qbtn" onclick="detailQty=Math.max(1,detailQty-1);document.getElementById('dq').textContent=detailQty">−</button><b id="dq">1</b><button class="qbtn" onclick="detailQty++;document.getElementById('dq').textContent=detailQty">+</button></div>
     <button class="btn green full" onclick="confirmDetail(${i.id})">أضف للسلة</button>`);
@@ -494,7 +494,7 @@ function renderCartLines(){
   $("cartLines").innerHTML=cart.map((l,idx)=>{const i=itemById(l.id);if(!i)return"";
     const ex=(l.extras||[]).map(x=>itemById(x)?.name).filter(Boolean).join("، ");
     return `<div class="line"><img src="${esc(i.img)}" alt=""><div class="grow"><b>${esc(i.name)}</b>
-    ${ex?`<div style="font-size:11.5px;color:var(--muted)">إضافات: ${esc(ex)}</div>`:""}<label style="font-size:12px">حار/بارد: <select onchange="cart[${idx}].spice=this.value;saveAll()"><option ${l.spice!=="حار"?"selected":""}>بارد</option><option ${l.spice==="حار"?"selected":""}>حار</option></select></label>
+    ${ex?`<div style="font-size:11.5px;color:var(--muted)">إضافات: ${esc(ex)}</div>`:""}<label style="font-size:12px">عايزه سبايسي؟ <select onchange="cart[${idx}].spice=this.value;saveAll()"><option value="بارد" ${l.spice!=="حار"?"selected":""}>لا، من غير شطة</option><option value="حار" ${l.spice==="حار"?"selected":""}>أيوه، حراق 🌶️</option></select></label>
     <input class="noteinp" placeholder="ملاحظة على الصنف" value="${esc(l.note||"")}" onchange="cart[${idx}].note=this.value;saveAll()">
     <div class="qtyrow" style="justify-content:flex-start;gap:10px"><button class="qbtn" onclick="lineQty(${idx},-1)">−</button><b>${l.qty}</b><button class="qbtn" onclick="lineQty(${idx},1)">+</button></div></div>
     <span class="lt">${lineTotal(l)} جنيه</span></div>`}).join("");
@@ -540,7 +540,7 @@ function submitOrder(){
   sb("customers","POST",{name,phone,address:addr});
   const msg=["طلب جديد من منيو مطبخ دودو 🍽","رقم الطلب: "+num,"الاسم: "+name,"الموبايل: "+phone,
     fulfil==="delivery"?("العنوان: "+addr+(zone?" ("+zone.name+")":"")):"استلام من المحل","—",
-    ...order.lines.map(l=>`• ${l.name} (${l.spice||"بارد"}) × ${l.qty} = ${l.total} جنيه`+(l.extras.length?`\n  إضافات: ${l.extras.join("، ")}`:"")+(l.note?`\n  ملاحظة: ${l.note}`:"")),"—",
+    ...order.lines.map(l=>`• ${l.name} (${l.spice==="حار"?"حراق 🌶️":"من غير شطة"}) × ${l.qty} = ${l.total} جنيه`+(l.extras.length?`\n  إضافات: ${l.extras.join("، ")}`:"")+(l.note?`\n  ملاحظة: ${l.note}`:"")),"—",
     "المجموع: "+t.sub+" جنيه",t.disc?("خصم الكوبون: −"+t.disc+" جنيه"):"",t.fee?("التوصيل: "+t.fee+" جنيه"):(zone&&zone.other?"التوصيل: يتم الاتفاق على الواتساب (مكان آخر / مش موجود في القائمة)":""),
     "الإجمالي: "+t.total+" جنيه"+(zone&&zone.other?" (من غير التوصيل)":""),
     notes?("ملاحظات: "+notes):""].filter(Boolean).join("\n");
