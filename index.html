@@ -263,8 +263,8 @@ DEFAULT_ITEMS.forEach(i=>{const U=id=>`https://images.unsplash.com/photo-${id}?a
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const store={get(k,d){try{const v=localStorage.getItem("dodo2_"+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem("dodo2_"+k,JSON.stringify(v))}catch(e){}}};
-const DEF_SETTINGS={name:"مطبخ دودو",slogan:"أكل المطاعم من البيت",whatsapp:"01128453664",cash:"01146955449",address:"سوهاج، الشرق، بحري مستشفى الجامعة عند مشتل زهور الوادي",open:14,close:23,prep:"30 لـ 45 دقيقة",offer:"",minOrder:0,zones:"",ramadan:false,rOpen:16,rClose:2};
-let settings=Object.assign({},DEF_SETTINGS,store.get("settings",{}));if(/matbakh|dodo/i.test(settings.name||""))settings.name="مطبخ دودو";
+const DEF_SETTINGS={name:"مطبخ دودو",slogan:"أكل المطاعم من البيت",whatsapp:"01128453664",cash:"01146955449",address:"سوهاج، الشرق، بحري مستشفى الجامعة عند مشتل زهور الوادي",open:14,close:23,prep:"30 لـ 45 دقيقة",offer:"",minOrder:0,zones:"الشرق عند كازالوفا:25\nمديرية الأمن:25\nالكوبري:35\nالصينية:35\nصينية أخميم:35\nالمجلس:50\nالزهراء (45-50):50\nاليوم الواحد:50\nشارع الجمهورية (45-50):50",ramadan:false,rOpen:16,rClose:2};
+let settings=Object.assign({},DEF_SETTINGS,store.get("settings",{}));if(!settings.zones)settings.zones=DEF_SETTINGS.zones;if(/matbakh|dodo/i.test(settings.name||""))settings.name="مطبخ دودو";
 let items=store.get("items",null)||JSON.parse(JSON.stringify(DEFAULT_ITEMS));
 items.forEach(i=>{const d=DEFAULT_ITEMS.find(x=>x.id===i.id);if(d)i.img=d.img});
 items.forEach(i=>{if(i.name==="سلطة تونة"){i.category="سلطات";i.price=290}});
