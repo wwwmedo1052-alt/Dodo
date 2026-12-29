@@ -220,6 +220,39 @@ body[data-occasion^="chr-"] .occ-decor .moon,body[data-occasion^="chr-"] .occ-de
 body[data-occasion="chr-christmas"] .chr-star,body[data-occasion="chr-epiphany"] .chr-dove,body[data-occasion="chr-easter"] .chr-dove,body[data-occasion="chr-palm"] .chr-palm{display:block}
 body[data-occasion^="chr-"] .banner.occasion{background:linear-gradient(90deg,#123524,#1d5c3a 55%,#123524);color:#fff3cf}
 body[data-occasion^="chr-"] .hero{border:2px solid var(--gold2)}
+
+/* ===== Ramadan creative theme ===== */
+body[data-occasion="ramadan"]{--cream:#0a1f2e;--card:#fffdf4;--gold:#c9a13b;--gold2:#f0d47a;background:linear-gradient(180deg,#06182b 0,#0a2a3a 340px,#10301f 720px,#f3ead2 1150px);background-attachment:fixed}
+body[data-occasion="ramadan"]::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.55;background-image:radial-gradient(circle at 8px 8px,rgba(240,212,122,.8) 1.2px,transparent 1.8px),radial-gradient(circle at 42px 30px,rgba(255,255,255,.65) 1px,transparent 1.6px),radial-gradient(circle at 70px 64px,rgba(240,212,122,.5) 1px,transparent 1.5px);background-size:90px 90px,130px 130px,170px 170px;animation:ramStars 5s ease-in-out infinite alternate}
+@keyframes ramStars{from{opacity:.35}to{opacity:.7}}
+body[data-occasion="ramadan"] .wrap,body[data-occasion="ramadan"] footer{position:relative;z-index:1}
+body[data-occasion="ramadan"] header{background:rgba(6,24,43,.94);border-bottom:2px solid var(--gold);color:#ffe9a8;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+body[data-occasion="ramadan"] header b,body[data-occasion="ramadan"] header span{color:#ffe9a8}
+body[data-occasion="ramadan"] .hero{border:3px solid var(--gold2);border-radius:120px 120px 26px 26px;box-shadow:0 0 0 6px rgba(201,161,59,.18),0 22px 50px rgba(0,0,0,.5);padding-top:26px}
+body[data-occasion="ramadan"] .hero .shade{background:linear-gradient(180deg,rgba(4,18,36,.55),rgba(6,36,24,.92))}
+body[data-occasion="ramadan"] .hero .bg{filter:saturate(1.15) brightness(.85)}
+body[data-occasion="ramadan"] .occ-decor .moon{font-size:74px;top:6px;animation:ramMoon 4s ease-in-out infinite}
+@keyframes ramMoon{0%,100%{transform:rotate(-6deg) scale(1)}50%{transform:rotate(4deg) scale(1.08)}}
+body[data-occasion="ramadan"] .occ-decor .lantern{font-size:40px;filter:drop-shadow(0 0 14px rgba(255,190,60,.95))}
+.ram-mosque{position:absolute;left:0;right:0;bottom:-2px;width:100%;height:74px;opacity:.9;pointer-events:none}
+.ram-string{position:absolute;top:0;left:0;right:0;height:90px;pointer-events:none}
+.ram-string i{position:absolute;top:-4px;width:22px;height:34px;border-radius:45% 45% 50% 50%;background:radial-gradient(circle at 50% 38%,#fff3b0,#f5b93f 55%,#9a6a12);box-shadow:0 0 18px 5px rgba(255,190,60,.75);transform-origin:top center;animation:occSway 4.5s ease-in-out infinite}
+.ram-string i::before{content:"";position:absolute;left:50%;bottom:100%;width:2px;height:52px;background:linear-gradient(rgba(240,212,122,0),#e6c96a)}
+.ram-string i::after{content:"✦";position:absolute;inset:4px 0;text-align:center;color:#7a5200;font-size:13px}
+.banner.ramadan{position:relative;overflow:hidden;text-align:center;background:linear-gradient(120deg,#06243a,#0e4d2a 55%,#06243a);color:#ffe9a8;border:2px solid var(--gold2);border-radius:22px;padding:16px 14px 14px;box-shadow:0 14px 34px rgba(0,0,0,.35)}
+.banner.ramadan::before{content:"☾ ✦ ☾ ✦ ☾";display:block;color:var(--gold2);letter-spacing:8px;font-size:15px;margin-bottom:4px}
+.banner.ramadan .ram-title{font-size:24px;font-weight:900;text-shadow:0 2px 14px rgba(240,212,122,.55)}
+.banner.ramadan small{color:#f7f1dd;font-size:13px}
+.ram-count{display:flex;justify-content:center;gap:8px;margin:12px 0 4px;direction:ltr}
+.ram-count b{background:rgba(0,0,0,.38);border:1px solid var(--gold);border-radius:14px;min-width:62px;padding:7px 4px;font-size:22px;color:#fff3cf}
+.ram-count b span{display:block;font-size:10.5px;font-weight:600;color:var(--gold2)}
+.ram-prog{height:12px;background:rgba(255,255,255,.16);border:1px solid rgba(240,212,122,.6);border-radius:99px;overflow:hidden;margin:12px 6px 4px}
+.ram-prog i{display:block;height:100%;background:linear-gradient(90deg,#8a6414,var(--gold2),#fff0b3);border-radius:99px;transition:width 1s ease}
+body[data-occasion="ramadan"] .card{border:1.5px solid #d9bd72;box-shadow:0 8px 22px rgba(6,24,43,.16)}
+body[data-occasion="ramadan"] .chip{border-color:#c9a13b}
+body[data-occasion="ramadan"] .sec h2{color:#ffe9a8;text-shadow:0 2px 10px rgba(0,0,0,.4)}
+@media(max-width:560px){body[data-occasion="ramadan"] .hero{border-radius:84px 84px 22px 22px}body[data-occasion="ramadan"] .occ-decor .moon{font-size:54px}.ram-count b{min-width:54px;font-size:19px}}
+.ram-string,.ram-mosque{display:none}body[data-occasion="ramadan"] .ram-string,body[data-occasion="ramadan"] .ram-mosque{display:block}
 </style>
 </head>
 <body>
@@ -236,7 +269,7 @@ body[data-occasion^="chr-"] .hero{border:2px solid var(--gold2)}
 <div class="wrap">
   <section class="hero">
     <img class="bg" src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=1200&q=70" alt="" fetchpriority="high">
-    <div class="shade"></div><div class="occ-decor" aria-hidden="true"><span class="moon">☾</span><span class="chr chr-star">⭐</span><span class="chr chr-dove">🕊️</span><span class="chr chr-palm">🌿</span><span class="lantern" style="inset-inline-start:18px">🏮</span><span class="lantern" style="inset-inline-start:64px;font-size:22px;animation-delay:1.2s">🏮</span><span class="star" style="top:16px;inset-inline-start:42%">✦</span><span class="star" style="top:52px;inset-inline-end:74px;animation-delay:.8s">✦</span><span class="star" style="bottom:18px;inset-inline-start:12%;animation-delay:1.6s">✦</span></div>
+    <div class="shade"></div><div class="occ-decor" aria-hidden="true"><span class="moon">☾</span><span class="chr chr-star">⭐</span><span class="chr chr-dove">🕊️</span><span class="chr chr-palm">🌿</span><span class="lantern" style="inset-inline-start:18px">🏮</span><span class="lantern" style="inset-inline-start:64px;font-size:22px;animation-delay:1.2s">🏮</span><span class="star" style="top:16px;inset-inline-start:42%">✦</span><span class="star" style="top:52px;inset-inline-end:74px;animation-delay:.8s">✦</span><span class="star" style="bottom:18px;inset-inline-start:12%;animation-delay:1.6s">✦</span><span class="ram-string" aria-hidden="true"><i style="inset-inline-start:6%"></i><i style="inset-inline-start:22%;animation-delay:.7s;transform:scale(.8)"></i><i style="inset-inline-start:46%;animation-delay:1.3s"></i><i style="inset-inline-end:22%;animation-delay:.4s;transform:scale(.85)"></i><i style="inset-inline-end:6%;animation-delay:1s"></i></span><svg class="ram-mosque" viewBox="0 0 1000 90" preserveAspectRatio="none" aria-hidden="true"><path fill="#04101f" d="M0 90V62h70V48h18V30l7-16 7 16v18h16v14h90V58c0-26 34-34 52-52 18 18 52 26 52 52v32h120V58c0-26 34-34 52-52 18 18 52 26 52 52v32h120V58c0-26 34-34 52-52 18 18 52 26 52 52v32h90V48h16V30l7-16 7 16v18h18v14h70v28z"/><circle cx="260" cy="4" r="3" fill="#f0d47a"/><circle cx="484" cy="4" r="3" fill="#f0d47a"/><circle cx="708" cy="4" r="3" fill="#f0d47a"/></svg></div>
     <div class="in">
       <div class="top">
         <img class="logo" id="heroLogo" alt="لوجو مطبخ دودو">
@@ -484,6 +517,41 @@ function currentOccasionKey(){
   if(preview&&preview!=="auto"&&OCCASIONS[preview])return preview;
   return christianOccasionFor(cairoParts())||occasionForHijri(hijriParts());
 }
+
+/* Ramadan iftar/suhoor countdown (approx solar calc for Sohag) */
+let ramTimer=null;
+function sunEvent(date,zenith,isSunset){
+  const rad=Math.PI/180,lat=26.56,lng=31.69;
+  const start=new Date(date.getFullYear(),0,0),doy=Math.floor((date-start)/864e5);
+  const lngHour=lng/15,t=doy+(((isSunset?18:6)-lngHour)/24);
+  const M=(0.9856*t)-3.289;
+  let L=M+(1.916*Math.sin(M*rad))+(0.020*Math.sin(2*M*rad))+282.634;L=((L%360)+360)%360;
+  let RA=Math.atan(0.91764*Math.tan(L*rad))/rad;RA=((RA%360)+360)%360;RA+=Math.floor(L/90)*90-Math.floor(RA/90)*90;RA/=15;
+  const sinDec=0.39782*Math.sin(L*rad),cosDec=Math.cos(Math.asin(sinDec));
+  const cosH=(Math.cos(zenith*rad)-(sinDec*Math.sin(lat*rad)))/(cosDec*Math.cos(lat*rad));
+  if(cosH>1||cosH<-1)return null;
+  let H=isSunset?Math.acos(cosH)/rad:360-Math.acos(cosH)/rad;H/=15;
+  const T=H+RA-(0.06571*t)-6.622,UT=((T-lngHour)%24+24)%24;
+  const out=new Date(date.getFullYear(),date.getMonth(),date.getDate());
+  out.setMinutes(Math.round((UT+2)*60)); /* Egypt UTC+2 */
+  return out;
+}
+function ramCountdownHtml(){
+  const now=new Date(),maghrib=sunEvent(now,90.833,true),fajr=sunEvent(now,108,false);
+  let target,label;
+  if(fajr&&now<fajr){target=fajr;label="⏳ باقي على أذان الفجر ونهاية السحور"}
+  else if(maghrib&&now<maghrib){target=maghrib;label="🌅 باقي على أذان المغرب والإفطار"}
+  else{const tmr=new Date(now);tmr.setDate(tmr.getDate()+1);target=sunEvent(tmr,108,false);label="🌙 صومًا مقبولًا وإفطارًا شهيًا — باقي على السحور"}
+  if(!target)return"";
+  let diff=Math.max(0,target-now),h=Math.floor(diff/36e5),m=Math.floor(diff%36e5/6e4),sec=Math.floor(diff%6e4/1e3);
+  const pad=n=>String(n).padStart(2,"0");
+  return '<div style="font-weight:800;margin-top:10px">'+label+'</div><div class="ram-count"><b>'+pad(h)+'<span>ساعة</span></b><b>'+pad(m)+'<span>دقيقة</span></b><b>'+pad(sec)+'<span>ثانية</span></b></div><small>المواعيد تقريبية حسب موقع سوهاج، تأكد من أذان منطقتك</small>';
+}
+function ramBannerHtml(extra){
+  const h=hijriParts(),day=(h&&h.month===9)?h.day:null;
+  const prog=day?'<div class="ram-prog"><i style="width:'+Math.round(day/30*100)+'%"></i></div><small>ليلة '+day+' من رمضان 🌙</small>':"";
+  return '<div class="banner ramadan"><div class="ram-title">'+esc(OCCASIONS.ramadan.title)+'</div><small>'+esc(OCCASIONS.ramadan.msg+extra)+'</small><div id="ramCount">'+ramCountdownHtml()+'</div>'+prog+'</div>';
+}
 function applyOccasion(){
   const key=currentOccasionKey(),box=$("occasionBanner");
   if(key&&OCCASIONS[key]){
@@ -491,9 +559,11 @@ function applyOccasion(){
     const h=hijriParts();
     let extra="";
     if(key==="ramadan"&&h&&h.day>=21)extra=" — العشر الأواخر، ليلة القدر خير من ألف شهر";
-    if(box)box.innerHTML='<div class="banner occasion">'+esc(OCCASIONS[key].title)+'<small>'+esc(OCCASIONS[key].msg+extra)+'</small></div>';
+    if(box)box.innerHTML=(key==="ramadan")?ramBannerHtml(extra):'<div class="banner occasion">'+esc(OCCASIONS[key].title)+'<small>'+esc(OCCASIONS[key].msg+extra)+'</small></div>';
+    clearInterval(ramTimer);
+    if(key==="ramadan")ramTimer=setInterval(()=>{const c=$("ramCount");if(c)c.innerHTML=ramCountdownHtml()},1000);
   }else{
-    delete document.body.dataset.occasion;
+    delete document.body.dataset.occasion;clearInterval(ramTimer);
     if(box)box.innerHTML="";
   }
 }
