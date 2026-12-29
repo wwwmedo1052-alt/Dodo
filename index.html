@@ -387,7 +387,7 @@ async function lookupCustomerByPhone(){const ph=($("coPhone")?.value||"").replac
 function restoreZoneIdx(){const z=zonesList();const i=z.findIndex(x=>x.name===customer.zone);zoneIdx=i>=0?i:0;return zoneIdx}
 let orders=store.get("orders",[]),staff=store.get("staff",[]);
 let reviews=store.get("reviews",[]);
-let visits=store.get("visits",0),orderSeq=store.get("orderSeq",0),orderSeqDate=store.get("orderSeqDate","");
+let visits=store.get("visits",0),visitsRemote=store.get("visitsRemote",null),visitsBaseline=store.get("visitsBaseline",0),orderSeq=store.get("orderSeq",0),orderSeqDate=store.get("orderSeqDate","");
 const todayKey=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Cairo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
 function resetOrderSeqIfNewDay(){const today=todayKey();if(orderSeqDate!==today){orderSeq=0;orderSeqDate=today;store.set("orderSeq",orderSeq);store.set("orderSeqDate",orderSeqDate)}}
 if(!store.get("orderDailyV1",false)){orderSeq=0;orderSeqDate=todayKey();store.set("orderSeq",orderSeq);store.set("orderSeqDate",orderSeqDate);store.set("orderDailyV1",true)}
@@ -547,6 +547,23 @@ async function sbLoadOrders(){
     if(changed)store.set("orders",orders);
     return changed;
   }finally{ordersLoading=false}
+}
+async function sbLoadVisits(){
+  let count=null;
+  const rpc=await sb("rpc/get_visits_count","POST",{});
+  if(typeof rpc==="number")count=rpc;
+  else if(Array.isArray(rpc)&&typeof rpc[0]==="number")count=rpc[0];
+  else if(rpc&&typeof rpc==="object"&&typeof rpc.get_visits_count==="number")count=rpc.get_visits_count;
+  if(count==null){const rows=await sb("visits?select=id&limit=10000");if(Array.isArray(rows)&&rows.length)count=rows.length}
+  if(count==null)return visits;
+  visitsRemote=count;store.set("visitsRemote",count);
+  visits=Math.max(0,count-visitsBaseline);store.set("visits",visits);
+  return visits;
+}
+function resetVisits(){
+  if(visitsRemote!=null){visitsBaseline=visitsRemote;store.set("visitsBaseline",visitsBaseline)}
+  visits=0;saveAll();renderAdmin();
+  sbLoadVisits().then(()=>{if(adminUnlocked)renderAdmin()});
 }
 async function pollNewOrders(){
   if(!store.get("orderAlerts",false))return;
@@ -776,6 +793,7 @@ function lineTotal(l){const i=itemById(l.id);if(!i)return 0;let t=i.price*l.qty;
 function cartCount(){return cart.reduce((s,l)=>s+l.qty,0)}
 function cartSubtotal(){return cart.reduce((s,l)=>s+lineTotal(l),0)}
 function renderCartBar(){const n=cartCount();$("cartBadge").textContent=n;$("cartBar").classList.toggle("show",n>0);document.body.classList.toggle("cart-open",n>0);$("cartBarTxt").textContent=(n===1?"صنف واحد":n===2?"صنفين":n+" أصناف")+" — الإجمالي "+cartSubtotal()+" جنيه"}
+function clearCart(){cart=[];store.set("cart",[]);saveAll();renderGrid();renderCartBar()}
 function addToCart(id,extras=[],note="",qty=1,spice="بارد"){
   const it=itemById(id);if(!it||it.available===false){toast("الصنف ده غير متوفر دلوقتي");return}
   const key=JSON.stringify([id,extras.slice().sort(),note,spice]);
@@ -896,12 +914,12 @@ function submitOrder(){
     "المجموع: "+t.sub+" جنيه",t.fee?("التوصيل: "+t.fee+" جنيه"):(zone&&zone.other?"التوصيل: يتم الاتفاق على الواتساب (مكان آخر / مش موجود في القائمة)":""),
     "الإجمالي: "+t.total+" جنيه"+(zone&&zone.other?" (من غير التوصيل)":""),
     notes?("ملاحظات: "+notes):""].filter(Boolean).join("\n");
-  cart=[];saveAll();renderGrid();
+  clearCart();
   openSheet(`${xBtn}<div style="text-align:center;padding:10px 0"><div style="font-size:46px">✅</div>
     <h2>طلبك اتسجل يا ${esc(name.split(" ")[0])}</h2>
     <p>رقم طلبك <b style="font-size:20px;color:var(--green)">${num}</b><br>الإجمالي ${t.total} جنيه</p>
     <p style="color:var(--muted);font-size:13px">هنفتح الواتساب دلوقتي عشان تبعت الطلب وتأكده معانا.</p>
-    <a class="btn green full" target="_blank" rel="noopener" href="https://wa.me/${waNum()}?text=${encodeURIComponent(msg)}">إرسال الطلب واتساب</a>
+    <a class="btn green full" target="_blank" rel="noopener" onclick="clearCart()" href="https://wa.me/${waNum()}?text=${encodeURIComponent(msg)}">إرسال الطلب واتساب</a>
     <button class="btn ghost full" onclick="closeSheet()">تمام</button></div>`);
   window.open("https://wa.me/"+waNum()+"?text="+encodeURIComponent(msg),"_blank");
 }
@@ -942,7 +960,7 @@ function unlockAdmin(){
   adminUnlocked=true;
   if(!store.get("owner",false)){store.set("owner",true);if(sessionStorage.getItem("dodo_counted")){visits=Math.max(0,visits-1);sessionStorage.removeItem("dodo_counted");saveAll()}}
   clearTimeout(adminTimer);adminTimer=setTimeout(()=>{adminUnlocked=false},30*60*1000);
-  renderAdmin();retryPendingOrders();sbLoadOrders().then(c=>{if(adminUnlocked)renderAdmin()});
+  renderAdmin();retryPendingOrders();Promise.all([sbLoadOrders(),sbLoadVisits()]).then(()=>{if(adminUnlocked)renderAdmin()});
 }
 const STATUSES=["استلمنا","بيتحضر","خرج للتوصيل","وصل","اتلغى"];
 function renderAdmin(){
@@ -962,7 +980,7 @@ function renderAdmin(){
     <div class="stat"><b>${orders.length?Math.round(sales/orders.length):0}</b><span>متوسط قيمة الطلب</span></div>
 </div>
     ${topList.length?`<div style="margin-top:10px;font-size:13px"><b>الأكثر طلبًا:</b> ${topList.map(([n,q])=>esc(n)+" ("+q+")").join("، ")}</div>`:""}
-    <button class="mini" style="margin-top:10px" onclick="visits=0;saveAll();renderAdmin()">تصفير عداد الزيارات</button></div>
+    <button class="mini" style="margin-top:10px" onclick="resetVisits()">تصفير عداد الزيارات</button></div>
   <div class="adm-sec"><h3>☁️ المزامنة وتنبيهات الطلبات</h3>
     <div style="font-size:12.5px;color:var(--muted);margin-bottom:8px">${esc(syncStatus)}</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -1079,10 +1097,25 @@ if(isAdminLink){$("btnSettings").style.display="";openAdmin(true);setTimeout(()=
   el.addEventListener("dragstart",e=>e.preventDefault());
   el.addEventListener("click",()=>{const now=Date.now();taps=taps.filter(x=>now-x<1200);taps.push(now);if(taps.length>=3){taps=[];fire()}});
 });
-if(!store.get("owner",false)&&!sessionStorage.getItem("dodo_counted")){
-  visits++;sessionStorage.setItem("dodo_counted","1");saveAll();
-  sb("visits","POST",{page:location.pathname+(location.search||""),referrer:document.referrer||"",user_agent:navigator.userAgent});
+async function flushPendingVisits(){
+  if(store.get("owner",false)){store.set("pendingVisits",[]);return}
+  const q=store.get("pendingVisits",[]);if(!Array.isArray(q)||!q.length)return;
+  const left=[];
+  for(const payload of q){const ok=await sb("visits","POST",payload,"return=minimal");if(!ok)left.push(payload)}
+  store.set("pendingVisits",left);
 }
+(function(){
+  if(store.get("owner",false)){store.set("pendingVisits",[]);return}
+  if(!sessionStorage.getItem("dodo_counted")){
+    sessionStorage.setItem("dodo_counted","1");
+    visits++;saveAll();
+    const q=store.get("pendingVisits",[]);
+    q.push({page:location.pathname+(location.search||""),referrer:document.referrer||"",user_agent:navigator.userAgent});
+    store.set("pendingVisits",q);
+  }
+  flushPendingVisits();
+})();
+addEventListener("online",flushPendingVisits);
 
 (function(){const msgs=["🤲 صلِّ على أشرف الخلق ﷺ","🌿 استغفر الله العظيم وأتوب إليه","✨ سبحان الله وبحمده","💛 اللهم صلِّ وسلم على نبينا محمد","🌙 لا إله إلا الله"];let i=store.get("dhikrIndex",0);if(!Number.isInteger(i)||i<0)i=0;i%=msgs.length;const box=$("reminder"),msg=$("reminderMsg");msg.textContent=msgs[i];store.set("dhikrIndex",(i+1)%msgs.length);const hide=()=>box.classList.remove("show");setTimeout(()=>box.classList.add("show"),450);$("reminderClose").onclick=hide;setTimeout(hide,10000)})();
 applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderCats();renderReviews();if(store.get("orderAlerts",false)||store.get("owner",false))registerServiceWorker();pollNewOrders();document.addEventListener("visibilitychange",()=>{if(!document.hidden)pollNewOrders()});addEventListener("online",()=>{pollNewOrders();retryPendingOrders()});retryPendingOrders();setTimeout(renderGrid,350);sbLoad();addEventListener("scroll",()=>{$("toTop").style.display=scrollY>700?"block":"none"},{passive:true});
