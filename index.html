@@ -187,6 +187,17 @@ button:active,.chip:active,.qcard:active{transform:scale(.97)}
 .searchwrap{position:relative}.search{padding-inline-end:48px}#searchClear{position:absolute;top:50%;inset-inline-end:7px;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;background:var(--cream);color:var(--green);font-size:18px;line-height:1;display:none;place-items:center;padding:0}#searchClear.show{display:grid}
 .cartbar{bottom:calc(14px + env(safe-area-inset-bottom));display:flex;opacity:0;pointer-events:none;transform:translateY(18px)}.cartbar.show{opacity:1;pointer-events:auto;transform:none}.wafloat{transition:bottom .3s ease}body.cart-open .wafloat{bottom:calc(154px + env(safe-area-inset-bottom))}
 .empty .btn{margin-top:12px}.steps span{transition:background .25s ease,color .25s ease}
+.zoneBtn{width:100%;display:flex;justify-content:space-between;align-items:center;background:#fff;border:1px solid #ddd;border-radius:12px;padding:11px 12px;font:inherit;font-size:13px;cursor:pointer}
+.zoneBtn b{color:var(--green,#14532d)}
+.zoneSheet{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:flex-end;justify-content:center}
+.zoneCard{background:#fff;width:min(430px,94vw);max-height:72vh;border-radius:18px 18px 0 0;padding:14px;box-shadow:0 -8px 30px rgba(0,0,0,.2);animation:zUp .22s ease}
+@keyframes zUp{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
+.zoneHead{display:flex;justify-content:space-between;align-items:center;font-weight:800;margin-bottom:8px}
+.zoneSearch{width:100%;box-sizing:border-box;border:1px solid #ddd;border-radius:10px;padding:9px 10px;font:inherit;font-size:13px;margin-bottom:8px}
+.zoneList{overflow:auto;max-height:52vh}
+.zoneRow{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;background:#fff;border:0;border-bottom:1px solid #eee;padding:10px 6px;font:inherit;font-size:13px;cursor:pointer;text-align:right}
+.zoneRow.sel{background:#eef7ee;border-radius:10px;font-weight:800}
+.zoneFee{color:#666;font-size:12px;white-space:nowrap}.zoneCheck{color:var(--green,#14532d);font-weight:900}
 </style>
 </head>
 <body>
@@ -444,8 +455,13 @@ function confirmDetail(id){
   addToCart(id,extras,$("detailNote").value.trim(),detailQty);closeSheet();
 }
 let fulfil="delivery",pay="cash";
+let zoneIdx=0;
 function zonesList(){const z=String(settings.zones||"").split("\n").map(s=>s.trim()).filter(Boolean).map(s=>{const[a,b]=s.split(":");return{name:(a||"").trim(),fee:+(b||0)}}).filter(z=>z.name);z.push({name:"مكان آخر / مش موجود في القائمة",fee:0,other:true});return z}
-function selectedZone(){const zones=zonesList();const sel=$("zoneSel");return fulfil==="delivery"&&zones.length?zones[sel?+sel.value:0]:null}
+function selectedZone(){const zones=zonesList();return fulfil==="delivery"&&zones.length?zones[Math.min(zoneIdx,zones.length-1)]:null}
+function openZonePicker(){const z=zonesList();const d=document.createElement("div");d.className="zoneSheet";d.id="zoneSheet";d.innerHTML=`<div class="zoneCard"><div class="zoneHead"><span>اختار منطقة التوصيل</span><button class="zoneCheck" onclick="closeZonePicker()" aria-label="إغلاق">✕</button></div><input class="zoneSearch" placeholder="دوّر على منطقتك…" oninput="filterZones(this.value)"><div class="zoneList" id="zoneList">${z.map((x,i)=>`<button class="zoneRow ${i===zoneIdx?"sel":""}" data-name="${esc(x.name)}" onclick="pickZone(${i})"><span>${i===zoneIdx?'<span class="zoneCheck">✓</span> ':""}${esc(x.name)}</span><span class="zoneFee">${x.other?"يتم الاتفاق على الواتساب":x.fee+" جنيه"}</span></button>`).join("")}</div></div>`;d.onclick=e=>{if(e.target===d)closeZonePicker()};document.body.appendChild(d)}
+function closeZonePicker(){const d=$("zoneSheet");if(d)d.remove()}
+function filterZones(q){document.querySelectorAll(".zoneRow").forEach(r=>r.style.display=r.dataset.name.includes(q.trim())?"":"none")}
+function pickZone(i){zoneIdx=i;closeZonePicker();const z=selectedZone();const b=$("zoneBtn");if(b&&z)b.innerHTML=`<span>${esc(z.name)}</span><b>${z.other?"يتم الاتفاق على الواتساب":z.fee+" جنيه"} ▾</b>`;renderTotals()}
 function openCart(){
   if(!cart.length){toast("السلة فاضية، اختار أكلة الأول");return}
   fulfil="delivery";pay="cash";
@@ -457,7 +473,7 @@ function openCart(){
     <div id="couponMsg" style="font-size:12.5px;margin-top:5px"></div>
     <label class="f">طريقة الاستلام</label>
     <div class="seg"><button id="segDel" class="on" onclick="setFulfil('delivery')">🛵 توصيل للبيت</button><button id="segPick" onclick="setFulfil('pickup')">🏠 استلام من المحل</button></div>
-    ${zones.length?`<label class="f">منطقة التوصيل</label><select class="inp" id="zoneSel" onchange="renderTotals()">${zones.map((z,i)=>`<option value="${i}">${esc(z.name)} — ${z.other?"يتم الاتفاق على الواتساب":"توصيل "+z.fee+" جنيه"}</option>`).join("")}</select>`:""}
+    ${zones.length?`<label class="f">منطقة التوصيل</label><button type="button" class="zoneBtn" id="zoneBtn" onclick="openZonePicker()"><span>${esc(zones[Math.min(zoneIdx,zones.length-1)].name)}</span><b>${zones[Math.min(zoneIdx,zones.length-1)].other?"يتم الاتفاق على الواتساب":zones[Math.min(zoneIdx,zones.length-1)].fee+" جنيه"} ▾</b></button>`:""}
     <label class="f">الاسم *</label><input class="inp" id="coName" value="${esc(customer.name)}" placeholder="اسمك">
     <label class="f">رقم الموبايل *</label><input class="inp" id="coPhone" value="${esc(customer.phone)}" placeholder="01xxxxxxxxx" inputmode="tel">
     <label class="f">العنوان بالتفصيل</label><input class="inp" id="coAddr" value="${esc(customer.address)}" placeholder="الشارع، العمارة، علامة مميزة">
@@ -499,7 +515,7 @@ function applyCoupon(){
 function totals(){
   const sub=cartSubtotal(),disc=appliedCoupon?Math.round(sub*appliedCoupon.pct/100):0;
   let fee=0;const zones=zonesList();
-  if(fulfil==="delivery"&&zones.length){const sel=$("zoneSel");fee=(zones[sel?+sel.value:0]||{}).fee||0}
+  if(fulfil==="delivery"&&zones.length){fee=(zones[Math.min(zoneIdx,zones.length-1)]||{}).fee||0}
   return{sub,disc,fee,total:sub-disc+fee};
 }
 function renderTotals(){const t=totals();
