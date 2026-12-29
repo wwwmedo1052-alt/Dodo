@@ -269,6 +269,10 @@ button,.btn{min-height:44px;border-radius:12px!important;font-weight:700}
 .hero{border-radius:22px!important;margin:12px!important}
 body{background:#f7f1de!important}
 .spiceSeg{display:flex!important;gap:3px;padding:3px}.spiceSeg button{flex:1 1 0!important;min-width:0;white-space:nowrap!important;font-size:12px!important;padding:6px 2px!important;min-height:36px!important;border-radius:999px!important;line-height:1!important}
+.addstep{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;width:100%;background:var(--green);color:#fff;border-radius:999px;min-height:44px;padding:4px;box-sizing:border-box}
+.addstep b{font-size:14px;font-weight:800;white-space:nowrap}
+.addstep .stepbtn{width:38px;height:38px;min-height:38px!important;border-radius:50%!important;background:rgba(255,255,255,.2);color:#fff;font-size:19px;line-height:1;display:grid;place-items:center;padding:0;flex:0 0 auto}
+.addstep .stepbtn:disabled{opacity:.45;cursor:not-allowed}
 </style>
 </head>
 <body>
@@ -616,11 +620,12 @@ function renderHero(){
   $("closedBanner").innerHTML=open?"":`<div class="banner closed">المطبخ مقفول دلوقتي، بنفتح يوميًا الساعة ${fmtHour(o)}. اتصفح المنيو وجهّز طلبك، وهنأكد معاك أول ما نفتح.</div>`;
   $("offerBanner").innerHTML=settings.offer?`<div class="banner offer">🎁 ${esc(settings.offer)}</div>`:"";
 }
+const searchCache=new WeakMap();
+function normSearch(s){return String(s||"").toLowerCase().replace(/[\u064B-\u0652\u0640]/g,"").replace(/[إأآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/\s+/g," ").trim()}
+function itemSearchText(i){let t=searchCache.get(i);if(t===undefined){t=normSearch(i.name+" "+i.category+" "+(i.description||""));searchCache.set(i,t)}return t}
 function visibleItems(){
-  return items
-    .filter(i=>cat==="الكل"||i.category===cat)
-    .filter(i=>filter==="all"||i.tags.includes(filter))
-    .filter(i=>!query||(i.name+" "+i.category+" "+(i.description||"")).includes(query));
+  const q=normSearch(query);
+  return items.filter(i=>(cat==="الكل"||i.category===cat)&&(filter==="all"||i.tags.includes(filter))&&(!q||itemSearchText(i).includes(q)));
 }
 function cartQty(id){return cart.filter(l=>l.id===id).reduce((s,l)=>s+l.qty,0)}
 function renderCats(scrollActive=false){
@@ -634,6 +639,7 @@ function tagHtml(i){let h="";if(i.tags.includes("popular"))h+='<span class="tag"
 const cardSpice={};
 function setCardSpice(id,v){cardSpice[id]=v;renderGrid()}
 function spiceSeg(id,cur,dis){return `<div class="spiceLbl">عايزه سبايسي؟</div><div class="spiceSeg" role="group" aria-label="عايزه سبايسي؟"><button type="button" ${dis?"disabled":""} class="${cur!=="حار"?"on":""}" aria-pressed="${cur!=="حار"}" onclick="setCardSpice(${id},'بارد')">من غير شطة</button><button type="button" ${dis?"disabled":""} class="${cur==="حار"?"on hot":""}" aria-pressed="${cur==="حار"}" onclick="setCardSpice(${id},'حار')">حراق 🌶️</button></div>`}
+function addControl(i,un){const q=cartQty(i.id);if(!q)return `<button class="addbtn" ${un?"disabled":""} onclick="addToCart(${i.id},[],'',1,cardSpice[${i.id}]||'بارد')">${un?"غير متوفر":"أضف +"}</button>`;return `<div class="addstep" role="group" aria-label="الكمية في السلة"><button type="button" class="stepbtn" aria-label="نقص" onclick="stepQty(${i.id},-1)">−</button><b>${q} في السلة</b><button type="button" class="stepbtn" aria-label="زوّد" ${un?"disabled":""} onclick="stepQty(${i.id},1)">+</button></div>`}
 function renderGrid(){
   const list=visibleItems(),show=list.slice(0,limit);
   $("grid").innerHTML=show.map(i=>{const un=i.available===false;return `<article class="card${un?" unavailable":""}"${un?' aria-disabled="true"':""}>
@@ -642,8 +648,7 @@ function renderGrid(){
     <div>${tagHtml(i)}</div><div class="desc">${esc(i.description||"")}</div>
     <div class="price">${i.price} جنيه</div>
     ${spiceSeg(i.id,cardSpice[i.id]||"بارد",un)}
-    <div class="qtyrow"><button class="qbtn" aria-label="نقص" onclick="stepQty(${i.id},-1)">−</button><b>${cartQty(i.id)}</b><button class="qbtn" aria-label="زوّد" ${un?"disabled":""} onclick="stepQty(${i.id},1)">+</button></div>
-    <button class="addbtn" ${un?"disabled":""} onclick="addToCart(${i.id},[],\"\",1,cardSpice[${i.id}]||'بارد')">${un?"غير متوفر":"أضف +"}</button></div></article>`}).join("");
+    ${addControl(i,un)}</div></article>`}).join("");
   $("grid").setAttribute("aria-busy","false");
   $("empty").style.display=list.length?"none":"block";
   if(!list.length)$("emptyMsg").textContent=query?`مش لاقي «${query}»، جرّب كلمة تانية أو شوف كل الأصناف.`:"مفيش أصناف ظاهرة هنا دلوقتي.";
@@ -651,11 +656,11 @@ function renderGrid(){
   renderCartBar();
 }
 $("btnMore").onclick=e=>{const b=e.currentTarget;b.disabled=true;b.textContent="جاري التحميل…";$("grid").setAttribute("aria-busy","true");setTimeout(()=>{limit+=24;renderGrid();b.disabled=false;b.textContent="عرض المزيد"},120)};
-let searchT;const searchInput=$("search"),searchClear=$("searchClear");
+const searchInput=$("search"),searchClear=$("searchClear");
 function syncSearchClear(){searchClear.classList.toggle("show",!!searchInput.value)}
-function clearSearch(focus=false){clearTimeout(searchT);searchInput.value="";query="";limit=24;syncSearchClear();renderGrid();if(focus)searchInput.focus()}
-function resetMenuFilters(){cat="الكل";filter="all";clearTimeout(searchT);searchInput.value="";query="";limit=24;syncSearchClear();renderCats(true);renderGrid()}
-searchInput.addEventListener("input",e=>{syncSearchClear();$("grid").setAttribute("aria-busy","true");clearTimeout(searchT);searchT=setTimeout(()=>{query=e.target.value.trim();limit=24;renderGrid()},180)});
+function clearSearch(focus=false){searchInput.value="";query="";limit=24;syncSearchClear();renderGrid();if(focus)searchInput.focus()}
+function resetMenuFilters(){cat="الكل";filter="all";searchInput.value="";query="";limit=24;syncSearchClear();renderCats(true);renderGrid()}
+searchInput.addEventListener("input",e=>{syncSearchClear();query=e.target.value.trim();limit=24;renderGrid()});
 searchClear.onclick=()=>clearSearch(true);syncSearchClear();
 function lineTotal(l){const i=itemById(l.id);if(!i)return 0;let t=i.price*l.qty;(l.extras||[]).forEach(x=>{const e=itemById(x);if(e)t+=e.price*l.qty});return t}
 function cartCount(){return cart.reduce((s,l)=>s+l.qty,0)}
