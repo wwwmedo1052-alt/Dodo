@@ -298,7 +298,9 @@ const storedSettings=store.get("settings",{});let settings=Object.assign({},DEF_
 let items=store.get("items",null)||JSON.parse(JSON.stringify(DEFAULT_ITEMS));
 items.forEach(i=>{const d=DEFAULT_ITEMS.find(x=>x.id===i.id);if(d&&!i.customImg)i.img=d.img});
 items.forEach(i=>{if(i.name==="سلطة تونة"){i.category="سلطات";i.price=290}});
-let cart=store.get("cart",[]),customer=store.get("customer",{name:"",phone:"",address:""});
+let cart=store.get("cart",[]),customer=Object.assign({name:"",phone:"",address:"",zone:"",fulfil:"delivery"},store.get("customer",{}));
+function saveCustomerDraft(){store.set("customer",customer)}
+function restoreZoneIdx(){const z=zonesList();const i=z.findIndex(x=>x.name===customer.zone);zoneIdx=i>=0?i:0;return zoneIdx}
 let orders=store.get("orders",[]),staff=store.get("staff",[]);
 let reviews=store.get("reviews",[]);
 let visits=store.get("visits",0),orderSeq=store.get("orderSeq",0),orderSeqDate=store.get("orderSeqDate","");
@@ -611,33 +613,33 @@ function confirmDetail(id){
   const extras=[...document.querySelectorAll(".extraChk:checked")].map(c=>+c.value);
   addToCart(id,extras,$("detailNote").value.trim(),detailQty,detailSpice);closeSheet();
 }
-let fulfil="delivery";
+let fulfil=customer.fulfil==="pickup"?"pickup":"delivery";
 let zoneIdx=0;
 function zonesList(){const z=String(settings.zones||"").split("\n").map(s=>s.trim()).filter(Boolean).map(s=>{const[a,b]=s.split(":");return{name:(a||"").trim(),fee:+(b||0)}}).filter(z=>z.name);z.push({name:"مكان آخر / مش موجود في القائمة",fee:0,other:true});return z}
 function selectedZone(){const zones=zonesList();return fulfil==="delivery"&&zones.length?zones[Math.min(zoneIdx,zones.length-1)]:null}
 function openZonePicker(){const z=zonesList();const d=document.createElement("div");d.className="zoneSheet";d.id="zoneSheet";d.innerHTML=`<div class="zoneCard"><div class="zoneHead"><span>اختار منطقة التوصيل</span><button class="zoneCheck" onclick="closeZonePicker()" aria-label="إغلاق">✕</button></div><input class="zoneSearch" placeholder="دوّر على منطقتك…" oninput="filterZones(this.value)"><div class="zoneList" id="zoneList">${z.map((x,i)=>`<button class="zoneRow ${i===zoneIdx?"sel":""}" data-name="${esc(x.name)}" onclick="pickZone(${i})"><span>${i===zoneIdx?'<span class="zoneCheck">✓</span> ':""}${esc(x.name)}</span><span class="zoneFee">${x.other?"يتم الاتفاق على الواتساب":x.fee+" جنيه"}</span></button>`).join("")}</div></div>`;d.onclick=e=>{if(e.target===d)closeZonePicker()};document.body.appendChild(d)}
 function closeZonePicker(){const d=$("zoneSheet");if(d)d.remove()}
 function filterZones(q){document.querySelectorAll(".zoneRow").forEach(r=>r.style.display=r.dataset.name.includes(q.trim())?"":"none")}
-function pickZone(i){zoneIdx=i;closeZonePicker();const z=selectedZone();const b=$("zoneBtn");if(b&&z)b.innerHTML=`<span>${esc(z.name)}</span><b>${z.other?"يتم الاتفاق على الواتساب":z.fee+" جنيه"} ▾</b>`;renderTotals()}
+function pickZone(i){zoneIdx=i;const pz=selectedZone();if(pz){customer.zone=pz.name;saveCustomerDraft()}closeZonePicker();const z=selectedZone();const b=$("zoneBtn");if(b&&z)b.innerHTML=`<span>${esc(z.name)}</span><b>${z.other?"يتم الاتفاق على الواتساب":z.fee+" جنيه"} ▾</b>`;renderTotals()}
 function openCart(){
   if(!cart.length){toast("السلة فاضية، اختار أكلة الأول");return}
-  fulfil="delivery";
+  fulfil=customer.fulfil==="pickup"?"pickup":"delivery";restoreZoneIdx();
   const zones=zonesList();
   openSheet(`${xBtn}<h2>طلبك</h2><div class="steps" aria-label="خطوات الطلب"><span id="coStep1" class="on">١ راجع طلبك</span><span id="coStep2">٢ بياناتك</span><span id="coStep3">٣ ابعت واتساب</span></div>
     <div id="cartLines"></div>
     <label class="f">طريقة الاستلام</label>
-    <div class="seg"><button id="segDel" class="on" onclick="setFulfil('delivery')">🛵 توصيل للبيت</button><button id="segPick" onclick="setFulfil('pickup')">🏠 استلام من المحل</button></div>
+    <div class="seg"><button id="segDel" class="${fulfil==="delivery"?"on":""}" onclick="setFulfil('delivery')">🛵 توصيل للبيت</button><button id="segPick" class="${fulfil==="pickup"?"on":""}" onclick="setFulfil('pickup')">🏠 استلام من المحل</button></div>
     ${zones.length?`<label class="f">منطقة التوصيل</label><button type="button" class="zoneBtn" id="zoneBtn" onclick="openZonePicker()"><span>${esc(zones[Math.min(zoneIdx,zones.length-1)].name)}</span><b>${zones[Math.min(zoneIdx,zones.length-1)].other?"يتم الاتفاق على الواتساب":zones[Math.min(zoneIdx,zones.length-1)].fee+" جنيه"} ▾</b></button>`:""}
-    <label class="f">الاسم *</label><input class="inp" id="coName" value="${esc(customer.name)}" placeholder="اسمك">
-    <label class="f">رقم الموبايل *</label><input class="inp" id="coPhone" value="${esc(customer.phone)}" placeholder="01xxxxxxxxx" inputmode="tel">
-    <label class="f">العنوان بالتفصيل</label><input class="inp" id="coAddr" value="${esc(customer.address)}" placeholder="الشارع، العمارة، علامة مميزة">
+    <label class="f">الاسم *</label><input class="inp" id="coName" name="name" autocomplete="name" value="${esc(customer.name||"")}" placeholder="اسمك">
+    <label class="f">رقم الموبايل *</label><input class="inp" id="coPhone" name="phone" autocomplete="tel" value="${esc(customer.phone||"")}" placeholder="01xxxxxxxxx" inputmode="tel">
+    <label class="f">العنوان بالتفصيل</label><input class="inp" id="coAddr" name="address" autocomplete="street-address" value="${esc(customer.address||"")}" placeholder="الشارع، العمارة، علامة مميزة">
     <label class="f">ملاحظات على الطلب</label><textarea class="inp" id="coNotes" placeholder="أي حاجة تحب تقولها لنا"></textarea>
     <div id="totals" style="margin-top:12px"></div>
     <div class="err" id="coErr"></div>
     <button class="btn green full" onclick="submitOrder()">تأكيد الطلب وإرسال واتساب</button>
     <button class="btn ghost full" onclick="closeSheet()">رجوع للمنيو</button>`);
   renderCartLines();renderTotals();updateCheckoutSteps();
-  ["coName","coPhone","coAddr","coNotes"].forEach(id=>{const el=$(id);if(el){el.addEventListener("input",updateCheckoutSteps);el.addEventListener("focus",updateCheckoutSteps)}});
+  ["coName","coPhone","coAddr","coNotes"].forEach(id=>{const el=$(id);if(el){el.addEventListener("input",()=>{updateCheckoutSteps();const n=$("coName").value.trim(),ph=$("coPhone").value.replace(/\D/g,""),ad=$("coAddr").value.trim();if(n)customer.name=n;if(ph)customer.phone=ph;if(ad)customer.address=ad;saveCustomerDraft()});el.addEventListener("focus",updateCheckoutSteps)}});
 }
 function checkoutReady(){const name=$("coName")?.value.trim(),phone=($("coPhone")?.value||"").replace(/\D/g,""),addr=$("coAddr")?.value.trim();return !!name&&/^01[0-9]{9}$/.test(phone)&&(fulfil!=="delivery"||!!addr)}
 function updateCheckoutSteps(){if(!$("coStep1"))return;const stage=checkoutReady()?3:2;[1,2,3].forEach(n=>$("coStep"+n).classList.toggle("on",n<=stage))}
@@ -651,7 +653,7 @@ function renderCartLines(){
     <span class="lt">${lineTotal(l)} جنيه</span></div>`}).join("");
 }
 function lineQty(idx,d){cart[idx].qty+=d;if(cart[idx].qty<=0)cart.splice(idx,1);saveAll();if(!cart.length){closeSheet();renderGrid();return}renderCartLines();renderTotals();renderCartBar()}
-function setFulfil(v){fulfil=v;$("segDel").classList.toggle("on",v==="delivery");$("segPick").classList.toggle("on",v==="pickup");renderTotals();updateCheckoutSteps()}
+function setFulfil(v){fulfil=v;customer.fulfil=v;saveCustomerDraft();$("segDel").classList.toggle("on",v==="delivery");$("segPick").classList.toggle("on",v==="pickup");renderTotals();updateCheckoutSteps()}
 function totals(){
   const sub=cartSubtotal();
   let fee=0;const zones=zonesList();
@@ -674,15 +676,15 @@ function submitOrder(){
   if(fulfil==="delivery"&&!addr){$("coAddr").focus();return fail("اكتب العنوان بالتفصيل عشان التوصيل")}
   const t=totals();
   if(settings.minOrder>0&&t.sub<settings.minOrder)return fail("الحد الأدنى للطلب "+settings.minOrder+" جنيه");
-  customer={name,phone,address:addr};
+  const zone0=selectedZone();customer={name,phone,address:addr||customer.address||"",zone:zone0?zone0.name:(customer.zone||""),fulfil};saveCustomerDraft();
   resetOrderSeqIfNewDay();orderSeq++;const num=orderSeq;
   const zone=selectedZone();
   const order={num,date:new Date().toISOString(),name,phone,address:addr,fulfil,zone:zone?zone.name:"",notes,
     lines:cart.map(l=>({id:l.id,name:itemById(l.id)?.name,price:itemById(l.id)?.price,qty:l.qty,spice:l.spice||"بارد",note:l.note,extras:(l.extras||[]).map(x=>itemById(x)?.name).filter(Boolean),total:lineTotal(l)})),
     sub:t.sub,fee:t.fee,total:t.total,status:"استلمنا"};
   orders.unshift(order);
-  sb("orders","POST",{customer_name:name,customer_phone:phone,customer_address:addr,items:order.lines,total:t.total,status:"pending",notes:[notes,fulfil==="delivery"?"توصيل":"استلام","طلب رقم "+num].filter(Boolean).join(" | ")});
-  sb("customers","POST",{name,phone,address:addr});
+  sb("orders","POST",{customer_name:name,customer_phone:phone,customer_address:addr,items:order.lines,total:t.total,status:"pending",notes:[notes,fulfil==="delivery"?"توصيل":"استلام",zone?("منطقة التوصيل: "+zone.name):"","طلب رقم "+num].filter(Boolean).join(" | ")});
+  sb("customers?on_conflict=phone","POST",{name,phone,address:(customer.address||addr)+(customer.zone?" — منطقة التوصيل: "+customer.zone:"")},"resolution=merge-duplicates,return=minimal");
   const msg=["طلب جديد من منيو مطبخ دودو 🍽","رقم الطلب: "+num,"الاسم: "+name,"الموبايل: "+phone,
     fulfil==="delivery"?("العنوان: "+addr+(zone?" ("+zone.name+")":"")):"استلام من المحل","—",
     ...order.lines.map(l=>`• ${l.name} (${l.spice==="حار"?"حراق 🌶️":"من غير شطة"}) × ${l.qty} = ${l.total} جنيه`+(l.extras.length?`\n  إضافات: ${l.extras.join("، ")}`:"")+(l.note?`\n  ملاحظة: ${l.note}`:"")),"—",
@@ -837,7 +839,7 @@ function importBackup(input){
   const f=input.files[0];if(!f)return;
   f.text().then(t=>{try{const d=JSON.parse(t);
     settings=Object.assign({},DEF_SETTINGS,d.settings||{});delete settings.cash;if(!d.settings||d.settings.zonesVersion!==2){settings.zones=DEF_SETTINGS.zones;settings.zonesVersion=2}items=d.items||items;orders=d.orders||[];
-    reviews=d.reviews||[];staff=d.staff||[];visits=d.visits||0;orderSeq=d.orderSeq||0;orderSeqDate=d.orderSeqDate||"";resetOrderSeqIfNewDay();customer=d.customer||customer;
+    reviews=d.reviews||[];staff=d.staff||[];visits=d.visits||0;orderSeq=d.orderSeq||0;orderSeqDate=d.orderSeqDate||"";resetOrderSeqIfNewDay();customer=Object.assign({name:"",phone:"",address:"",zone:"",fulfil:"delivery"},d.customer||customer);
     saveAll();renderHero();renderGrid();renderReviews();renderAdmin();toast("اتسترجعت النسخة ✅");
   }catch(e){toast("الملف ده مش نسخة صحيحة")}});
 }
