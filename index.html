@@ -309,6 +309,7 @@ async function sbLoad(){
   if(Array.isArray(rows)&&rows.length>=10){
     items=rows.map((r,i)=>({id:(r.sort_order>=1&&r.sort_order<=999?r.sort_order:i+1),name:r.name,price:+r.price,category:r.category,description:r.description||"",available:r.is_available!==false,tags:[...(POPULAR.includes(r.sort_order)?["popular"]:[]),...(NEW.includes(r.sort_order)?["new"]:[])],img:r.image_url||DEFAULT_ITEMS[i%63].img}));
     items.forEach(i=>{const d=DEFAULT_ITEMS.find(x=>x.id===i.id);if(!i.img&&d)i.img=d.img;if(i.name==="سلطة تونة"){i.category="سلطات";i.price=290}});
+    items=[...new Map(items.map(i=>[i.id,i])).values()];
     renderGrid();
   }
 }
@@ -316,7 +317,7 @@ async function sbLoad(){
 let syncStatus=store.get("syncStatus","المزامنة مفتوحة — دوس «مزامنة الأصناف والإعدادات دلوقتي»");if(/اترفضت|مقيدة/.test(syncStatus))syncStatus="المزامنة مفتوحة — دوس «مزامنة الأصناف والإعدادات دلوقتي»";
 const sbUuid=id=>"00000000-0000-4000-8000-"+String(id).padStart(12,"0");
 async function sbSyncMenuSettings(manual){
-  const payload=items.map((i,idx)=>({id:sbUuid(i.id),name:i.name,description:i.description||"",price:i.price,category:i.category,image_url:i.img||null,is_available:i.available!==false,sort_order:idx+1}));
+  const payload=[...new Map(items.map((i,idx)=>[sbUuid(i.id),{id:sbUuid(i.id),name:i.name,description:i.description||"",price:i.price,category:i.category,image_url:i.img||null,is_available:i.available!==false,sort_order:i.id}])).values()];
   const a=await sb("menu_items?on_conflict=id","POST",payload,"resolution=merge-duplicates,return=minimal");
   const b=await sb("settings?id=eq.1","PATCH",{restaurant_name:settings.name,phone:settings.whatsapp,whatsapp:settings.whatsapp,address:settings.address,opening_hours:`${settings.open}:00-${settings.close}:00`,is_open:isOpenNow(),currency:"EGP",zones:settings.zones||"",offer:settings.offer||"",hours:JSON.stringify({open:+settings.open,close:+settings.close,prep:settings.prep||"",ramadan:!!settings.ramadan,rOpen:+settings.rOpen,rClose:+settings.rClose,minOrder:+settings.minOrder||0,slogan:settings.slogan||""})},"return=minimal");
   const ok=a!==null&&b!==null;
