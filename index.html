@@ -72,7 +72,7 @@ header{position:sticky;top:0;z-index:40;background:rgba(247,241,221,.96);backdro
 @media(min-width:700px){.grid{grid-template-columns:repeat(3,1fr)}}
 @media(min-width:980px){.grid{grid-template-columns:repeat(4,1fr)}.hero h1{font-size:44px}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column;content-visibility:auto;contain-intrinsic-size:320px}
-.card .ph{aspect-ratio:4/3;overflow:hidden;background:#e9e2cb;cursor:pointer}
+.card .ph{position:relative;aspect-ratio:4/3;overflow:hidden;background:#e9e2cb;cursor:pointer}
 .card .ph img{width:100%;height:100%;object-fit:cover}
 .card .bd{padding:10px 12px 12px;display:flex;flex-direction:column;gap:3px;flex:1}
 .card .cat{color:var(--gold);font-size:11.5px;font-weight:700}
@@ -83,7 +83,7 @@ header{position:sticky;top:0;z-index:40;background:rgba(247,241,221,.96);backdro
 .qtyrow{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:6px}
 .qbtn{width:32px;height:32px;border-radius:50%;background:var(--green);color:#fff;font-size:17px;display:grid;place-items:center;padding:0;line-height:1}
 .qtyrow b{min-width:18px;text-align:center;font-size:15px}
-.addbtn{margin-top:8px;width:100%;background:var(--green);color:#fff;border-radius:99px;min-height:44px;padding:10px 14px;font-weight:800;font-size:14px;line-height:1.4}
+.addbtn{margin-top:8px;width:100%;background:var(--green);color:#fff;border-radius:99px;min-height:44px;padding:10px 14px;font-weight:800;font-size:14px;line-height:1.4}.unavail{position:absolute;inset:0;display:grid;place-items:center;background:rgba(20,20,20,.55);color:#fff;font-weight:900;font-size:20px;letter-spacing:.5px;text-shadow:0 2px 8px rgba(0,0,0,.6);z-index:2;pointer-events:none}.card.unavailable .ph img{filter:grayscale(1) brightness(.75)}.card.unavailable:hover .ph img{transform:none}.addbtn:disabled,.qbtn:disabled,.spiceSeg button:disabled{opacity:.45;cursor:not-allowed}.bigWrap{position:relative;border-radius:16px;overflow:hidden;margin-bottom:12px}.bigWrap .bigimg{margin-bottom:0;display:block}.bigWrap.unavailable .bigimg{filter:grayscale(1) brightness(.75)}
 .more{display:block;margin:18px auto 0}
 .empty{text-align:center;color:var(--muted);padding:34px 10px;font-size:15px}
 .sec{margin-top:26px}
@@ -398,7 +398,7 @@ function renderHero(){
   $("offerBanner").innerHTML=settings.offer?`<div class="banner offer">🎁 ${esc(settings.offer)}</div>`:"";
 }
 function visibleItems(){
-  return items.filter(i=>i.available!==false)
+  return items
     .filter(i=>cat==="الكل"||i.category===cat)
     .filter(i=>filter==="all"||i.tags.includes(filter))
     .filter(i=>!query||(i.name+" "+i.category+" "+(i.description||"")).includes(query));
@@ -414,17 +414,17 @@ function renderCats(scrollActive=false){
 function tagHtml(i){let h="";if(i.tags.includes("popular"))h+='<span class="tag">الأكثر طلبًا</span>';if(i.tags.includes("new"))h+='<span class="tag">جديد</span>';return h}
 const cardSpice={};
 function setCardSpice(id,v){cardSpice[id]=v;renderGrid()}
-function spiceSeg(id,cur){return `<div class="spiceLbl">عايزه سبايسي؟</div><div class="spiceSeg" role="group" aria-label="عايزه سبايسي؟"><button type="button" class="${cur!=="حار"?"on":""}" aria-pressed="${cur!=="حار"}" onclick="setCardSpice(${id},'بارد')">لا، من غير شطة</button><button type="button" class="${cur==="حار"?"on hot":""}" aria-pressed="${cur==="حار"}" onclick="setCardSpice(${id},'حار')">أيوه، حراق 🌶️</button></div>`}
+function spiceSeg(id,cur,dis){return `<div class="spiceLbl">عايزه سبايسي؟</div><div class="spiceSeg" role="group" aria-label="عايزه سبايسي؟"><button type="button" ${dis?"disabled":""} class="${cur!=="حار"?"on":""}" aria-pressed="${cur!=="حار"}" onclick="setCardSpice(${id},'بارد')">لا، من غير شطة</button><button type="button" ${dis?"disabled":""} class="${cur==="حار"?"on hot":""}" aria-pressed="${cur==="حار"}" onclick="setCardSpice(${id},'حار')">أيوه، حراق 🌶️</button></div>`}
 function renderGrid(){
   const list=visibleItems(),show=list.slice(0,limit);
-  $("grid").innerHTML=show.map(i=>`<article class="card">
-    <div class="ph" onclick="openItem(${i.id})"><img src="${esc(i.img)}" alt="${esc(i.name)}" loading="lazy" decoding="async" width="520" height="390"></div>
+  $("grid").innerHTML=show.map(i=>{const un=i.available===false;return `<article class="card${un?" unavailable":""}"${un?' aria-disabled="true"':""}>
+    <div class="ph" onclick="openItem(${i.id})"><img src="${esc(i.img)}" alt="${esc(i.name)}" loading="lazy" decoding="async" width="520" height="390">${un?'<span class="unavail">غير متوفر</span>':""}</div>
     <div class="bd"><span class="cat">${esc(i.category)}</span><h3>${esc(i.name)}</h3>
     <div>${tagHtml(i)}</div><div class="desc">${esc(i.description||"")}</div>
     <div class="price">${i.price} جنيه</div>
-    ${spiceSeg(i.id,cardSpice[i.id]||"بارد")}
-    <div class="qtyrow"><button class="qbtn" aria-label="نقص" onclick="stepQty(${i.id},-1)">−</button><b>${cartQty(i.id)}</b><button class="qbtn" aria-label="زوّد" onclick="stepQty(${i.id},1)">+</button></div>
-    <button class="addbtn" onclick="addToCart(${i.id},[],\"\",1,cardSpice[${i.id}]||'بارد')">أضف +</button></div></article>`).join("");
+    ${spiceSeg(i.id,cardSpice[i.id]||"بارد",un)}
+    <div class="qtyrow"><button class="qbtn" aria-label="نقص" onclick="stepQty(${i.id},-1)">−</button><b>${cartQty(i.id)}</b><button class="qbtn" aria-label="زوّد" ${un?"disabled":""} onclick="stepQty(${i.id},1)">+</button></div>
+    <button class="addbtn" ${un?"disabled":""} onclick="addToCart(${i.id},[],\"\",1,cardSpice[${i.id}]||'بارد')">${un?"غير متوفر":"أضف +"}</button></div></article>`}).join("");
   $("grid").setAttribute("aria-busy","false");
   $("empty").style.display=list.length?"none":"block";
   if(!list.length)$("emptyMsg").textContent=query?`مش لاقي «${query}»، جرّب كلمة تانية أو شوف كل الأصناف.`:"مفيش أصناف ظاهرة هنا دلوقتي.";
@@ -443,6 +443,7 @@ function cartCount(){return cart.reduce((s,l)=>s+l.qty,0)}
 function cartSubtotal(){return cart.reduce((s,l)=>s+lineTotal(l),0)}
 function renderCartBar(){const n=cartCount();$("cartBadge").textContent=n;$("cartBar").classList.toggle("show",n>0);document.body.classList.toggle("cart-open",n>0);$("cartBarTxt").textContent=(n===1?"صنف واحد":n===2?"صنفين":n+" أصناف")+" — الإجمالي "+cartSubtotal()+" جنيه"}
 function addToCart(id,extras=[],note="",qty=1,spice="بارد"){
+  const it=itemById(id);if(!it||it.available===false){toast("الصنف ده غير متوفر دلوقتي");return}
   const key=JSON.stringify([id,extras.slice().sort(),note,spice]);
   const found=cart.find(l=>l.key===key);
   if(found)found.qty+=qty;else cart.push({key,id,qty,note,extras,spice});
@@ -461,20 +462,21 @@ const xBtn='<button class="x" onclick="closeSheet()" aria-label="قفل">✕</bu
 let detailQty=1,detailSpice="بارد";
 function setDetailSpice(v){detailSpice=v;const c=document.getElementById("dSpiceCold"),h=document.getElementById("dSpiceHot");if(c)c.className=v!=="حار"?"on":"";if(h)h.className=v==="حار"?"on hot":""}
 function openItem(id){
-  const i=itemById(id);if(!i)return;detailQty=1;detailSpice=cardSpice[id]||"بارد";
+  const i=itemById(id);if(!i)return;const un=i.available===false;detailQty=1;detailSpice=cardSpice[id]||"بارد";
   const extras=items.filter(x=>x.category==="الإضافات"&&x.available!==false);
-  openSheet(`${xBtn}<img class="bigimg" src="${esc(i.img)}" alt="${esc(i.name)}">
+  openSheet(`${xBtn}<div class="bigWrap${un?" unavailable":""}"><img class="bigimg" src="${esc(i.img)}" alt="${esc(i.name)}">${un?'<span class="unavail">غير متوفر</span>':""}</div>
     <h2>${esc(i.name)}</h2><div class="sub">${esc(i.category)} ${tagHtml(i)}</div>
     <p style="margin:0">${esc(i.description||"")}</p>
     <div style="font-weight:800;color:var(--green);font-size:19px;margin-top:8px">${i.price} جنيه</div>
     <label class="f">إضافات</label>
-    ${extras.map(e=>`<label class="chk"><input type="checkbox" class="extraChk" value="${e.id}"> ${esc(e.name)}<span class="p">+${e.price}</span></label>`).join("")}
-    <label class="f">عايزه سبايسي؟</label><div class="spiceSeg" style="max-width:320px"><button type="button" id="dSpiceCold" class="${cardSpice[id]!=="حار"?"on":""}" onclick="setDetailSpice('بارد')">لا، من غير شطة</button><button type="button" id="dSpiceHot" class="${cardSpice[id]==="حار"?"on hot":""}" onclick="setDetailSpice('حار')">أيوه، حراق 🌶️</button></div><label class="f">ملاحظة على الصنف</label>
-    <input class="inp" id="detailNote" placeholder="مثال: من غير شطة، صوص زيادة...">
-    <div class="qtyrow" style="margin-top:14px"><button class="qbtn" onclick="detailQty=Math.max(1,detailQty-1);document.getElementById('dq').textContent=detailQty">−</button><b id="dq">1</b><button class="qbtn" onclick="detailQty++;document.getElementById('dq').textContent=detailQty">+</button></div>
-    <button class="btn green full" onclick="confirmDetail(${i.id})">أضف للسلة</button>`);
+    ${extras.map(e=>`<label class="chk"><input type="checkbox" class="extraChk" value="${e.id}" ${un?"disabled":""}> ${esc(e.name)}<span class="p">+${e.price}</span></label>`).join("")}
+    <label class="f">عايزه سبايسي؟</label><div class="spiceSeg" style="max-width:320px"><button type="button" id="dSpiceCold" ${un?"disabled":""} class="${cardSpice[id]!=="حار"?"on":""}" onclick="setDetailSpice('بارد')">لا، من غير شطة</button><button type="button" id="dSpiceHot" ${un?"disabled":""} class="${cardSpice[id]==="حار"?"on hot":""}" onclick="setDetailSpice('حار')">أيوه، حراق 🌶️</button></div><label class="f">ملاحظة على الصنف</label>
+    <input class="inp" id="detailNote" ${un?"disabled":""} placeholder="مثال: من غير شطة، صوص زيادة...">
+    <div class="qtyrow" style="margin-top:14px"><button class="qbtn" ${un?"disabled":""} onclick="detailQty=Math.max(1,detailQty-1);document.getElementById('dq').textContent=detailQty">−</button><b id="dq">1</b><button class="qbtn" ${un?"disabled":""} onclick="detailQty++;document.getElementById('dq').textContent=detailQty">+</button></div>
+    <button class="btn green full" ${un?"disabled":""} onclick="confirmDetail(${i.id})">${un?"غير متوفر":"أضف للسلة"}</button>`);
 }
 function confirmDetail(id){
+  const it=itemById(id);if(!it||it.available===false){toast("الصنف ده غير متوفر دلوقتي");return}
   const extras=[...document.querySelectorAll(".extraChk:checked")].map(c=>+c.value);
   addToCart(id,extras,$("detailNote").value.trim(),detailQty,detailSpice);closeSheet();
 }
