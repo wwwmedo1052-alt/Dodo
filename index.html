@@ -271,7 +271,7 @@ const store={get(k,d){try{const v=localStorage.getItem("dodo2_"+k);return v?JSON
 const DEF_SETTINGS={name:"مطبخ دودو",slogan:"أكل المطاعم من البيت",whatsapp:"01128453664",address:"سوهاج، الشرق، بحري مستشفى الجامعة عند مشتل زهور الوادي",open:14,close:23,prep:"30 لـ 45 دقيقة",offer:"",minOrder:0,zones:"الشرق عند كازالوفا:25\nمديرية الأمن:25\nمستشفى راشد:35\nأخميم:50\nالمجلس:50\nالزهراء:50\nاليوم الواحد:50\nشارع الجمهورية:45\nسيتي:50\nالشهيد:45\nالعارف:40\nالقيسارية:45\nالمحطة:40\nالثقافة:35\nالمخبز الآلي:40\nالحويتي:40",zonesVersion:2,ramadan:false,rOpen:16,rClose:2};
 const storedSettings=store.get("settings",{});let settings=Object.assign({},DEF_SETTINGS,storedSettings);delete settings.cash;if(storedSettings.zonesVersion!==2){settings.zones=DEF_SETTINGS.zones;settings.zonesVersion=2;store.set("settings",settings)}if(/matbakh|dodo/i.test(settings.name||""))settings.name="مطبخ دودو";
 let items=store.get("items",null)||JSON.parse(JSON.stringify(DEFAULT_ITEMS));
-items.forEach(i=>{const d=DEFAULT_ITEMS.find(x=>x.id===i.id);if(d)i.img=d.img});
+items.forEach(i=>{const d=DEFAULT_ITEMS.find(x=>x.id===i.id);if(d&&!i.customImg)i.img=d.img});
 items.forEach(i=>{if(i.name==="سلطة تونة"){i.category="سلطات";i.price=290}});
 let cart=store.get("cart",[]),customer=store.get("customer",{name:"",phone:"",address:""});
 let orders=store.get("orders",[]),staff=store.get("staff",[]);
@@ -301,7 +301,7 @@ async function sbLoad(){
   if(Array.isArray(srows)&&srows[0]){const r=srows[0];if(r.restaurant_name)settings.name=/matbakh|dodo/i.test(r.restaurant_name)?"مطبخ دودو":r.restaurant_name;if(r.whatsapp)settings.whatsapp=r.whatsapp;else if(r.phone)settings.whatsapp=r.phone;if(r.address)settings.address=r.address;if(typeof r.is_open==="boolean")settings.sbOpen=r.is_open;renderHero()}
   const rows=await sb("menu_items?select=*&order=sort_order.asc");
   if(Array.isArray(rows)&&rows.length>=10){
-    items=rows.map((r,i)=>({id:(r.sort_order>=1&&r.sort_order<=999?r.sort_order:i+1),name:r.name,price:+r.price,category:r.category,description:r.description||"",available:r.is_available!==false,tags:[],img:r.image_url||DEFAULT_ITEMS[i%63].img}));
+    items=rows.map((r,i)=>({id:(r.sort_order>=1&&r.sort_order<=999?r.sort_order:i+1),name:r.name,price:+r.price,category:r.category,description:r.description||"",available:r.is_available!==false,tags:[...(POPULAR.includes(r.sort_order)?["popular"]:[]),...(NEW.includes(r.sort_order)?["new"]:[])],img:r.image_url||DEFAULT_ITEMS[i%63].img}));
     items.forEach(i=>{const d=DEFAULT_ITEMS.find(x=>x.id===i.id);if(!i.img&&d)i.img=d.img;if(i.name==="سلطة تونة"){i.category="سلطات";i.price=290}});
     renderGrid();
   }
@@ -524,6 +524,8 @@ function renderTotals(){const t=totals();
   <div class="totrow big"><span>الإجمالي</span><span>${t.total} جنيه</span></div>`;
 }
 function submitOrder(){
+  if(!cart.length){toast("السلة فاضية");return}
+  cart=cart.filter(l=>{const i=itemById(l.id);return i&&i.available!==false});if(!cart.length){saveAll();renderGrid();toast("الأصناف دي بقت مش متاحة");return}
   const name=$("coName").value.trim(),phone=$("coPhone").value.replace(/\D/g,""),addr=$("coAddr").value.trim(),notes=$("coNotes").value.trim();
   const err=$("coErr");err.style.display="none";
   const fail=m=>{err.textContent=m;err.style.display="block"};
@@ -675,8 +677,8 @@ function saveOffer(){settings.offer=$("sOffer").value.trim();settings.minOrder=+
 function clearOrders(){openSheet(`${xBtn}<h2>مسح الطلبات؟</h2><div class="sub">هيتمسح كل الطلبات المسجلة على الجهاز ده، ورقم الطلب الجاي هيبدأ من 1.</div><button class="btn full" style="background:#b3261e;color:#fff" onclick="orders=[];orderSeq=0;orderSeqDate=todayKey();saveAll();renderAdmin();toast('اتمسحت الطلبات ✅')">أيوه، امسح الكل</button><button class="btn full" style="margin-top:8px" onclick="renderAdmin()">لأ، رجوع</button>`)}
 function setStatus(num,s){const o=orders.find(x=>x.num===num);if(o){o.status=s;saveAll();toast("حالة الطلب "+num+": "+s)}}
 function addStaff(){const name=$("stName").value.trim(),pin=$("stPin").value.trim(),role=$("stRole").value.trim();if(!name||!/^[0-9]{4,8}$/.test(pin)){toast("اكتب الاسم ورقم سري 4-8 أرقام");return}staff.push({name,pin,role});saveAll();renderAdmin()}
-function uploadItemImage(id,input){const f=input.files[0];if(!f)return;const img=new Image();img.onload=()=>{const c=document.createElement("canvas");const scale=Math.min(1,800/img.width);c.width=img.width*scale;c.height=img.height*scale;c.getContext("2d").drawImage(img,0,0,c.width,c.height);const url=c.toDataURL("image/jpeg",.72);const i=itemById(id);if(i){i.img=url;saveAll();renderGrid();renderAdmin();sbSyncMenuSettings(false);toast("اتحفظت الصورة ✅")}URL.revokeObjectURL(img.src)};img.src=URL.createObjectURL(f)}
-function removeItemImage(id){const i=itemById(id),d=DEFAULT_ITEMS.find(x=>x.id===id);if(i){i.img=d?d.img:"";saveAll();renderGrid();renderAdmin();sbSyncMenuSettings(false);toast("اتحذفت الصورة")}}
+function uploadItemImage(id,input){const f=input.files[0];if(!f)return;const img=new Image();img.onload=()=>{const c=document.createElement("canvas");const scale=Math.min(1,800/img.width);c.width=img.width*scale;c.height=img.height*scale;c.getContext("2d").drawImage(img,0,0,c.width,c.height);const url=c.toDataURL("image/jpeg",.72);const i=itemById(id);if(i){i.img=url;i.customImg=true;saveAll();renderGrid();renderAdmin();sbSyncMenuSettings(false);toast("اتحفظت الصورة ✅")}URL.revokeObjectURL(img.src)};img.src=URL.createObjectURL(f)}
+function removeItemImage(id){const i=itemById(id),d=DEFAULT_ITEMS.find(x=>x.id===id);if(i){i.img=d?d.img:"";i.customImg=false;saveAll();renderGrid();renderAdmin();sbSyncMenuSettings(false);toast("اتحذفت الصورة")}}
 function setPrice(id,v){const i=itemById(id);if(i){i.price=Math.max(0,+v||0);saveAll();renderGrid();sbSyncMenuSettings(false)}}
 function setAvail(id,v){const i=itemById(id);if(i){i.available=v;saveAll();renderGrid();sbSyncMenuSettings(false)}}
 function addItem(){const name=$("newName").value.trim(),price=+$("newPrice").value,category=$("newCat").value;
