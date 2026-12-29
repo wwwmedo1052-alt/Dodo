@@ -160,9 +160,34 @@ select.st{border:1px solid var(--line);border-radius:9px;padding:7px;font-size:1
 .steps span.on{background:var(--green);color:#fff}
 #toTop{position:fixed;bottom:150px;inset-inline-end:14px;z-index:44;width:44px;height:44px;border-radius:50%;background:#fff;border:1px solid var(--line);color:var(--green);font-size:19px;display:none;box-shadow:0 6px 18px rgba(0,0,0,.18)}
 .card img{background:#e9dfc2}
+
+/* reminder + smooth UX */
+.reminder{position:fixed;top:10px;inset-inline:12px;z-index:80;max-width:520px;margin:0 auto;background:linear-gradient(135deg,var(--dark),var(--green));color:#fff;border:1px solid rgba(230,201,106,.7);border-radius:18px;padding:12px 42px 12px 16px;text-align:center;font-weight:800;font-size:15px;box-shadow:0 14px 34px rgba(14,58,31,.35);transform:translateY(-130%);opacity:0;transition:transform .55s cubic-bezier(.2,.9,.25,1.15),opacity .4s;pointer-events:none}
+.reminder.show{transform:none;opacity:1;pointer-events:auto}
+.reminder .msg{display:block;transition:opacity .35s,transform .35s}
+.reminder .msg.swap{opacity:0;transform:translateY(6px)}
+.reminder button{position:absolute;top:8px;inset-inline-end:8px;width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font-size:15px;padding:0}
+button,.chip,.qcard,.card{transition:transform .18s ease,box-shadow .18s ease,background .18s ease,color .18s ease}
+button:active,.chip:active,.qcard:active{transform:scale(.97)}
+.card{animation:fadeUp .45s ease both}
+.card .ph img{transition:transform .45s ease}
+.card:hover .ph img{transform:scale(1.05)}
+.card:hover{box-shadow:0 10px 24px rgba(14,58,31,.13)}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.cartbar{transition:transform .3s ease,opacity .3s ease}
+.toast{transition:opacity .25s ease,transform .25s ease}
+#filters{display:none!important}
+.quick{grid-template-columns:1fr 1fr}
+.qcard{font-size:13.5px;padding:12px;min-height:64px}
+.qcard small{display:none}
+#toTop,#btnAdminFoot{display:none!important}
+@media(max-width:560px){.hero .logo{width:66px;height:66px}.hero h1{font-size:29px}.hero .in{padding:16px 14px 14px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}.reminder{transform:none}}
 </style>
 </head>
 <body>
+<div class="reminder" id="reminder" role="status" aria-live="polite"><span class="msg" id="reminderMsg">🤲 صلِّ على أشرف الخلق ﷺ</span><button id="reminderClose" aria-label="إغلاق التذكير">×</button></div>
+
 <header><div class="hbar">
   <div class="brand"><img id="hLogo" alt="مطبخ دودو"><div><b id="hName">مطبخ دودو</b><span id="hSlogan">أكل المطاعم من البيت</span></div></div>
   <div class="hicons">
@@ -687,6 +712,8 @@ if(!store.get("owner",false)&&!sessionStorage.getItem("dodo_counted")){
   visits++;sessionStorage.setItem("dodo_counted","1");saveAll();
   sb("visits","POST",{page:location.pathname+(location.search||""),referrer:document.referrer||"",user_agent:navigator.userAgent});
 }
+
+(function(){const msgs=["🤲 صلِّ على أشرف الخلق ﷺ","🌿 استغفر الله العظيم وأتوب إليه","✨ سبحان الله وبحمده","💛 اللهم صلِّ وسلم على نبينا محمد","🌙 لا إله إلا الله"];let i=0;const box=$("reminder"),msg=$("reminderMsg");setTimeout(()=>box.classList.add("show"),450);const timer=setInterval(()=>{msg.classList.add("swap");setTimeout(()=>{i=(i+1)%msgs.length;msg.textContent=msgs[i];msg.classList.remove("swap")},350)},4200);$("reminderClose").onclick=()=>{clearInterval(timer);box.classList.remove("show")};setTimeout(()=>{clearInterval(timer);box.classList.remove("show")},18000)})();
 renderHero();renderCats();renderReviews();pollNewOrders();setTimeout(renderGrid,350);sbLoad();addEventListener("scroll",()=>{$("toTop").style.display=scrollY>700?"block":"none"},{passive:true});
 </script>
 </body>
