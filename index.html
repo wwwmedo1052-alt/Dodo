@@ -1006,7 +1006,9 @@ async function sbLoad(){
     items=rows.map((r,idx)=>{
       const byName=defaultByName(r.name,r.category);
       const id=byName?byName.id:((r.sort_order>=1&&r.sort_order<=999)?r.sort_order:1000+idx);
-      const stamped=parseStamped(r.image_url);const remoteCustom=freshCustom(stamped.img,stamped.at)?[stamped.img,stamped.at]:null;
+      const stamped=parseStamped(r.image_url);const defImg=(defaultByName(r.name,r.category)||{}).img||"";
+      /* صورة data: في قاعدة البيانات مختلفة عن الأصلية = رفع صريح من محمد حتى لو من غير ختم (رفع قبل إصلاح الختم) */
+      const remoteCustom=freshCustom(stamped.img,stamped.at)?[stamped.img,stamped.at]:(stamped.img&&stamped.img.startsWith("data:")&&stamped.img!==defImg?[stamped.img,new Date(IMG_EPOCH+1000).toISOString()]:null);
       const localPair=oldCustom[normName(r.name)]||null;
       const customPair=(remoteCustom&&(!localPair||Date.parse(remoteCustom[1])>=Date.parse(localPair[1])))?remoteCustom:localPair;
       const custom=customPair?customPair[0]:null;const customAt=customPair?customPair[1]:null;
@@ -1786,7 +1788,7 @@ addEventListener("online",flushPendingVisits);
 $("reminderClose").onclick=e=>{e.stopPropagation();hide()}})();
 (function(){const tp=new URLSearchParams(location.search).get("themePreview");if(tp&&(tp==="auto"||tp==="none"||OCCASIONS[tp]))store.set("occasionPreview",tp)})();applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderReviews();renderReorderBar();registerServiceWorker();
 /* Auto-update: if a newer version is published, reload once to fetch it. */
-(function(){const V="20261230aq";
+(function(){const V="20261230ar";
   if("serviceWorker" in navigator){let reloaded=false;
     navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded)return;reloaded=true;location.reload()});
     navigator.serviceWorker.getRegistration().then(r=>{if(r)r.update()}).catch(()=>{})}

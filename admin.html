@@ -1007,6 +1007,8 @@ let orders=store.get("orders",[]),staff=store.get("staff",[]);
 let inventory=store.get("inventory",{}),manualSales=store.get("manualSales",[]),deletedSaleIds=store.get("deletedSaleIds",[]);
 /* تكلفة المنتج: بيانات داخلية محلية فقط (لا عمود لها في Supabase، ولا تظهر للعميل) */
 let itemCosts=store.get("itemCosts",{})||{};
+/* حماية التكاليف: نسخة احتياطية محلية تانية، ولو الأساسية فضيت نرجع منها */
+if(!Object.keys(itemCosts).length){const bak=store.get("itemCostsBak",{})||{};if(Object.keys(bak).length){itemCosts=bak;store.set("itemCosts",itemCosts)}}
 let inventoryBaselineAt=store.get("inventoryBaselineAt","");if(!inventoryBaselineAt){inventoryBaselineAt=new Date().toISOString();store.set("inventoryBaselineAt",inventoryBaselineAt)}
 let reviews=store.get("reviews",[]);
 let visits=store.get("visits",0),visitsRemote=store.get("visitsRemote",null),visitsBaseline=store.get("visitsBaseline",0),orderSeq=store.get("orderSeq",0),orderSeqDate=store.get("orderSeqDate","");
@@ -1015,7 +1017,7 @@ function resetOrderSeqIfNewDay(){const today=todayKey();if(orderSeqDate!==today)
 if(!store.get("orderDailyV1",false)){orderSeq=0;orderSeqDate=todayKey();store.set("orderSeq",orderSeq);store.set("orderSeqDate",orderSeqDate);store.set("orderDailyV1",true)}
 resetOrderSeqIfNewDay();
 let cat=CATS[0],filter="all",query="",limit=24,sortMode="default",adminUnlocked=false,adminTimer=null;
-const saveAll=()=>{store.set("itemCosts",itemCosts);store.set("orders",orders);store.set("settings",settings);store.set("items",items.map(i=>{const d=defaultByName(i.name)||defaultById(i.id);return Object.assign({},i,{img:(d&&i.img===d.img&&!freshCustom(i.img,i.customImgAt))?"":i.img})}));store.set("cart",cart);customer=sanitizeCustomer(customer);store.remove("customer");store.set("reviews",reviews);store.set("staff",staff);store.set("visits",visits);store.set("orderSeq",orderSeq);store.set("orderSeqDate",orderSeqDate);store.set("inventory",inventory);store.set("manualSales",manualSales);store.set("deletedSaleIds",deletedSaleIds)};
+const saveAll=()=>{store.set("itemCosts",itemCosts);if(Object.keys(itemCosts).length)store.set("itemCostsBak",itemCosts);store.set("orders",orders);store.set("settings",settings);store.set("items",items.map(i=>{const d=defaultByName(i.name)||defaultById(i.id);return Object.assign({},i,{img:(d&&i.img===d.img&&!freshCustom(i.img,i.customImgAt))?"":i.img})}));store.set("cart",cart);customer=sanitizeCustomer(customer);store.remove("customer");store.set("reviews",reviews);store.set("staff",staff);store.set("visits",visits);store.set("orderSeq",orderSeq);store.set("orderSeqDate",orderSeqDate);store.set("inventory",inventory);store.set("manualSales",manualSales);store.set("deletedSaleIds",deletedSaleIds)};
 const itemById=id=>items.find(i=>i.id===id);
 const imgPos=i=>{const x=Math.min(100,Math.max(0,i.posX==null?50:+i.posX)),y=Math.min(100,Math.max(0,i.posY==null?50:+i.posY));return x+"% "+y+"%"};
 const waNum=()=>"20"+String(settings.whatsapp).replace(/\D/g,"").replace(/^0/,"");
@@ -1046,7 +1048,9 @@ async function sbLoad(){
     items=rows.map((r,idx)=>{
       const byName=defaultByName(r.name,r.category);
       const id=byName?byName.id:((r.sort_order>=1&&r.sort_order<=999)?r.sort_order:1000+idx);
-      const stamped=parseStamped(r.image_url);const remoteCustom=freshCustom(stamped.img,stamped.at)?[stamped.img,stamped.at]:null;
+      const stamped=parseStamped(r.image_url);const defImg=(defaultByName(r.name,r.category)||{}).img||"";
+      /* صورة data: في قاعدة البيانات مختلفة عن الأصلية = رفع صريح من محمد حتى لو من غير ختم (رفع قبل إصلاح الختم) */
+      const remoteCustom=freshCustom(stamped.img,stamped.at)?[stamped.img,stamped.at]:(stamped.img&&stamped.img.startsWith("data:")&&stamped.img!==defImg?[stamped.img,new Date(IMG_EPOCH+1000).toISOString()]:null);
       const localPair=oldCustom[normName(r.name)]||null;
       const customPair=(remoteCustom&&(!localPair||Date.parse(remoteCustom[1])>=Date.parse(localPair[1])))?remoteCustom:localPair;
       const custom=customPair?customPair[0]:null;const customAt=customPair?customPair[1]:null;
@@ -2054,7 +2058,7 @@ function importBackup(input){
   const f=input.files[0];if(!f)return;
   f.text().then(t=>{try{const d=JSON.parse(t);const valid=d&&typeof d==="object"&&d.settings&&typeof d.settings==="object"&&Array.isArray(d.items)&&d.items.length&&d.items.every(x=>x&&typeof x.name==="string"&&x.name.trim()&&+x.price>0&&typeof x.category==="string")&&(d.app==="matbakh-dodo"||d.settings.whatsapp||d.settings.zones);if(!valid){toast("الملف ده مش نسخة احتياطية صحيحة لمطبخ دودو");input.value="";return}if(!confirm("استرجاع النسخة هيكتب فوق البيانات الحالية ("+d.items.length+" صنف). متأكد؟")){input.value="";return}
     settings=Object.assign({},DEF_SETTINGS,d.settings||{});delete settings.cash;if(!d.settings||d.settings.zonesVersion!==2){settings.zones=DEF_SETTINGS.zones;settings.zonesVersion=2}items=d.items||items;items.forEach(i=>{const dd=defaultByName(i.name);if(dd)i.id=dd.id;i.img=itemImg(i);i.customImg=freshCustom(i.img,i.customImgAt)});orders=d.orders||[];
-    reviews=d.reviews||[];staff=d.staff||[];inventory=d.inventory||{};itemCosts=d.itemCosts||itemCosts||{};manualSales=d.manualSales||[];deletedSaleIds=d.deletedSaleIds||[];if(d.inventoryBaselineAt)inventoryBaselineAt=d.inventoryBaselineAt;visits=d.visits||0;orderSeq=d.orderSeq||0;orderSeqDate=d.orderSeqDate||"";resetOrderSeqIfNewDay();customer=clearedCustomer();store.remove("customer");
+    reviews=d.reviews||[];staff=d.staff||[];inventory=d.inventory||{};itemCosts=Object.assign({},itemCosts||{},d.itemCosts||{});manualSales=d.manualSales||[];deletedSaleIds=d.deletedSaleIds||[];if(d.inventoryBaselineAt)inventoryBaselineAt=d.inventoryBaselineAt;visits=d.visits||0;orderSeq=d.orderSeq||0;orderSeqDate=d.orderSeqDate||"";resetOrderSeqIfNewDay();customer=clearedCustomer();store.remove("customer");
     saveAll();renderHero();renderGrid();renderReviews();renderAdmin();toast("اتسترجعت النسخة ✅");
   }catch(e){toast("الملف ده مش نسخة صحيحة");input.value=""}});
 }
@@ -2096,7 +2100,7 @@ addEventListener("online",flushPendingVisits);
 (function(){const msgs=["🤲 صلِّ على أشرف الخلق ﷺ","🌿 استغفر الله العظيم وأتوب إليه","✨ سبحان الله وبحمده","💛 اللهم صلِّ وسلم على نبينا محمد","🌙 لا إله إلا الله"];let i=store.get("dhikrIndex",0);if(!Number.isInteger(i)||i<0)i=0;i%=msgs.length;const box=$("reminder"),msg=$("reminderMsg");msg.textContent=msgs[i];store.set("dhikrIndex",(i+1)%msgs.length);const hide=()=>box.classList.remove("show");setTimeout(()=>box.classList.add("show"),450);$("reminderClose").onclick=hide;setTimeout(hide,10000)})();
 applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderCats();renderReviews();renderReorderBar();registerServiceWorker();openAdmin();
 /* Auto-update: if a newer version is published, reload once to fetch it. */
-(function(){const V="20261230aq";
+(function(){const V="20261230ar";
   if("serviceWorker" in navigator){let reloaded=false;
     navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded)return;reloaded=true;location.reload()});
     navigator.serviceWorker.getRegistration().then(r=>{if(r)r.update()}).catch(()=>{})}
