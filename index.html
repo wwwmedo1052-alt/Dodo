@@ -1773,14 +1773,11 @@ async function flushPendingVisits(){
 })();
 addEventListener("online",flushPendingVisits);
 
-(function(){const msgs=["🤲 صلِّ على أشرف الخلق ﷺ","🌿 استغفر الله العظيم وأتوب إليه","✨ سبحان الله وبحمده","💛 اللهم صلِّ وسلم على نبينا محمد","🌙 لا إله إلا الله"];let i=store.get("dhikrIndex",0);if(!Number.isInteger(i)||i<0)i=0;i%=msgs.length;const box=$("reminder"),msg=$("reminderMsg");msg.textContent=msgs[i];store.set("dhikrIndex",(i+1)%msgs.length);const hide=()=>box.classList.remove("show");let spoken=false;const speak=()=>{if(spoken||sessionStorage.getItem("dodo_bismillah"))return;spoken=true;sessionStorage.setItem("dodo_bismillah","1");try{const u=new SpeechSynthesisUtterance("بسم الله");u.lang="ar-EG";u.rate=.82;u.volume=.55;const v=speechSynthesis.getVoices().find(x=>/^ar/i.test(x.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}};
-if(!sessionStorage.getItem("dodo_dhikr_shown")){sessionStorage.setItem("dodo_dhikr_shown","1");setTimeout(()=>box.classList.add("show"),2200);setTimeout(hide,11200)}
-box.addEventListener("click",e=>{if(e.target.id!=="reminderClose")speak()});
-addEventListener("pointerdown",()=>{if(box.classList.contains("show"))speak()},{once:true});
+(function(){const msgs=["🤲 صلِّ على أشرف الخلق ﷺ","🌿 استغفر الله العظيم وأتوب إليه","✨ سبحان الله وبحمده","💛 اللهم صلِّ وسلم على نبينا محمد","🌙 لا إله إلا الله"];let i=store.get("dhikrIndex",0);if(!Number.isInteger(i)||i<0)i=0;i%=msgs.length;const box=$("reminder"),msg=$("reminderMsg");msg.textContent=msgs[i];store.set("dhikrIndex",(i+1)%msgs.length);const hide=()=>box.classList.remove("show");if(!sessionStorage.getItem("dodo_dhikr_shown")){sessionStorage.setItem("dodo_dhikr_shown","1");setTimeout(()=>box.classList.add("show"),2200);setTimeout(hide,11200)}
 $("reminderClose").onclick=e=>{e.stopPropagation();hide()}})();
 applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderReviews();renderReorderBar();registerServiceWorker();
 /* Auto-update: if a newer version is published, reload once to fetch it. */
-(function(){const V="20261230ae";
+(function(){const V="20261230af";
   if("serviceWorker" in navigator){let reloaded=false;
     navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded)return;reloaded=true;location.reload()});
     navigator.serviceWorker.getRegistration().then(r=>{if(r)r.update()}).catch(()=>{})}
