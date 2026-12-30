@@ -886,22 +886,28 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const store={get(k,d){try{const v=localStorage.getItem("dodo2_"+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem("dodo2_"+k,JSON.stringify(v));return true}catch(e){return false}},remove(k){try{localStorage.removeItem("dodo2_"+k)}catch(e){}}};
 const DEF_SETTINGS={name:"مطبخ دودو",slogan:"أكل المطاعم من البيت",whatsapp:"01128453664",address:"سوهاج، الشرق، بحري مستشفى الجامعة عند مشتل زهور الوادي",open:14,close:23,prep:"30 لـ 45 دقيقة",offer:"",minOrder:0,zones:"الشرق عند كازالوفا:25\nمديرية الأمن:25\nمستشفى راشد:35\nأخميم:50\nالمجلس:50\nالزهراء:50\nاليوم الواحد:50\nشارع الجمهورية:45\nسيتي:50\nالشهيد:45\nالعارف:40\nالقيسارية:45\nالمحطة:40\nالثقافة:35\nالمخبز الآلي:40\nالحويتي:40",zonesVersion:2,ramadan:false,rOpen:16,rClose:2};
 const storedSettings=store.get("settings",{});let settings=Object.assign({},DEF_SETTINGS,storedSettings);delete settings.cash;if(storedSettings.zonesVersion!==2){settings.zones=DEF_SETTINGS.zones;settings.zonesVersion=2;store.set("settings",settings)}if(/matbakh|dodo/i.test(settings.name||""))settings.name="مطبخ دودو";
-/* أولوية صورة الصنف حتمية وثابتة في كل تحديث:
-   1) صورة مرفوعة من الإدارة (customImg / data:)  2) صورة الصنف الأصلية في DEFAULT_ITEMS بنفس الـid
-   3) صورة Supabase لو الصنف جديد ومش في الافتراضي  4) اللوجو كآخر بديل.
-   ممنوع اختيار صورة برقم الصف أو عشوائيًا حتى لا تتبدل صور الأكل بين تحديث والتاني. */
-const defaultById=id=>DEFAULT_ITEMS.find(x=>x.id===id);
-const normName=s=>String(s||"").trim().replace(/\s+/g," ");
+/* أولوية صورة الصنف ثابتة ولا تتغير إلا برفع صريح حديث من الإدارة:
+   الهوية بالاسم الطبيعي أولًا ثم الـid، لأن id القادم من sort_order قد لا يطابق الصنف.
+   1) صورة مرفوعة من الإدارة بعد IMG_EPOCH فقط (customImgAt حديث)
+   2) صورة الصنف الأصلية في DEFAULT_ITEMS بنفس الاسم ثم الـid
+   3) صورة Supabase للأصناف الجديدة غير المعروفة فقط  4) اللوجو آخر بديل. */
+const IMG_EPOCH=Date.parse("2026-12-30T13:55:00+02:00");
+const normName=s=>String(s||"").trim().replace(/[\u064B-\u0652]/g,"").replace(/[إأآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/\s+/g," ");
 const defaultByName=name=>DEFAULT_ITEMS.find(x=>normName(x.name)===normName(name));
-function canonicalImg(id,name,remoteImg,customImg){
-  if(customImg&&String(customImg).startsWith("data:"))return customImg;
-  const d=defaultById(id)||defaultByName(name);
+const defaultById=id=>DEFAULT_ITEMS.find(x=>x.id===id);
+const freshCustom=(img,at)=>!!(img&&String(img).startsWith("data:")&&at&&Date.parse(at)>IMG_EPOCH);
+function canonicalImg(id,name,remoteImg,customImg,customImgAt){
+  if(freshCustom(customImg,customImgAt))return customImg;
+  const d=defaultByName(name)||defaultById(id);
   if(d)return d.img;
   if(remoteImg&&String(remoteImg).startsWith("data:"))return remoteImg;
   if(remoteImg&&/^https:\/\//.test(remoteImg))return remoteImg;
   return LOGO;
 }
-let items=store.get("items",null)||JSON.parse(JSON.stringify(DEFAULT_ITEMS)); const menuImagesVersion="2026-12-29-sections-v1"; const resetMenuImagePos=store.get("menuImagesVersion","")!==menuImagesVersion; items.forEach(i=>{i.img=canonicalImg(i.id,i.name,i.img,i.customImg?i.img:null);if(resetMenuImagePos&&defaultById(i.id)){i.posX=50;i.posY=50}}); if(resetMenuImagePos)store.set("menuImagesVersion",menuImagesVersion);
+let items=store.get("items",null)||JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+if(store.get("imgFixVersion","")!=="2"){items.forEach(i=>{if(!freshCustom(i.img,i.customImgAt)){i.customImg=false;delete i.customImgAt}});store.set("imgFixVersion","2");store.set("items",items)}
+items.forEach(i=>{const d=defaultByName(i.name);if(d)i.id=d.id;i.img=canonicalImg(i.id,i.name,i.img,i.customImg?i.img:null,i.customImgAt);i.customImg=freshCustom(i.img,i.customImgAt)});
+const menuImagesVersion="2026-12-29-sections-v1";if(store.get("menuImagesVersion","")!==menuImagesVersion){items.forEach(i=>{const d=defaultByName(i.name);if(d){i.posX=d.posX;i.posY=d.posY}});store.set("menuImagesVersion",menuImagesVersion)}
 const CAT_FIXES=[[/رز معمر/,"الطواجن والمتبل"],[/بطاطس طبيخ/,"الطواجن والمتبل"],[/سمك مقلي/,"الوجبات"]];
 function fixCategories(list){(list||[]).forEach(i=>{if(i.category==="المشويات"){const f=CAT_FIXES.find(([rx])=>rx.test(i.name||""));if(f)i.category=f[1]}});return list}
 fixCategories(items);
@@ -933,7 +939,7 @@ function resetOrderSeqIfNewDay(){const today=todayKey();if(orderSeqDate!==today)
 if(!store.get("orderDailyV1",false)){orderSeq=0;orderSeqDate=todayKey();store.set("orderSeq",orderSeq);store.set("orderSeqDate",orderSeqDate);store.set("orderDailyV1",true)}
 resetOrderSeqIfNewDay();
 let cat=CATS[0],filter="all",query="",limit=24,sortMode="default",adminUnlocked=false,adminTimer=null;
-const saveAll=()=>{store.set("orders",orders);store.set("settings",settings);store.set("items",items.map(i=>{const d=defaultById(i.id);return Object.assign({},i,{img:(d&&i.img===d.img)?"":i.img})}));store.set("cart",cart);customer=sanitizeCustomer(customer);store.remove("customer");store.set("reviews",reviews);store.set("staff",staff);store.set("visits",visits);store.set("orderSeq",orderSeq);store.set("orderSeqDate",orderSeqDate);store.set("inventory",inventory);store.set("manualSales",manualSales);store.set("deletedSaleIds",deletedSaleIds)};
+const saveAll=()=>{store.set("orders",orders);store.set("settings",settings);store.set("items",items.map(i=>{const d=defaultByName(i.name)||defaultById(i.id);return Object.assign({},i,{img:(d&&i.img===d.img&&!freshCustom(i.img,i.customImgAt))?"":i.img})}));store.set("cart",cart);customer=sanitizeCustomer(customer);store.remove("customer");store.set("reviews",reviews);store.set("staff",staff);store.set("visits",visits);store.set("orderSeq",orderSeq);store.set("orderSeqDate",orderSeqDate);store.set("inventory",inventory);store.set("manualSales",manualSales);store.set("deletedSaleIds",deletedSaleIds)};
 const itemById=id=>items.find(i=>i.id===id);
 const imgPos=i=>{const x=Math.min(100,Math.max(0,i.posX==null?50:+i.posX)),y=Math.min(100,Math.max(0,i.posY==null?50:+i.posY));return x+"% "+y+"%"};
 const waNum=()=>"20"+String(settings.whatsapp).replace(/\D/g,"").replace(/^0/,"");
@@ -960,14 +966,14 @@ async function sbLoad(){
   const rows=await sb("menu_items?select=*&order=sort_order.asc");
   if(Array.isArray(rows)&&rows.length>=10){
     const oldPos=Object.fromEntries(items.map(i=>[i.id,[i.posX,i.posY]]));
-    const oldCustom=Object.fromEntries(items.filter(i=>i.customImg&&String(i.img||"").startsWith("data:")).map(i=>[i.id,i.img]));
+    const oldCustom=Object.fromEntries(items.filter(i=>freshCustom(i.img,i.customImgAt)).map(i=>[normName(i.name),[i.img,i.customImgAt]]));
     items=rows.map((r,idx)=>{
       const byName=defaultByName(r.name);
-      const id=(r.sort_order>=1&&r.sort_order<=999)?r.sort_order:(byName?byName.id:1000+idx);
-      const custom=oldCustom[id]||(String(r.image_url||"").startsWith("data:")?r.image_url:null);
+      const id=byName?byName.id:((r.sort_order>=1&&r.sort_order<=999)?r.sort_order:1000+idx);
+      const customPair=oldCustom[normName(r.name)]||null;const custom=customPair?customPair[0]:null;const customAt=customPair?customPair[1]:null;
       return {id,name:r.name,price:+r.price,category:r.category,description:r.description||"",available:r.is_available!==false,
         tags:[...(POPULAR.includes(id)?["popular"]:[]),...(NEW.includes(id)?["new"]:[])],
-        img:canonicalImg(id,r.name,r.image_url,custom),customImg:!!custom,
+        img:canonicalImg(id,r.name,r.image_url,custom,customAt),customImg:!!custom,customImgAt:customAt||undefined,
         posX:(oldPos[id]||[])[0],posY:(oldPos[id]||[])[1]};
     });
     items.forEach(i=>{if(i.name==="سلطة تونة"){i.category="سلطات";i.price=290}});fixCategories(items);
@@ -1725,14 +1731,17 @@ $("btnOrderNow").onclick=()=>cart.length?openCart():document.getElementById("men
 $("btnReview").onclick=openReview;
 $("btnSettings").onclick=openAdmin;
 if(new URLSearchParams(location.search).get("admin")==="1")location.replace("admin.html");
-/* Admin entry: 5 quick taps on the menu logo (header or hero). */
-["hLogo","heroLogo"].forEach(id=>{const el=$(id);if(!el)return;let taps=[];
-  el.draggable=false;el.style.webkitTouchCallout="none";el.style.userSelect="none";el.style.webkitUserDrag="none";
-  el.addEventListener("click",()=>{const now=Date.now();taps=taps.filter(v=>now-v<2500);taps.push(now);
-    if(taps.length>=5){taps=[];if(navigator.vibrate)navigator.vibrate(30);openAdmin()}});
-  el.addEventListener("contextmenu",e=>e.preventDefault());
-  el.addEventListener("dragstart",e=>e.preventDefault());
-});
+/* Admin entry: 5 quick taps on the menu logo (header or hero).
+   Document-level capture so overlays/parents cannot swallow the taps. */
+(function(){let taps=[];
+  ["hLogo","heroLogo"].forEach(id=>{const el=$(id);if(el){el.draggable=false;el.style.webkitTouchCallout="none";el.style.userSelect="none";el.style.webkitUserDrag="none";el.style.pointerEvents="auto"}});
+  document.addEventListener("pointerdown",e=>{
+    if(!e.target.closest||!e.target.closest("#hLogo,#heroLogo"))return;
+    const now=Date.now();taps=taps.filter(v=>now-v<3000);taps.push(now);
+    if(taps.length>=5){taps=[];if(navigator.vibrate)navigator.vibrate(30);location.href="admin.html"}
+  },true);
+  document.addEventListener("contextmenu",e=>{if(e.target.closest&&e.target.closest("#hLogo,#heroLogo"))e.preventDefault()},true);
+})();
 async function flushPendingVisits(){
   if(store.get("owner",false)){store.set("pendingVisits",[]);return}
   const q=store.get("pendingVisits",[]);if(!Array.isArray(q)||!q.length)return;
@@ -1756,7 +1765,7 @@ addEventListener("online",flushPendingVisits);
 (function(){const msgs=["🤲 صلِّ على أشرف الخلق ﷺ","🌿 استغفر الله العظيم وأتوب إليه","✨ سبحان الله وبحمده","💛 اللهم صلِّ وسلم على نبينا محمد","🌙 لا إله إلا الله"];let i=store.get("dhikrIndex",0);if(!Number.isInteger(i)||i<0)i=0;i%=msgs.length;const box=$("reminder"),msg=$("reminderMsg");msg.textContent=msgs[i];store.set("dhikrIndex",(i+1)%msgs.length);const hide=()=>box.classList.remove("show");setTimeout(()=>box.classList.add("show"),450);$("reminderClose").onclick=hide;setTimeout(hide,10000)})();
 applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderCats();renderReviews();renderReorderBar();registerServiceWorker();
 /* Auto-update: if a newer version is published, reload once to fetch it. */
-(function(){const V="20261230w";
+(function(){const V="20261230x";
   if("serviceWorker" in navigator){let reloaded=false;
     navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded)return;reloaded=true;location.reload()});
     navigator.serviceWorker.getRegistration().then(r=>{if(r)r.update()}).catch(()=>{})}
