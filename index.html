@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>مطبخ دودو | أكل المطاعم من البيت</title>
-<meta name="description" content="منيو مطبخ دودو الإلكتروني في سوهاج، أكل المطاعم من البيت، طلب واتساب وتوصيل كل أماكن سوهاج والمحافظة.">
+<meta name="description" content="مطبخ دودو في سوهاج — أكل بيتي طازة: سندوتشات ومشويات وطواجن وكريبات وحلويات. اطلب من المنيو الإلكتروني واتساب، توصيل داخل سوهاج والمحافظة يوميًا من 2 ظهرًا لـ 11 بالليل.">
 <meta name="theme-color" content="#0e3a1f">
 <meta property="og:title" content="مطبخ دودو | أكل المطاعم من البيت">
 <meta property="og:description" content="أكل بيتي طازة بيتحضر بعد طلبك، والتوصيل متاح لكل أماكن سوهاج والمحافظة.">
@@ -21,7 +21,7 @@
 <link rel="apple-touch-icon" href="logo.svg">
 <link rel="manifest" href="manifest.json">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"Restaurant","name":"مطبخ دودو","slogan":"أكل المطاعم من البيت","url":"https://wwwmedo1052-alt.github.io/Dodo/","image":"https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=1200&q=70","telephone":"+201128453664","address":{"@type":"PostalAddress","streetAddress":"الشرق، بحري مستشفى الجامعة عند مشتل زهور الوادي","addressLocality":"سوهاج","addressCountry":"EG"},"openingHours":"Mo-Su 14:00-23:00","hasMenu":"https://wwwmedo1052-alt.github.io/Dodo/"}
+{"@context":"https://schema.org","@type":"Restaurant","name":"مطبخ دودو","slogan":"أكل المطاعم من البيت","url":"https://wwwmedo1052-alt.github.io/Dodo/","image":"https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=1200&q=70","telephone":"+201128453664","priceRange":"جنيه مصري","servesCuisine":["أكل بيتي مصري","مشويات","سندوتشات"],"address":{"@type":"PostalAddress","streetAddress":"الشرق، بحري مستشفى الجامعة عند مشتل زهور الوادي","addressLocality":"سوهاج","addressRegion":"سوهاج","addressCountry":"EG"},"areaServed":{"@type":"City","name":"سوهاج"},"openingHoursSpecification":{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"],"opens":"14:00","closes":"23:00"},"hasMenu":"https://wwwmedo1052-alt.github.io/Dodo/","acceptsReservations":"False"}
 </script>
 <link rel="preconnect" href="https://images.unsplash.com">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -685,6 +685,20 @@ html{scroll-padding-top:252px}
 @media(max-width:640px){html{scroll-padding-top:242px}#menu,.sectionHead,.sec,#reviewsSec{scroll-margin-top:242px}}
 @media(prefers-reduced-motion:reduce){.reminder{transform:none}}
 </style>
+<style>
+.reorderBar{display:none;background:linear-gradient(180deg,#fffaf0,#fff3d6);border:1.5px solid #ead9a8;border-radius:18px;padding:13px 15px;margin-top:12px;align-items:center;gap:10px;flex-wrap:wrap}
+.reorderBar.show{display:flex}
+.reorderBar .grow{flex:1;min-width:170px}
+.reorderBar b{color:var(--dark)}
+.reorderBar small{display:block;color:var(--muted)}
+.qrbox{margin-top:14px;text-align:center}
+.qrbox img{width:150px;height:150px;margin:8px auto;border:1px solid var(--line);border-radius:14px;background:#fff;padding:6px}
+.installBtn{display:none}
+.installBtn.show{display:inline-flex}
+.starPick{display:flex;gap:6px;justify-content:center;margin:8px 0}
+.starPick button{font-size:32px;background:none;color:#d8cfb4;padding:2px 4px;line-height:1}
+.starPick button.on{color:#b98a2f}
+</style>
 </head>
 <body>
 <div class="reminder" id="reminder" role="status" aria-live="polite"><span class="msg" id="reminderMsg">🤲 صلِّ على أشرف الخلق ﷺ</span><button id="reminderClose" aria-label="إغلاق التذكير">×</button></div>
@@ -717,6 +731,7 @@ html{scroll-padding-top:252px}
   <div id="occasionBanner"></div>
   <div id="offerBanner"></div>
   <div id="closedBanner"></div>
+  <div class="reorderBar" id="reorderBar" role="status"></div>
   <div class="tools" id="menu">
     <div class="searchwrap"><input class="search" id="search" type="search" enterkeyhint="search" placeholder="دوّر على أكلة..." aria-label="بحث في المنيو" autocomplete="off"><button type="button" id="searchClear" aria-label="مسح البحث">×</button></div>
     <div class="cats" id="cats"></div>
@@ -737,6 +752,8 @@ html{scroll-padding-top:252px}
     <div id="fName">مطبخ دودو — أكل المطاعم من البيت</div>
     <div id="fAddr">سوهاج، الشرق، بحري مستشفى الجامعة عند مشتل زهور الوادي</div>
     <div>واتساب <span dir="ltr">01128453664</span> | توصيل كل أماكن سوهاج والمحافظة</div>
+    <div class="qrbox"><div><b>امسح واطلب على طول 📱</b></div><img src="qr.svg" alt="رمز QR لمنيو مطبخ دودو" width="150" height="150" loading="lazy">
+    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><a class="mini" href="qr.svg" download="dodo-menu-qr.svg">تحميل الـQR</a><a class="mini" href="qr-print.html" target="_blank" rel="noopener">نسخة للطباعة</a><button class="mini installBtn" id="btnInstall" type="button">ثبّت المنيو كتطبيق</button></div></div>
     <button class="mini" id="btnAdminFoot" style="margin-top:8px">إدارة المنيو</button>
   </footer>
 </div>
@@ -1354,7 +1371,8 @@ const searchInput=$("search"),searchClear=$("searchClear");
 function syncSearchClear(){searchClear.classList.toggle("show",!!searchInput.value)}
 function clearSearch(focus=false){searchInput.value="";query="";limit=24;syncSearchClear();renderGrid();if(focus)searchInput.focus()}
 function resetMenuFilters(){cat=CATS[0];filter="all";sortMode="default";const ss=$("sortSel");if(ss)ss.value="default";searchInput.value="";query="";limit=24;syncSearchClear();renderCats(true);renderGrid()}
-searchInput.addEventListener("input",e=>{syncSearchClear();query=e.target.value.trim();limit=24;renderGrid()});
+searchInput.addEventListener("input",e=>{syncSearchClear();query=e.target.value.trim();limit=24;renderGrid();
+  if(query.length>=2&&Date.now()-lastSearchBump>4000){lastSearchBump=Date.now();bumpEvent("search")}});
 searchClear.onclick=()=>clearSearch(true);syncSearchClear();
 const sortSel=$("sortSel");if(sortSel)sortSel.addEventListener("change",e=>{sortMode=e.target.value;limit=24;renderGrid()});
 function lineTotal(l){const i=itemById(l.id);if(!i)return 0;let t=i.price*l.qty;(l.extras||[]).forEach(x=>{const e=itemById(x);if(e)t+=e.price*l.qty});return t}
@@ -1368,7 +1386,7 @@ function addToCart(id,extras=[],note="",qty=1,spice="بارد"){
   const key=JSON.stringify([id,extras.slice().sort(),note,spice]);
   const found=cart.find(l=>l.key===key);
   if(found)found.qty+=qty;else cart.push({key,id,qty,note,extras,spice});
-  saveAll();renderGrid();toast("اتضاف للسلة ✅");
+  saveAll();renderGrid();bumpEvent("addCart");toast("اتضاف للسلة ✅");
 }
 function stepQty(id,d){
   if(d>0){addToCart(id,[],"",1,cardSpice[id]||"بارد");return}
@@ -1411,9 +1429,61 @@ function closeZonePicker(){const d=$("zoneSheet");if(d)d.remove()}
 function filterZones(q){document.querySelectorAll(".zoneRow").forEach(r=>r.style.display=r.dataset.name.includes(q.trim())?"":"none")}
 function pickZone(i){zoneIdx=i;const pz=selectedZone();if(pz){customer.zone=pz.name;saveCustomerDraft()}closeZonePicker();const z=selectedZone();const b=$("zoneBtn");if(b&&z)b.innerHTML=zoneBtnHtml(z);renderTotals()}
 function zoneBtnHtml(z){return `<span class="coFieldIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg></span><span class="coFieldMain"><label>منطقة التوصيل — سوهاج</label><span class="coZoneVal"><strong>${esc(z.name)}</strong><b>${z.other?"يتم الاتفاق على الواتساب":z.fee+" جنيه"}</b><span class="chev">▾</span></span></span><span class="coCheck show">✓</span>`}
+
+/* ===== أحداث محلية بسيطة (على جهاز العميل بس، من غير تتبع أشخاص) ===== */
+function bumpEvent(k){try{const e=store.get("events",{});e[k]=(+e[k]||0)+1;store.set("events",e)}catch(err){}}
+let lastSearchBump=0;
+/* ===== آخر طلب محفوظ على الجهاز: إعادة طلب + حالة طلب ===== */
+let pendingCustomer=null;
+function lastOrder(){const o=store.get("lastOrder",null);return o&&Array.isArray(o.lines)&&o.lines.length?o:null}
+function renderReorderBar(){
+  const bar=$("reorderBar");if(!bar)return;const o=lastOrder();
+  if(!o){bar.classList.remove("show");bar.innerHTML="";return}
+  const d=new Date(o.date);const when=isNaN(d)?"":d.toLocaleDateString("ar-EG",{day:"numeric",month:"long"});
+  bar.innerHTML=`<div class="grow"><b>أهلًا بيك تاني 👋</b><small>آخر طلب ${o.code?("كود "+esc(o.code)+" "):""}${when?("• "+when+" "):""}• ${o.total} جنيه</small></div>
+  <button class="btn green" type="button" onclick="reorderLast()">اطلب تاني 🔁</button>
+  <button class="btn ghost" type="button" onclick="openOrderStatus()">حالة طلبي</button>
+  <button class="mini" type="button" onclick="clearSavedData()">مسح بياناتي المحفوظة</button>`;
+  bar.classList.add("show");
+}
+function clearSavedData(){store.remove("lastOrder");pendingCustomer=null;renderReorderBar();toast("اتمسحت بياناتك المحفوظة من الجهاز ده")}
+function reorderLast(){
+  const o=lastOrder();if(!o){toast("مفيش طلب سابق محفوظ");return}
+  const extrasByName={};items.filter(i=>i.category==="الإضافات").forEach(i=>extrasByName[i.name]=i.id);
+  const rebuilt=[];let skipped=0;
+  o.lines.forEach(l=>{
+    const it=itemById(l.id)||items.find(i=>i.name===l.name);
+    if(!it||it.available===false){skipped++;return}
+    const extras=(l.extras||[]).map(n=>extrasByName[n]).filter(Boolean);
+    const spice=canSpice(it)&&(l.spice==="حار")?"حار":"بارد";
+    const note=l.note||"",qty=Math.max(1,Math.min(99,+l.qty||1));
+    rebuilt.push({key:JSON.stringify([it.id,extras.slice().sort(),note,spice]),id:it.id,qty,note,extras,spice});
+  });
+  if(!rebuilt.length){toast("أصناف آخر طلب مش متاحة دلوقتي");return}
+  cart=rebuilt;pendingCustomer=o.customer||null;saveAll();renderGrid();bumpEvent("reorder");
+  toast(skipped?("اتعبّت السلة، و"+skipped+" صنف بقى مش متاح"):"اتعبّت السلة من آخر طلب ✅");
+  openCart();
+}
+function openOrderStatus(){
+  const o=lastOrder();
+  if(!o){openSheet(`${xBtn}<h2>حالة طلبي</h2><div class="sub">مفيش طلب محفوظ على الجهاز ده لسه. بعد ما تأكد طلبك هيظهر هنا بكوده.</div>`);return}
+  const d=new Date(o.date);
+  const lines=o.lines.map(l=>`<div class="totrow"><span>${esc(l.name)} × ${l.qty}</span><span>${l.total} جنيه</span></div>`).join("");
+  const ask="أهلًا مطبخ دودو، عايز أستفسر عن حالة طلبي"+(o.code?(" كود "+o.code):"")+" (إجمالي "+o.total+" جنيه).";
+  openSheet(`${xBtn}<h2>حالة طلبي 📦</h2>
+  <div class="sub">كود الطلب <b style="color:var(--green);font-size:17px">${esc(o.code||"—")}</b>${isNaN(d)?"":" • "+d.toLocaleString("ar-EG")}<br>
+  التأكيد والحالة النهائية بيكونوا على واتساب مع المطعم، والصفحة دي بتعرض آخر طلب محفوظ على جهازك بس.</div>
+  <div class="totals">${lines}<div class="totrow big"><span>الإجمالي</span><span>${o.total} جنيه</span></div></div>
+  <a class="btn green full" target="_blank" rel="noopener" href="https://wa.me/${waNum()}?text=${encodeURIComponent(ask)}">استفسر واتساب بالكود 💬</a>
+  <button class="btn ghost full" type="button" onclick="reorderLast()">اطلب نفس الطلب تاني 🔁</button>
+  <button class="btn ghost full" type="button" onclick="openReview()">قيّم تجربتك ⭐</button>`);
+}
 function openCart(){
   if(!cart.length){openSheet(`${xBtn}<div class="empty-cart"><div class="ic">🧺</div><h2>سلتك فاضية لسه</h2><p>اختار أكلة تعجبك من المنيو وضيفها للسلة،<br>وبعدين ارجع هنا عشان تأكد طلبك.</p><button type="button" class="btn green full" onclick="closeSheet();document.getElementById('menu').scrollIntoView({behavior:'smooth'})">تصفح المنيو</button></div>`);return}
-  customer=clearedCustomer();store.remove("customer");fulfil="delivery";zoneIdx=0;
+  customer=pendingCustomer?sanitizeCustomer(pendingCustomer):clearedCustomer();store.remove("customer");
+  fulfil=customer.fulfil==="pickup"?"pickup":"delivery";
+  zoneIdx=0;if(customer.zone){const zi=zonesList().findIndex(z=>z.name===customer.zone);if(zi>=0)zoneIdx=zi}
+  bumpEvent("checkoutStart");
   returningSaved=false;phoneLookupDone="";registeredPhone="";registeredName="";autoFilledName="";
   const zones=zonesList();
   const z0=zones.length?zones[Math.min(zoneIdx,zones.length-1)]:null;
@@ -1504,19 +1574,24 @@ function submitOrder(){
   if(settings.minOrder>0&&t.sub<settings.minOrder)return fail("الحد الأدنى للطلب "+settings.minOrder+" جنيه");
   const zone0=selectedZone();customer=isOwnerPhone(phone)?clearedCustomer({fulfil}):{name,phone,address:addr,zone:zone0?zone0.name:"",fulfil};saveCustomerDraft();
   resetOrderSeqIfNewDay();orderSeq++;const num=orderSeq;
+  const orderCode="D"+new Date().toISOString().slice(2,10).replace(/-/g,"")+"-"+num+"-"+Math.random().toString(36).slice(2,5).toUpperCase();
   const zone=selectedZone();
-  const order={num,date:new Date().toISOString(),name,phone,address:addr,fulfil,zone:zone?zone.name:"",notes,
+  const order={num,code:orderCode,date:new Date().toISOString(),name,phone,address:addr,fulfil,zone:zone?zone.name:"",notes,
     lines:cart.map(l=>({id:l.id,name:itemById(l.id)?.name,price:itemById(l.id)?.price,qty:l.qty,spice:l.spice||"بارد",note:l.note,extras:(l.extras||[]).map(x=>itemById(x)?.name).filter(Boolean),total:lineTotal(l)})),
     sub:t.sub,fee:t.fee,total:t.total,status:"استلمنا"};
   orders.unshift(order);store.set("orders",orders);store.set("orderSeq",orderSeq);store.set("orderSeqDate",orderSeqDate);
-  const remotePayload={customer_name:name,customer_phone:phone,customer_address:addr,items:order.lines,total:t.total,status:"pending",notes:[notes,fulfil==="delivery"?"توصيل":"استلام",zone?("منطقة التوصيل: "+zone.name):"","طلب رقم "+num].filter(Boolean).join(" | ")};
+  if(!isOwnerPhone(phone))store.set("lastOrder",{code:orderCode,num,date:order.date,total:t.total,fulfil,zone:zone?zone.name:"",
+    customer:{name,phone,address:addr,zone:zone?zone.name:"",fulfil},
+    lines:order.lines.map(l=>({id:l.id,name:l.name,qty:l.qty,spice:l.spice,note:l.note,extras:l.extras,total:l.total}))});
+  bumpEvent("orderSubmit");
+  const remotePayload={customer_name:name,customer_phone:phone,customer_address:addr,items:order.lines,total:t.total,status:"pending",notes:[notes,fulfil==="delivery"?"توصيل":"استلام",zone?("منطقة التوصيل: "+zone.name):"","طلب رقم "+num+" كود "+orderCode].filter(Boolean).join(" | ")};
   sb("orders","POST",remotePayload).then(rows=>{
     if(Array.isArray(rows)&&rows[0]&&rows[0].id){order.remoteId=rows[0].id;store.set("orders",orders)}
     else{const q=store.get("pendingRemoteOrders",[]);q.push(remotePayload);store.set("pendingRemoteOrders",q)}
   });
   if(!isOwnerPhone(phone))sb("customers?on_conflict=phone","POST",{name,phone,address:addr+(customer.zone?" — منطقة التوصيل: "+customer.zone:"")},"resolution=merge-duplicates,return=minimal");
   customer=clearedCustomer();store.remove("customer");registeredPhone="";registeredName="";autoFilledName="";phoneLookupDone="";
-  const msg=["طلب جديد من منيو مطبخ دودو 🍽","رقم الطلب: "+num,"الاسم: "+name,"الموبايل: "+phone,
+  const msg=["طلب جديد من منيو مطبخ دودو 🍽","رقم الطلب: "+num+" (كود "+orderCode+")","الاسم: "+name,"الموبايل: "+phone,
     fulfil==="delivery"?("العنوان: "+addr+(zone?" ("+zone.name+")":"")):"استلام من المحل","—",
     ...order.lines.map(l=>`• ${l.name}${canSpice(itemById(l.id))?` (${l.spice==="حار"?"حراق 🌶️":"من غير شطة"})`:""} × ${l.qty} = ${l.total} جنيه`+(l.extras.length?`\n  إضافات: ${l.extras.join("، ")}`:"")+(l.note?`\n  ملاحظة: ${l.note}`:"")),"—",
     "المجموع: "+t.sub+" جنيه",t.fee?("التوصيل: "+t.fee+" جنيه"):(zone&&zone.other?"التوصيل: يتم الاتفاق على الواتساب (مكان آخر / مش موجود في القائمة)":""),
@@ -1525,29 +1600,38 @@ function submitOrder(){
   clearCart();
   openSheet(`${xBtn}<div style="text-align:center;padding:10px 0"><div style="font-size:46px">✅</div>
     <h2>طلبك اتسجل يا ${esc(name.split(" ")[0])}</h2>
-    <p>رقم طلبك <b style="font-size:20px;color:var(--green)">${num}</b><br>الإجمالي ${t.total} جنيه</p>
+    <p>رقم طلبك <b style="font-size:20px;color:var(--green)">${num}</b> وكوده <b style="color:var(--green)">${orderCode}</b><br>الإجمالي ${t.total} جنيه</p><p style="color:var(--muted);font-size:13px">احفظ الكود، وبيه تقدر تستفسر عن حالة طلبك من «حالة طلبي» في الصفحة.</p>
     <p style="color:var(--muted);font-size:13px">هنفتح الواتساب دلوقتي عشان تبعت الطلب وتأكده معانا.</p>
     <a class="btn green full" target="_blank" rel="noopener" onclick="clearCart()" href="https://wa.me/${waNum()}?text=${encodeURIComponent(msg)}">إرسال الطلب واتساب</a>
     <p style="color:var(--muted);font-size:13px;margin:14px 0 8px">انضم لجروب مطبخ دودو على الواتساب عشان توصلك العروض والجديد أول بأول 👇</p>
     <a class="btn ghost full" target="_blank" rel="noopener" href="https://chat.whatsapp.com/JNkmq5p4HYgB66cAy3h683">انضم لجروب الواتساب 💬</a>
-    <button class="btn ghost full" onclick="closeSheet()">تمام</button></div>`);
+    <button class="btn ghost full" onclick="openReview()">قيّم تجربتك ⭐</button><button class="btn ghost full" onclick="closeSheet();renderReorderBar()">تمام</button></div>`);
   window.open("https://wa.me/"+waNum()+"?text="+encodeURIComponent(msg),"_blank");
 }
 function renderReviews(){
   const ok=reviews.filter(r=>r.ok);
   $("reviews").innerHTML=ok.length?ok.map(r=>`<div class="rev"><span class="stars">${"★".repeat(r.stars)}${"☆".repeat(5-r.stars)}</span> <b>${esc(r.name)}</b><div class="revfull">${esc(r.text)}</div></div>`).join(""):'';
 }
+let reviewStars=5;
+function setReviewStars(n){reviewStars=n;document.querySelectorAll(".starPick button").forEach((b,i)=>b.classList.toggle("on",i<n))}
 function openReview(){
-  openSheet(`${xBtn}<h2>اكتب رأيك</h2><div class="sub">رأيك بيظهر بعد موافقة الإدارة</div>
-  <label class="f">اسمك</label><input class="inp" id="rvName" value="" autocomplete="off">
-  <label class="f">تقييمك</label><select class="inp" id="rvStars"><option value="5">★★★★★ ممتاز</option><option value="4">★★★★ كويس جدًا</option><option value="3">★★★ كويس</option><option value="2">★★ مقبول</option><option value="1">★ ضعيف</option></select>
+  reviewStars=5;
+  openSheet(`${xBtn}<h2>قيّم تجربتك ⭐</h2><div class="sub">تقييمك هيتبعت واتساب للمطعم ويتراجع قبل ما يظهر على الموقع، فمش بيتنشر تلقائيًا.</div>
+  <label class="f">تقييمك</label>
+  <div class="starPick" role="radiogroup" aria-label="عدد النجوم">${[1,2,3,4,5].map(n=>`<button type="button" class="${n<=5?"on":""}" onclick="setReviewStars(${n})" aria-label="${n} نجوم">★</button>`).join("")}</div>
+  <label class="f">اسمك (اختياري)</label><input class="inp" id="rvName" value="" autocomplete="off" placeholder="اسمك أو سيبه فاضي">
   <label class="f">رأيك</label><textarea class="inp" id="rvText" placeholder="قولنا رأيك في الأكل والخدمة"></textarea>
-  <button class="btn green full" onclick="submitReview()">ابعت رأيك</button>`);
+  <button class="btn green full" onclick="submitReview()">ابعت التقييم واتساب 💬</button>`);
 }
 function submitReview(){
   const name=$("rvName").value.trim(),text=$("rvText").value.trim();
-  if(!name||!text){toast("اكتب اسمك ورأيك الأول");return}
-  reviews.unshift({name,stars:+$("rvStars").value,text,ok:false});saveAll();closeSheet();toast("شكرًا! رأيك وصل وهيظهر بعد المراجعة ✅");
+  if(!text){toast("اكتب رأيك الأول");return}
+  const o=lastOrder();
+  const msg=["تقييم جديد من منيو مطبخ دودو ⭐","النجوم: "+"★".repeat(reviewStars)+" ("+reviewStars+"/5)",
+    name?("الاسم: "+name):"الاسم: عميل",o&&o.code?("كود الطلب: "+o.code):"","الرأي: "+text].filter(Boolean).join("\n");
+  bumpEvent("reviewSubmit");closeSheet();
+  toast("شكرًا! هنفتح واتساب عشان تبعت تقييمك، وهيظهر بعد المراجعة ✅");
+  window.open("https://wa.me/"+waNum()+"?text="+encodeURIComponent(msg),"_blank");
 }
 function openAdmin(forcePin){
   const pin=store.get("pin",null);
@@ -1595,6 +1679,7 @@ function renderAdmin(){
   <div class="adm-sec"><h3>📊 التقارير</h3><div class="stats">
     <div class="stat"><b>${visits}</b><span>زيارة (من غير زياراتك)</span></div>
     <div class="stat"><b>${orders.length}</b><span>طلب</span></div>
+    ${(()=>{const e=store.get("events",{});return `<div class="stat"><b>${+e.search||0}</b><span>بحث (جهازك)</span></div><div class="stat"><b>${+e.addCart||0}</b><span>إضافة سلة (جهازك)</span></div><div class="stat"><b>${+e.checkoutStart||0}</b><span>بدء طلب (جهازك)</span></div><div class="stat"><b>${+e.orderSubmit||0}</b><span>تأكيد طلب (جهازك)</span></div>`})()}
     <div class="stat"><b>${sales}</b><span>مبيعات جنيه (طلبات + يدوي)</span></div>
     <div class="stat"><b>${todays.length} / ${todays.reduce((s,o)=>s+o.total,0)+manualTodayTotal}</b><span>طلبات ومبيعات النهاردة</span></div>
     <div class="stat"><b>${orders.length?Math.round(sales/orders.length):0}</b><span>متوسط قيمة الطلب</span></div>
@@ -1742,7 +1827,11 @@ async function flushPendingVisits(){
 addEventListener("online",flushPendingVisits);
 
 (function(){const msgs=["🤲 صلِّ على أشرف الخلق ﷺ","🌿 استغفر الله العظيم وأتوب إليه","✨ سبحان الله وبحمده","💛 اللهم صلِّ وسلم على نبينا محمد","🌙 لا إله إلا الله"];let i=store.get("dhikrIndex",0);if(!Number.isInteger(i)||i<0)i=0;i%=msgs.length;const box=$("reminder"),msg=$("reminderMsg");msg.textContent=msgs[i];store.set("dhikrIndex",(i+1)%msgs.length);const hide=()=>box.classList.remove("show");setTimeout(()=>box.classList.add("show"),450);$("reminderClose").onclick=hide;setTimeout(hide,10000)})();
-applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderCats();renderReviews();if(store.get("orderAlerts",false)||store.get("owner",false))registerServiceWorker();pollNewOrders();document.addEventListener("visibilitychange",()=>{if(!document.hidden)pollNewOrders()});addEventListener("online",()=>{pollNewOrders();retryPendingOrders()});retryPendingOrders();setTimeout(renderGrid,350);sbLoad();addEventListener("scroll",()=>{$("toTop").style.display=scrollY>700?"block":"none"},{passive:true});
+applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderCats();renderReviews();renderReorderBar();registerServiceWorker();
+let deferredInstall=null;
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;const b=$("btnInstall");if(b)b.classList.add("show")});
+addEventListener("appinstalled",()=>{deferredInstall=null;const b=$("btnInstall");if(b)b.classList.remove("show");bumpEvent("install")});
+{const b=$("btnInstall");if(b)b.onclick=async()=>{if(!deferredInstall){toast("من قائمة المتصفح اختار «إضافة إلى الشاشة الرئيسية»");return}deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;b.classList.remove("show")}}pollNewOrders();document.addEventListener("visibilitychange",()=>{if(!document.hidden)pollNewOrders()});addEventListener("online",()=>{pollNewOrders();retryPendingOrders()});retryPendingOrders();setTimeout(renderGrid,350);sbLoad();addEventListener("scroll",()=>{$("toTop").style.display=scrollY>700?"block":"none"},{passive:true});
 </script>
 </body>
 </html>

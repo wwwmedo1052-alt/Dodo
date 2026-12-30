@@ -1,13 +1,52 @@
-/* مطبخ دودو — Service Worker للإشعارات فقط.
-   لا يوجد fetch handler عمدًا: لا نخزّن المنيو في كاش حتى لا تظهر نسخة قديمة.
+/* مطبخ دودو — Service Worker: إشعارات + كاش آمن للتثبيت كتطبيق.
+   الصفحة نفسها network-first دايمًا: النسخة الجديدة توصل أول ما النت موجود،
+   والكاش بديل احتياطي بس لو النت قطع. الأصول الثابتة cache-first مع تحديث خلفي.
    استقبال push والموقع مقفول يحتاج أيضًا اشتراك PushManager بمفتاح VAPID
    وخادمًا يرسل الإشعار (انظر PUSH_NOTIFICATIONS.md). هذا الملف وحده لا يرسل شيئًا. */
 self.addEventListener("install", (event) => {
-  event.waitUntil(self.skipWaiting());
+  event.waitUntil((async () => {
+    try { const c = await caches.open("dodo-v2"); await c.addAll(["./manifest.json", "./logo.svg", "./qr.svg", "./icon.svg"]); } catch (e) {}
+    await self.skipWaiting();
+  })());
 });
 
+const CACHE = "dodo-v2";
+const CORE = ["./", "./index.html", "./manifest.json", "./logo.svg", "./qr.svg", "./icon.svg"];
+
 self.addEventListener("activate", (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)));
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener("fetch", (event) => {
+  const req = event.request;
+  if (req.method !== "GET") return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return; // صور وSupabase وخطوط: شبكة مباشرة
+  if (req.mode === "navigate" || url.pathname.endsWith("/") || url.pathname.endsWith(".html")) {
+    // network-first: ما نحبسش نسخة قديمة أبدًا
+    event.respondWith((async () => {
+      try {
+        const fresh = await fetch(req);
+        const cache = await caches.open(CACHE);
+        cache.put("./index.html", fresh.clone());
+        return fresh;
+      } catch (e) {
+        const cache = await caches.open(CACHE);
+        return (await cache.match("./index.html")) || Response.error();
+      }
+    })());
+    return;
+  }
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const hit = await cache.match(req);
+    const net = fetch(req).then((res) => { if (res.ok) cache.put(req, res.clone()); return res; }).catch(() => hit);
+    return hit || net;
+  })());
 });
 
 function notificationFromPayload(raw) {

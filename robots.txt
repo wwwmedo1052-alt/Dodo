@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://wwwmedo1052-alt.github.io/Dodo/sitemap.xml
