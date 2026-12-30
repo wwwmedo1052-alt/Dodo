@@ -1211,7 +1211,7 @@ function renderHero(){
   $("offerBanner").innerHTML=settings.offer?(()=>{const m=String(settings.offer).match(/(\d+(?:\.\d+)?)\s*(%|٪)/);const d=m?`<span class="discount-badge">خصم ${esc(m[1])}%</span>`:(/خصم/.test(settings.offer)?`<span class="discount-badge">خصم</span>`:"");return `<div class="banner offer">${d}🎁 ${esc(settings.offer)}</div>`})():"";
 }
 const searchCache=new WeakMap();
-function normSearch(s){return String(s||"").toLowerCase().replace(/[\u064B-\u0652\u0640]/g,"").replace(/[إأآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/ؤ/g,"و").replace(/ئ/g,"ي").replace(/ء/g,"").replace(/[^\p{L}\p{N}\s]/gu," ").split(/\s+/).filter(Boolean).map(w=>{const m=w.match(/^(?:وال|بال|فال|كال|لل|ال)(.+)$/);return m&&m[1].length>=3?m[1]:w}).join(" ")}
+function normSearch(s){return String(s||"").toLowerCase().replace(/[\u064B-\u0652\u0640]/g,"").replace(/[إأآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/ؤ/g,"و").replace(/ئ/g,"ي").replace(/ء/g,"").replace(/[^\p{L}\p{N}\s]/gu," ").split(/\s+/).filter(Boolean).map(w=>{const m=w.match(/^(?:وال|بال|فال|كال|لل|ال)(.+)$/);let r=m&&m[1].length>=3?m[1]:w;if(r.length>3&&r.endsWith("ه"))r=r.slice(0,-1);return r}).join(" ")}
 function itemSearchText(i){let t=searchCache.get(i);if(t===undefined){t=normSearch(i.name+" "+i.category+" "+(i.description||""));searchCache.set(i,t)}return t}
 function visibleItems(){
   const words=normSearch(query).split(" ").filter(Boolean);
