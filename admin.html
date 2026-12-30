@@ -1855,7 +1855,6 @@ function renderAdminCore(){
   const top={};orders.forEach(o=>o.lines.forEach(l=>top[l.name]=(top[l.name]||0)+l.qty));manualSales.forEach(x=>top[x.name]=(top[x.name]||0)+(+x.qty||0));
   const topList=Object.entries(top).sort((a,b)=>b[1]-a[1]).slice(0,5);
   openSheet(`${xBtn}<h2>إعدادات وإدارة المنيو</h2><div class="sub">عدّل براحتك، وبعدين دوس حفظ التعديلات</div>
-  <div class="adm-warn">⚠️ تنبيه أمان: لوحة الإدارة من غير رقم سري بناء على طلب صاحب المطعم، فأي حد يفتحها يقدر يعدّل. الحماية الحقيقية لبيانات الطلبات والمنيو لازم تكون من إعدادات Supabase نفسها (صلاحيات RLS وحساب إدارة حقيقي)، وخطواتها مكتوبة في ملف SECURITY.md في مستودع المنيو.</div>
   <div class="adm-sec adm-savebar" style="position:sticky;top:0;z-index:5"><button class="btn green full" id="saveAllBtn" type="button" style="font-size:17px;padding:14px" onclick="saveAllEdits(this)">💾 حفظ التعديلات</button>
     <div id="saveStatus" style="font-size:12.5px;color:var(--muted);margin-top:8px;text-align:center">${esc(syncStatus)}</div></div>
   <div class="adm-sec"><h3>📊 التقارير</h3><div class="stats">
@@ -2038,7 +2037,7 @@ addEventListener("online",flushPendingVisits);
 (function(){const msgs=["🤲 صلِّ على أشرف الخلق ﷺ","🌿 استغفر الله العظيم وأتوب إليه","✨ سبحان الله وبحمده","💛 اللهم صلِّ وسلم على نبينا محمد","🌙 لا إله إلا الله"];let i=store.get("dhikrIndex",0);if(!Number.isInteger(i)||i<0)i=0;i%=msgs.length;const box=$("reminder"),msg=$("reminderMsg");msg.textContent=msgs[i];store.set("dhikrIndex",(i+1)%msgs.length);const hide=()=>box.classList.remove("show");setTimeout(()=>box.classList.add("show"),450);$("reminderClose").onclick=hide;setTimeout(hide,10000)})();
 applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderCats();renderReviews();renderReorderBar();registerServiceWorker();openAdmin();
 /* Auto-update: if a newer version is published, reload once to fetch it. */
-(function(){const V="20261230aa";
+(function(){const V="20261230ab";
   if("serviceWorker" in navigator){let reloaded=false;
     navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded)return;reloaded=true;location.reload()});
     navigator.serviceWorker.getRegistration().then(r=>{if(r)r.update()}).catch(()=>{})}
