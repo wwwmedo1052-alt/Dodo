@@ -891,7 +891,7 @@ const storedSettings=store.get("settings",{});let settings=Object.assign({},DEF_
    1) صورة مرفوعة من الإدارة بعد IMG_EPOCH فقط (customImgAt حديث)
    2) صورة الصنف الأصلية في DEFAULT_ITEMS بنفس الاسم ثم الـid
    3) صورة Supabase للأصناف الجديدة غير المعروفة فقط  4) اللوجو آخر بديل. */
-const IMG_EPOCH=Date.parse("2026-12-30T14:04:00+02:00");
+const IMG_EPOCH=Date.parse("2026-12-30T14:10:00+02:00");
 const normName=s=>String(s||"").trim().replace(/[\u064B-\u0652]/g,"").replace(/[إأآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/\s+/g," ");
 const defaultByName=name=>DEFAULT_ITEMS.find(x=>normName(x.name)===normName(name));
 const defaultById=id=>DEFAULT_ITEMS.find(x=>x.id===id);
@@ -908,7 +908,7 @@ function canonicalImg(id,name,remoteImg,customImg,customImgAt){
    مصغرة الإدارة = صورة المينيو بالظبط مهما كان في localStorage أو Supabase. */
 const itemImg=i=>canonicalImg(i.id,i.name,i.img,i.customImg?i.img:null,i.customImgAt);
 let items=store.get("items",null)||JSON.parse(JSON.stringify(DEFAULT_ITEMS));
-if(store.get("imgFixVersion","")!=="3"){items.forEach(i=>{if(!freshCustom(i.img,i.customImgAt)){i.customImg=false;delete i.customImgAt}});store.set("imgFixVersion","3");store.set("items",items)}
+if(store.get("imgFixVersion","")!=="4"){items.forEach(i=>{if(!freshCustom(i.img,i.customImgAt)){i.customImg=false;delete i.customImgAt;const d=defaultByName(i.name)||defaultById(i.id);if(d)i.img=d.img}});store.set("imgFixVersion","4");store.set("items",items)}
 items.forEach(i=>{const d=defaultByName(i.name);if(d)i.id=d.id;i.img=canonicalImg(i.id,i.name,i.img,i.customImg?i.img:null,i.customImgAt);i.customImg=freshCustom(i.img,i.customImgAt)});
 const menuImagesVersion="2026-12-29-sections-v1";if(store.get("menuImagesVersion","")!==menuImagesVersion){items.forEach(i=>{const d=defaultByName(i.name);if(d){i.posX=d.posX;i.posY=d.posY}});store.set("menuImagesVersion",menuImagesVersion)}
 const CAT_FIXES=[[/رز معمر/,"الطواجن والمتبل"],[/بطاطس طبيخ/,"الطواجن والمتبل"],[/سمك مقلي/,"الوجبات"]];
@@ -1768,7 +1768,7 @@ addEventListener("online",flushPendingVisits);
 (function(){const msgs=["🤲 صلِّ على أشرف الخلق ﷺ","🌿 استغفر الله العظيم وأتوب إليه","✨ سبحان الله وبحمده","💛 اللهم صلِّ وسلم على نبينا محمد","🌙 لا إله إلا الله"];let i=store.get("dhikrIndex",0);if(!Number.isInteger(i)||i<0)i=0;i%=msgs.length;const box=$("reminder"),msg=$("reminderMsg");msg.textContent=msgs[i];store.set("dhikrIndex",(i+1)%msgs.length);const hide=()=>box.classList.remove("show");setTimeout(()=>box.classList.add("show"),450);$("reminderClose").onclick=hide;setTimeout(hide,10000)})();
 applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderCats();renderReviews();renderReorderBar();registerServiceWorker();
 /* Auto-update: if a newer version is published, reload once to fetch it. */
-(function(){const V="20261230y";
+(function(){const V="20261230z";
   if("serviceWorker" in navigator){let reloaded=false;
     navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded)return;reloaded=true;location.reload()});
     navigator.serviceWorker.getRegistration().then(r=>{if(r)r.update()}).catch(()=>{})}
