@@ -280,6 +280,8 @@ body[data-occasion="ramadan"] .sec h2{color:#ffe9a8;text-shadow:0 2px 10px rgba(
 .reminder button{top:50%;transform:translateY(-50%);inset-inline-end:7px;width:40px;height:40px;background:rgba(230,201,106,.18);border:1px solid rgba(230,201,106,.55);font-size:17px}
 body.cart-open .reminder{bottom:calc(168px + env(safe-area-inset-bottom))}
 @media(prefers-reduced-motion:reduce){.reminder{transition:none;transform:none}}
+.reminder{width:fit-content;max-width:calc(100vw - 28px);inset-inline:0;margin-inline:auto;white-space:nowrap}
+@media(max-width:420px){.reminder{white-space:normal;text-align:center}}
 </style>
 
 <style id="ui-polish-v1">
@@ -1773,11 +1775,11 @@ async function flushPendingVisits(){
 })();
 addEventListener("online",flushPendingVisits);
 
-(function(){const msgs=["🤲 صلِّ على أشرف الخلق ﷺ","🌿 استغفر الله العظيم وأتوب إليه","✨ سبحان الله وبحمده","💛 اللهم صلِّ وسلم على نبينا محمد","🌙 لا إله إلا الله"];let i=store.get("dhikrIndex",0);if(!Number.isInteger(i)||i<0)i=0;i%=msgs.length;const box=$("reminder"),msg=$("reminderMsg");msg.textContent=msgs[i];store.set("dhikrIndex",(i+1)%msgs.length);const hide=()=>box.classList.remove("show");if(!sessionStorage.getItem("dodo_dhikr_shown")){sessionStorage.setItem("dodo_dhikr_shown","1");setTimeout(()=>box.classList.add("show"),2200);setTimeout(hide,11200)}
+(function(){const msgs=["🤲 صلِّ على أشرف الخلق ﷺ","🌿 استغفر الله العظيم وأتوب إليه","✨ سبحان الله وبحمده","💛 اللهم صلِّ وسلم على نبينا محمد","🌙 لا إله إلا الله"];let i=store.get("dhikrIndex",0);if(!Number.isInteger(i)||i<0)i=0;i%=msgs.length;const box=$("reminder"),msg=$("reminderMsg");msg.textContent=msgs[i];store.set("dhikrIndex",(i+1)%msgs.length);const hide=()=>box.classList.remove("show");if(!sessionStorage.getItem("dodo_dhikr_shown")){sessionStorage.setItem("dodo_dhikr_shown","1");box.classList.add("show");setTimeout(hide,9000)}
 $("reminderClose").onclick=e=>{e.stopPropagation();hide()}})();
 applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderReviews();renderReorderBar();registerServiceWorker();
 /* Auto-update: if a newer version is published, reload once to fetch it. */
-(function(){const V="20261230af";
+(function(){const V="20261230ag";
   if("serviceWorker" in navigator){let reloaded=false;
     navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded)return;reloaded=true;location.reload()});
     navigator.serviceWorker.getRegistration().then(r=>{if(r)r.update()}).catch(()=>{})}
