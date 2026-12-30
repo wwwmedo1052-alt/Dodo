@@ -925,6 +925,10 @@ const normName=s=>String(s||"").trim().replace(/[\u064B-\u0652]/g,"").replace(/[
 const defaultByName=(name,cat)=>DEFAULT_ITEMS.find(x=>normName(x.name)===normName(name)&&(!cat||x.category===cat))||DEFAULT_ITEMS.find(x=>normName(x.name)===normName(name));
 const defaultById=id=>DEFAULT_ITEMS.find(x=>x.id===id);
 const freshCustom=(img,at)=>!!(img&&String(img).startsWith("data:")&&at&&Date.parse(at)>IMG_EPOCH);
+/* ختم رفع الصورة بيتنقل مع image_url في المزامنة عشان العميل يعرف إنها صورة محمد المرفوعة
+   مش صورة قديمة، ويتشال قبل العرض. من غير ختم حديث الصورة الأصلية تفضل ثابتة. */
+const stampCustom=(img,at)=>freshCustom(img,at)?img+"#dodoCustomAt="+encodeURIComponent(at):img;
+const parseStamped=img=>{const s=String(img||"");const m=s.match(/#dodoCustomAt=([^#]+)$/);return m?{img:s.slice(0,m.index),at:decodeURIComponent(m[1])}:{img:s,at:null}};
 function canonicalImg(id,name,remoteImg,customImg,customImgAt,cat){
   if(freshCustom(customImg,customImgAt))return customImg;
   const d=defaultByName(name,cat)||defaultById(id);
@@ -1002,10 +1006,13 @@ async function sbLoad(){
     items=rows.map((r,idx)=>{
       const byName=defaultByName(r.name,r.category);
       const id=byName?byName.id:((r.sort_order>=1&&r.sort_order<=999)?r.sort_order:1000+idx);
-      const customPair=oldCustom[normName(r.name)]||null;const custom=customPair?customPair[0]:null;const customAt=customPair?customPair[1]:null;
+      const stamped=parseStamped(r.image_url);const remoteCustom=freshCustom(stamped.img,stamped.at)?[stamped.img,stamped.at]:null;
+      const localPair=oldCustom[normName(r.name)]||null;
+      const customPair=(remoteCustom&&(!localPair||Date.parse(remoteCustom[1])>=Date.parse(localPair[1])))?remoteCustom:localPair;
+      const custom=customPair?customPair[0]:null;const customAt=customPair?customPair[1]:null;
       return {id,name:r.name,price:Math.max(0,+r.price||0),category:r.category,description:r.description||"",available:r.is_available!==false,
         tags:[...(POPULAR.includes(id)?["popular"]:[]),...(NEW.includes(id)?["new"]:[])],
-        img:canonicalImg(id,r.name,r.image_url,custom,customAt,r.category),customImg:!!custom,customImgAt:customAt||undefined,
+        img:canonicalImg(id,r.name,stamped.img,custom,customAt,r.category),customImg:!!custom,customImgAt:customAt||undefined,
         posX:(oldPos[id]||[])[0],posY:(oldPos[id]||[])[1]};
     });
     fixCategories(items);
@@ -1025,7 +1032,7 @@ async function sbSyncMenuSettings(manual){
   finally{sbSyncBusy=false;if(sbSyncQueued){sbSyncQueued=false;sbSyncMenuSettings(false)}}
 }
 async function sbSyncMenuSettingsNow(manual){
-  const payload=[...new Map(items.map((i,idx)=>[sbUuid(i.id),{id:sbUuid(i.id),name:i.name,description:i.description||"",price:i.price,category:i.category,image_url:itemImg(i)||null,is_available:i.available!==false,sort_order:i.id}])).values()];
+  const payload=[...new Map(items.map((i,idx)=>[sbUuid(i.id),{id:sbUuid(i.id),name:i.name,description:i.description||"",price:i.price,category:i.category,image_url:stampCustom(itemImg(i),i.customImgAt)||null,is_available:i.available!==false,sort_order:i.id}])).values()];
   /* ابعت الأصناف على دفعات صغيرة عشان قاعدة البيانات ما تعملش timeout */
   const chunks=[];let cur=[],curSize=0;
   for(const row of payload){const s=JSON.stringify(row).length;if(cur.length&&(curSize+s>45000||cur.length>=10)){chunks.push(cur);cur=[];curSize=0}cur.push(row);curSize+=s}
@@ -1779,7 +1786,7 @@ addEventListener("online",flushPendingVisits);
 $("reminderClose").onclick=e=>{e.stopPropagation();hide()}})();
 (function(){const tp=new URLSearchParams(location.search).get("themePreview");if(tp&&(tp==="auto"||tp==="none"||OCCASIONS[tp]))store.set("occasionPreview",tp)})();applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderReviews();renderReorderBar();registerServiceWorker();
 /* Auto-update: if a newer version is published, reload once to fetch it. */
-(function(){const V="20261230ap";
+(function(){const V="20261230aq";
   if("serviceWorker" in navigator){let reloaded=false;
     navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded)return;reloaded=true;location.reload()});
     navigator.serviceWorker.getRegistration().then(r=>{if(r)r.update()}).catch(()=>{})}
