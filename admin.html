@@ -825,7 +825,7 @@ button,.chip,.card .ph,a{-webkit-tap-highlight-color:transparent;touch-action:ma
 body.adminPage .wrap,body.adminPage .cartbar,body.adminPage .wafloat,body.adminPage #toTop,body.adminPage .reminder{display:none!important}
 body.adminPage{background:var(--cream)}
 body.adminPage .overlay{position:static;display:block;background:none;padding:0}
-body.adminPage .sheet{max-width:860px;margin:0 auto;max-height:none;min-height:100dvh;border-radius:0;box-shadow:none;padding:14px 14px calc(20px + env(safe-area-inset-bottom))}
+body.adminPage .sheet{animation:none;max-width:860px;margin:0 auto;max-height:none;min-height:100dvh;border-radius:0;box-shadow:none;padding:14px 14px calc(20px + env(safe-area-inset-bottom))}
 body.adminPage .sheet .x{display:none}
 .admTabs{position:sticky;top:0;z-index:20;display:flex;gap:7px;overflow-x:auto;padding:10px 2px;background:var(--cream);scrollbar-width:none}
 .admTabs::-webkit-scrollbar{display:none}
@@ -1842,7 +1842,8 @@ function unlockAdmin(){
   renderAdmin();retryPendingOrders();Promise.all([sbLoadInventorySales().then(()=>sbLoadOrders()),sbLoadVisits()]).then(()=>{if(adminUnlocked)renderAdmin()});
 }
 const STATUSES=["استلمنا","بيتحضر","خرج للتوصيل","وصل","اتلغى"];
-function renderAdmin(){const _r=renderAdminCore();admDecorate();return _r}
+let _admRenderQueued=false;
+function renderAdmin(){if(_admRenderQueued)return;_admRenderQueued=true;requestAnimationFrame(()=>{_admRenderQueued=false;const sh=$("sheet"),st=sh?sh.scrollTop:0,ws=window.scrollY;renderAdminCore();admDecorate();if(sh)sh.scrollTop=st;window.scrollTo(0,ws)})}
 function admDecorate(){
   const sh=$("sheet");if(!sh||sh.querySelector(".admTabs")){admApplyTab();return}
   const head=document.createElement("div");
@@ -2048,7 +2049,7 @@ addEventListener("online",flushPendingVisits);
 (function(){const msgs=["🤲 صلِّ على أشرف الخلق ﷺ","🌿 استغفر الله العظيم وأتوب إليه","✨ سبحان الله وبحمده","💛 اللهم صلِّ وسلم على نبينا محمد","🌙 لا إله إلا الله"];let i=store.get("dhikrIndex",0);if(!Number.isInteger(i)||i<0)i=0;i%=msgs.length;const box=$("reminder"),msg=$("reminderMsg");msg.textContent=msgs[i];store.set("dhikrIndex",(i+1)%msgs.length);const hide=()=>box.classList.remove("show");setTimeout(()=>box.classList.add("show"),450);$("reminderClose").onclick=hide;setTimeout(hide,10000)})();
 applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderCats();renderReviews();renderReorderBar();registerServiceWorker();openAdmin();
 /* Auto-update: if a newer version is published, reload once to fetch it. */
-(function(){const V="20261230aj";
+(function(){const V="20261230ak";
   if("serviceWorker" in navigator){let reloaded=false;
     navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded)return;reloaded=true;location.reload()});
     navigator.serviceWorker.getRegistration().then(r=>{if(r)r.update()}).catch(()=>{})}
