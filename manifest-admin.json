@@ -1,0 +1,17 @@
+{
+ "name": "إدارة مطبخ دودو",
+ "short_name": "إدارة دودو",
+ "description": "لوحة إدارة مينيو ومخزون ومبيعات مطبخ دودو",
+ "lang": "ar",
+ "dir": "rtl",
+ "start_url": "./admin.html",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#f7f1dd",
+ "theme_color": "#0e3a1f",
+ "icons": [
+  {"src": "icon.svg", "sizes": "192x192", "type": "image/svg+xml", "purpose": "any"},
+  {"src": "icon.svg", "sizes": "512x512", "type": "image/svg+xml", "purpose": "maskable"},
+  {"src": "logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
+ ]
+}
