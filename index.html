@@ -1194,7 +1194,7 @@ async function ensurePushSubscription(){
     if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:appKey});
     const subJson=sub.toJSON();store.set("pushSubscription",subJson);
     const saved=await sb("push_subscriptions","POST",{endpoint:sub.endpoint,p256dh:subJson.keys&&subJson.keys.p256dh,auth:subJson.keys&&subJson.keys.auth,user_agent:navigator.userAgent},"return=minimal");
-    const dup=String(window.lastSbError||"").startsWith("409");
+    const dup=/\b409\b/.test(String(window.lastSbError||""));
     return{ok:saved!==null||dup,reason:(saved!==null||dup)?"subscribed":"subscription-not-saved"};
   }catch(e){return{ok:false,reason:String(e&&e.message||e)}}
 }
@@ -1789,7 +1789,7 @@ addEventListener("online",flushPendingVisits);
 $("reminderClose").onclick=e=>{e.stopPropagation();hide()}})();
 (function(){const tp=new URLSearchParams(location.search).get("themePreview");if(tp&&(tp==="auto"||tp==="none"||OCCASIONS[tp]))store.set("occasionPreview",tp)})();applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderReviews();renderReorderBar();registerServiceWorker();
 /* Auto-update: if a newer version is published, reload once to fetch it. */
-(function(){const V="20261231d";
+(function(){const V="20261231e";
   if("serviceWorker" in navigator){let reloaded=false;
     navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded)return;reloaded=true;location.reload()});
     navigator.serviceWorker.getRegistration().then(r=>{if(r)r.update()}).catch(()=>{})}
