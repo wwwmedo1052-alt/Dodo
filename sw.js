@@ -5,12 +5,12 @@
    وخادمًا يرسل الإشعار (انظر PUSH_NOTIFICATIONS.md). هذا الملف وحده لا يرسل شيئًا. */
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
-    try { const c = await caches.open("dodo-v18"); await c.addAll(["./manifest.json", "./manifest-admin.json", "./admin.html", "./logo.svg", "./qr.svg", "./icon.svg"]); } catch (e) {}
+    try { const c = await caches.open("dodo-v19"); await c.addAll(["./manifest.json", "./manifest-admin.json", "./admin.html", "./logo.svg", "./qr.svg", "./icon.svg"]); } catch (e) {}
     await self.skipWaiting();
   })());
 });
 
-const CACHE = "dodo-v18";
+const CACHE = "dodo-v19";
 const CORE = ["./", "./index.html", "./admin.html", "./manifest.json", "./manifest-admin.json", "./manifest-admin.json", "./admin.html", "./logo.svg", "./qr.svg", "./icon.svg"];
 
 self.addEventListener("activate", (event) => {
@@ -29,15 +29,16 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.endsWith("/version.json")) return; // رقم النسخة من الشبكة دايمًا، ممنوع كاش
   if (req.mode === "navigate" || url.pathname.endsWith("/") || url.pathname.endsWith(".html")) {
     // network-first: ما نحبسش نسخة قديمة أبدًا
+    const pageKey = url.pathname.endsWith("/admin.html") ? "./admin.html" : "./index.html";
     event.respondWith((async () => {
       try {
         const fresh = await fetch(req);
         const cache = await caches.open(CACHE);
-        cache.put("./index.html", fresh.clone());
+        cache.put(pageKey, fresh.clone());
         return fresh;
       } catch (e) {
         const cache = await caches.open(CACHE);
-        return (await cache.match("./index.html")) || Response.error();
+        return (await cache.match(pageKey)) || (await cache.match("./index.html")) || Response.error();
       }
     })());
     return;

@@ -891,7 +891,7 @@ const storedSettings=store.get("settings",{});let settings=Object.assign({},DEF_
    1) صورة مرفوعة من الإدارة بعد IMG_EPOCH فقط (customImgAt حديث)
    2) صورة الصنف الأصلية في DEFAULT_ITEMS بنفس الاسم ثم الـid
    3) صورة Supabase للأصناف الجديدة غير المعروفة فقط  4) اللوجو آخر بديل. */
-const IMG_EPOCH=Date.parse("2026-12-30T13:55:00+02:00");
+const IMG_EPOCH=Date.parse("2026-12-30T14:04:00+02:00");
 const normName=s=>String(s||"").trim().replace(/[\u064B-\u0652]/g,"").replace(/[إأآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/\s+/g," ");
 const defaultByName=name=>DEFAULT_ITEMS.find(x=>normName(x.name)===normName(name));
 const defaultById=id=>DEFAULT_ITEMS.find(x=>x.id===id);
@@ -904,8 +904,11 @@ function canonicalImg(id,name,remoteImg,customImg,customImgAt){
   if(remoteImg&&/^https:\/\//.test(remoteImg))return remoteImg;
   return LOGO;
 }
+/* صورة العرض تُحسب لحظة الرسم دايمًا، مش من حالة items المخزنة:
+   مصغرة الإدارة = صورة المينيو بالظبط مهما كان في localStorage أو Supabase. */
+const itemImg=i=>canonicalImg(i.id,i.name,i.img,i.customImg?i.img:null,i.customImgAt);
 let items=store.get("items",null)||JSON.parse(JSON.stringify(DEFAULT_ITEMS));
-if(store.get("imgFixVersion","")!=="2"){items.forEach(i=>{if(!freshCustom(i.img,i.customImgAt)){i.customImg=false;delete i.customImgAt}});store.set("imgFixVersion","2");store.set("items",items)}
+if(store.get("imgFixVersion","")!=="3"){items.forEach(i=>{if(!freshCustom(i.img,i.customImgAt)){i.customImg=false;delete i.customImgAt}});store.set("imgFixVersion","3");store.set("items",items)}
 items.forEach(i=>{const d=defaultByName(i.name);if(d)i.id=d.id;i.img=canonicalImg(i.id,i.name,i.img,i.customImg?i.img:null,i.customImgAt);i.customImg=freshCustom(i.img,i.customImgAt)});
 const menuImagesVersion="2026-12-29-sections-v1";if(store.get("menuImagesVersion","")!==menuImagesVersion){items.forEach(i=>{const d=defaultByName(i.name);if(d){i.posX=d.posX;i.posY=d.posY}});store.set("menuImagesVersion",menuImagesVersion)}
 const CAT_FIXES=[[/رز معمر/,"الطواجن والمتبل"],[/بطاطس طبيخ/,"الطواجن والمتبل"],[/سمك مقلي/,"الوجبات"]];
@@ -978,7 +981,7 @@ async function sbLoad(){
     });
     items.forEach(i=>{if(i.name==="سلطة تونة"){i.category="سلطات";i.price=290}});fixCategories(items);
     items=[...new Map(items.map(i=>[i.id,i])).values()].sort((a,b)=>a.id-b.id);
-    renderGrid();
+    renderGrid();if(adminUnlocked)renderAdmin();
   }
 }
 
@@ -992,7 +995,7 @@ async function sbSyncMenuSettings(manual){
   finally{sbSyncBusy=false;if(sbSyncQueued){sbSyncQueued=false;sbSyncMenuSettings(false)}}
 }
 async function sbSyncMenuSettingsNow(manual){
-  const payload=[...new Map(items.map((i,idx)=>[sbUuid(i.id),{id:sbUuid(i.id),name:i.name,description:i.description||"",price:i.price,category:i.category,image_url:i.img||null,is_available:i.available!==false,sort_order:i.id}])).values()];
+  const payload=[...new Map(items.map((i,idx)=>[sbUuid(i.id),{id:sbUuid(i.id),name:i.name,description:i.description||"",price:i.price,category:i.category,image_url:itemImg(i)||null,is_available:i.available!==false,sort_order:i.id}])).values()];
   /* ابعت الأصناف على دفعات صغيرة عشان قاعدة البيانات ما تعملش timeout */
   const chunks=[];let cur=[],curSize=0;
   for(const row of payload){const s=JSON.stringify(row).length;if(cur.length&&(curSize+s>45000||cur.length>=10)){chunks.push(cur);cur=[];curSize=0}cur.push(row);curSize+=s}
@@ -1443,7 +1446,7 @@ function renderGrid(){
   const list=visibleItems(),show=list.slice(0,limit);
   const sh=$("sectionHead");if(sh)sh.innerHTML=`<h2>${esc(query?`نتائج البحث عن «${query}»`:cat)}</h2><span>${list.length} صنف</span>`;
   $("grid").innerHTML=show.map(i=>{const un=i.available===false;return `<article class="card${un?" unavailable":""}"${un?' aria-disabled="true"':""}>
-    <div class="ph" onclick="openItem(${i.id})"><img src="${esc(i.img)}" data-img-id="${i.id}" alt="${esc(i.name)}" style="object-position:${imgPos(i)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" width="520" height="390" onerror="imgFallback(this)"><span class="badges">${tagHtml(i)}</span>${un?'<span class="unavail">غير متوفر</span>':""}</div>
+    <div class="ph" onclick="openItem(${i.id})"><img src="${esc(itemImg(i))}" data-img-id="${i.id}" alt="${esc(i.name)}" style="object-position:${imgPos(i)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" width="520" height="390" onerror="imgFallback(this)"><span class="badges">${tagHtml(i)}</span>${un?'<span class="unavail">غير متوفر</span>':""}</div>
     <div class="bd"><span class="cat">${esc(i.category)}</span><h3>${esc(i.name)}</h3>
     <div class="price">${i.price} جنيه</div>
     ${canSpice(i)?spiceSeg(i.id,cardSpice[i.id]||"بارد",un):""}
@@ -1493,7 +1496,7 @@ function setDetailSpice(v){detailSpice=v;if(detailItemId!=null){cardSpice[detail
 function openItem(id){
   const i=itemById(id);if(!i)return;const un=i.available===false;detailQty=1;detailItemId=id;detailSpice=cardSpice[id]||"بارد";
   const extras=items.filter(x=>x.category==="الإضافات"&&x.available!==false);
-  openSheet(`${xBtn}<div class="bigWrap${un?" unavailable":""}"><img class="bigimg" src="${esc(i.img)}" data-img-id="${i.id}" alt="${esc(i.name)}" style="object-position:${imgPos(i)}" referrerpolicy="no-referrer" onerror="imgFallback(this)">${un?'<span class="unavail">غير متوفر</span>':""}</div>
+  openSheet(`${xBtn}<div class="bigWrap${un?" unavailable":""}"><img class="bigimg" src="${esc(itemImg(i))}" data-img-id="${i.id}" alt="${esc(i.name)}" style="object-position:${imgPos(i)}" referrerpolicy="no-referrer" onerror="imgFallback(this)">${un?'<span class="unavail">غير متوفر</span>':""}</div>
     <h2>${esc(i.name)}</h2><div class="sub">${esc(i.category)} ${tagHtml(i)}</div>
     <p style="margin:0">${esc(i.description||"")}</p>
     <div style="font-weight:800;color:var(--green);font-size:19px;margin-top:8px">${i.price} جنيه</div>
@@ -1628,7 +1631,7 @@ function updateCheckoutSteps(){if(!$("coStep1"))return;const stage=checkoutReady
 function renderCartLines(){
   $("cartLines").innerHTML=cart.map((l,idx)=>{const i=itemById(l.id);if(!i)return"";
     const ex=(l.extras||[]).map(x=>itemById(x)?.name).filter(Boolean).join("، ");
-    return `<div class="line"><img src="${esc(i.img)}" data-img-id="${i.id}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="imgFallback(this)"><div class="grow"><b>${esc(i.name)}</b>
+    return `<div class="line"><img src="${esc(itemImg(i))}" data-img-id="${i.id}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="imgFallback(this)"><div class="grow"><b>${esc(i.name)}</b>
     ${ex?`<div style="font-size:11.5px;color:var(--muted)">إضافات: ${esc(ex)}</div>`:""}${canSpice(i)?`<label style="font-size:12px">عايزه سبايسي؟ <select onchange="cart[${idx}].spice=this.value;cardSpice[${l.id}]=this.value;saveAll();renderGrid()"><option value="بارد" ${l.spice!=="حار"?"selected":""}>لا، من غير شطة</option><option value="حار" ${l.spice==="حار"?"selected":""}>أيوه، حراق 🌶️</option></select></label>`:""}
     <input class="noteinp" placeholder="ملاحظة على الصنف" value="${esc(l.note||"")}" onchange="cart[${idx}].note=this.value;saveAll()">
     <div class="qtyrow" style="justify-content:flex-start;gap:10px"><button class="qbtn" onclick="lineQty(${idx},-1)" aria-label="نقص">−</button><b>${l.qty}</b><button class="qbtn" onclick="lineQty(${idx},1)" aria-label="زوّد">+</button><button type="button" class="delLine" onclick="removeLine(${idx})">حذف 🗑</button></div></div>
@@ -1765,7 +1768,7 @@ addEventListener("online",flushPendingVisits);
 (function(){const msgs=["🤲 صلِّ على أشرف الخلق ﷺ","🌿 استغفر الله العظيم وأتوب إليه","✨ سبحان الله وبحمده","💛 اللهم صلِّ وسلم على نبينا محمد","🌙 لا إله إلا الله"];let i=store.get("dhikrIndex",0);if(!Number.isInteger(i)||i<0)i=0;i%=msgs.length;const box=$("reminder"),msg=$("reminderMsg");msg.textContent=msgs[i];store.set("dhikrIndex",(i+1)%msgs.length);const hide=()=>box.classList.remove("show");setTimeout(()=>box.classList.add("show"),450);$("reminderClose").onclick=hide;setTimeout(hide,10000)})();
 applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderCats();renderReviews();renderReorderBar();registerServiceWorker();
 /* Auto-update: if a newer version is published, reload once to fetch it. */
-(function(){const V="20261230x";
+(function(){const V="20261230y";
   if("serviceWorker" in navigator){let reloaded=false;
     navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded)return;reloaded=true;location.reload()});
     navigator.serviceWorker.getRegistration().then(r=>{if(r)r.update()}).catch(()=>{})}
