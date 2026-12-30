@@ -2126,18 +2126,36 @@ async function sbPushCost(k){
   const parts=k.split("|");
   await sb("item_costs?on_conflict=cost_key","POST",{cost_key:k,item_name:parts[0]||k,category:parts.slice(1).join("|"),cost:+c,updated_at:new Date().toISOString()},"resolution=merge-duplicates,return=minimal");
 }
+let _costsSyncing=null;
 async function sbSyncCosts(){
-  const rows=await sb("item_costs?select=*");
-  if(!Array.isArray(rows))return false;
-  let changed=false;
-  rows.forEach(r=>{if(itemCosts[r.cost_key]==null){itemCosts[r.cost_key]=+r.cost;changed=true}});
-  const localKeys=Object.keys(itemCosts);
-  if(localKeys.length){
-    const payload=localKeys.map(k=>{const parts=k.split("|");return{cost_key:k,item_name:parts[0]||k,category:parts.slice(1).join("|"),cost:+itemCosts[k],updated_at:new Date().toISOString()}});
-    for(let i=0;i<payload.length;i+=50)await sb("item_costs?on_conflict=cost_key","POST",payload.slice(i,i+50),"resolution=merge-duplicates,return=minimal");
-  }
-  if(changed){saveAll();if(adminUnlocked)renderAdmin()}
-  return true;
+  if(_costsSyncing)return _costsSyncing;
+  _costsSyncing=(async()=>{
+    let rows=null;
+    for(let attempt=0;attempt<3&&!Array.isArray(rows);attempt++){
+      rows=await sb("item_costs?select=cost_key,cost");
+      if(!Array.isArray(rows)&&attempt<2)await new Promise(r=>setTimeout(r,800*(attempt+1)));
+    }
+    if(!Array.isArray(rows))return false;
+    const remote=Object.fromEntries(rows.map(r=>[r.cost_key,+r.cost]));
+    let changed=false;
+    rows.forEach(r=>{if(itemCosts[r.cost_key]==null){itemCosts[r.cost_key]=+r.cost;changed=true}});
+    /* ارفع المختلف أو الناقص بس: رفع الكل كل مرة كان بيولّع حدث
+       realtime ينده المزامنة تاني في حلقة لا نهائية تخنق الشبكة */
+    const payload=Object.keys(itemCosts)
+      .filter(k=>remote[k]==null||+remote[k]!==+itemCosts[k])
+      .map(k=>{const parts=k.split("|");return{cost_key:k,item_name:parts[0]||k,category:parts.slice(1).join("|"),cost:+itemCosts[k],updated_at:new Date().toISOString()}});
+    for(let i=0;i<payload.length;i+=25){
+      let ok=null;
+      for(let attempt=0;attempt<3&&ok===null;attempt++){
+        ok=await sb("item_costs?on_conflict=cost_key","POST",payload.slice(i,i+25),"resolution=merge-duplicates,return=minimal");
+        if(ok===null&&attempt<2)await new Promise(r=>setTimeout(r,800*(attempt+1)));
+      }
+      if(ok===null)return false;
+    }
+    if(changed){saveAll();if(adminUnlocked)renderAdmin()}
+    return true;
+  })();
+  try{return await _costsSyncing}finally{_costsSyncing=null}
 }
 function profitCalc(inPeriod){let profit=0,sales=0;const missing=new Set();
   orders.filter(o=>o.status!=="اتلغى"&&inPeriod(o.date)).forEach(o=>{sales++;(o.lines||[]).forEach(l=>{
@@ -2224,7 +2242,7 @@ addEventListener("online",flushPendingVisits);
 (function(){const msgs=["🤲 صلِّ على أشرف الخلق ﷺ","🌿 استغفر الله العظيم وأتوب إليه","✨ سبحان الله وبحمده","💛 اللهم صلِّ وسلم على نبينا محمد","🌙 لا إله إلا الله"];let i=store.get("dhikrIndex",0);if(!Number.isInteger(i)||i<0)i=0;i%=msgs.length;const box=$("reminder"),msg=$("reminderMsg");msg.textContent=msgs[i];store.set("dhikrIndex",(i+1)%msgs.length);const hide=()=>box.classList.remove("show");setTimeout(()=>box.classList.add("show"),450);$("reminderClose").onclick=hide;setTimeout(hide,10000)})();
 applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderCats();renderReviews();renderReorderBar();registerServiceWorker();openAdmin();
 /* Auto-update: if a newer version is published, reload once to fetch it. */
-(function(){const V="20261231f";
+(function(){const V="20261231g";
   if("serviceWorker" in navigator){let reloaded=false;
     navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded)return;reloaded=true;location.reload()});
     navigator.serviceWorker.getRegistration().then(r=>{if(r)r.update()}).catch(()=>{})}
