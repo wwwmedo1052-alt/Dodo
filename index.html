@@ -1160,8 +1160,9 @@ async function ensurePushSubscription(){
       if(!oldKey||oldKey.length!==appKey.length||oldKey.some((b,i)=>b!==appKey[i])){await sub.unsubscribe();sub=null}}
     if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:appKey});
     const subJson=sub.toJSON();store.set("pushSubscription",subJson);
-    const saved=await sb("push_subscriptions?on_conflict=endpoint","POST",{endpoint:sub.endpoint,p256dh:subJson.keys&&subJson.keys.p256dh,auth:subJson.keys&&subJson.keys.auth,user_agent:navigator.userAgent},"resolution=ignore-duplicates,return=minimal");
-    return{ok:saved!==null,reason:saved!==null?"subscribed":"subscription-not-saved"};
+    const saved=await sb("push_subscriptions","POST",{endpoint:sub.endpoint,p256dh:subJson.keys&&subJson.keys.p256dh,auth:subJson.keys&&subJson.keys.auth,user_agent:navigator.userAgent},"return=minimal");
+    const dup=String(window.lastSbError||"").startsWith("409");
+    return{ok:saved!==null||dup,reason:(saved!==null||dup)?"subscribed":"subscription-not-saved"};
   }catch(e){return{ok:false,reason:String(e&&e.message||e)}}
 }
 async function showOrderNotification(title,body){
@@ -1768,7 +1769,7 @@ addEventListener("online",flushPendingVisits);
 (function(){const msgs=["🤲 صلِّ على أشرف الخلق ﷺ","🌿 استغفر الله العظيم وأتوب إليه","✨ سبحان الله وبحمده","💛 اللهم صلِّ وسلم على نبينا محمد","🌙 لا إله إلا الله"];let i=store.get("dhikrIndex",0);if(!Number.isInteger(i)||i<0)i=0;i%=msgs.length;const box=$("reminder"),msg=$("reminderMsg");msg.textContent=msgs[i];store.set("dhikrIndex",(i+1)%msgs.length);const hide=()=>box.classList.remove("show");setTimeout(()=>box.classList.add("show"),450);$("reminderClose").onclick=hide;setTimeout(hide,10000)})();
 applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderCats();renderReviews();renderReorderBar();registerServiceWorker();
 /* Auto-update: if a newer version is published, reload once to fetch it. */
-(function(){const V="20261230ac";
+(function(){const V="20261230ad";
   if("serviceWorker" in navigator){let reloaded=false;
     navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded)return;reloaded=true;location.reload()});
     navigator.serviceWorker.getRegistration().then(r=>{if(r)r.update()}).catch(()=>{})}
