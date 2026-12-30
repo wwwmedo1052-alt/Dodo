@@ -754,7 +754,6 @@ body:not([data-occasion="ramadan"]) .hero .logo{width:56px;height:56px}
 footer img{width:52px;height:52px}
 #fName{font-size:22px;line-height:1.6;color:var(--dark)}
 .footContact{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 8px;line-height:1.8}
-#btnAdminFoot{display:inline-block!important;margin-top:10px;opacity:.75;font-size:12px;min-height:36px}
 /* floating circles proportionate */
 .wafloat{width:46px;height:46px}
 .wafloat svg{width:24px;height:24px}
@@ -840,7 +839,6 @@ footer img{width:52px;height:52px}
     <div id="fAddr">سوهاج، الشرق، بحري مستشفى الجامعة عند مشتل زهور الوادي</div>
     <div class="footContact"><span>واتساب</span> <span dir="ltr">01128453664</span> <span aria-hidden="true">|</span> <span>توصيل كل أماكن سوهاج والمحافظة</span></div>
     <div style="margin-top:10px"><button class="mini installBtn" id="btnInstall" type="button">ثبّت المنيو كتطبيق 📱</button></div>
-    <button class="mini" id="btnAdminFoot" style="margin-top:8px">إدارة المنيو</button>
   </footer>
 </div>
 <a class="wafloat" id="waFloat" target="_blank" rel="noopener" aria-label="واتساب"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.3Z"/></svg></a>
@@ -1855,26 +1853,16 @@ $("hLogo").src=LOGO;$("heroLogo").src=LOGO;$("fLogo").src=LOGO;
 $("btnCart").onclick=openCart;$("btnCartBar").onclick=openCart;
 $("btnOrderNow").onclick=()=>cart.length?openCart():document.getElementById("menu").scrollIntoView({behavior:"smooth"});
 $("btnReview").onclick=openReview;
-$("btnSettings").onclick=openAdmin;$("btnAdminFoot").onclick=openAdmin;
+$("btnSettings").onclick=openAdmin;
 const isAdminLink=new URLSearchParams(location.search).get("admin")==="1";
 if(isAdminLink){$("btnSettings").style.display="";openAdmin()}
-/* Admin entry: long-press (450ms, before Android WebView long-press cancels the
-   pointer) or 3 quick taps on either logo. Explicit entry always asks for PIN. */
-["hLogo","heroLogo"].forEach(id=>{const el=$(id);if(!el)return;let t=null,sx=0,sy=0,taps=[];
-  el.draggable=false;el.style.webkitTouchCallout="none";el.style.userSelect="none";el.style.webkitUserDrag="none";el.style.touchAction="none";
-  const fire=()=>{clearTimeout(t);t=null;if(navigator.vibrate)navigator.vibrate(30);openAdmin(true)};
-  const start=e=>{const p=e.touches?e.touches[0]:e;sx=p.clientX;sy=p.clientY;clearTimeout(t);t=setTimeout(fire,350)};
-  const move=e=>{const p=e.touches?e.touches[0]:e;if(Math.abs(p.clientX-sx)>14||Math.abs(p.clientY-sy)>14){clearTimeout(t);t=null}};
-  const stop=()=>{clearTimeout(t);t=null};
-  el.addEventListener("touchstart",e=>{e.preventDefault();start(e)},{passive:false});
-  el.addEventListener("touchmove",move,{passive:true});
-  el.addEventListener("touchend",()=>{stop();const now=Date.now();taps=taps.filter(v=>now-v<1200);taps.push(now);if(taps.length>=3){taps=[];fire()}});el.addEventListener("touchcancel",stop);
-  el.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse")start(e)});
-  el.addEventListener("pointermove",e=>{if(e.pointerType==="mouse")move(e)});
-  ["pointerup","pointerleave","pointercancel"].forEach(ev=>el.addEventListener(ev,e=>{if(e.pointerType==="mouse")stop()}));
+/* Admin entry: 5 quick taps on the menu logo (header or hero). */
+["hLogo","heroLogo"].forEach(id=>{const el=$(id);if(!el)return;let taps=[];
+  el.draggable=false;el.style.webkitTouchCallout="none";el.style.userSelect="none";el.style.webkitUserDrag="none";
+  el.addEventListener("click",()=>{const now=Date.now();taps=taps.filter(v=>now-v<2500);taps.push(now);
+    if(taps.length>=5){taps=[];if(navigator.vibrate)navigator.vibrate(30);openAdmin()}});
   el.addEventListener("contextmenu",e=>e.preventDefault());
   el.addEventListener("dragstart",e=>e.preventDefault());
-  el.addEventListener("click",()=>{const now=Date.now();taps=taps.filter(x=>now-x<1200);taps.push(now);if(taps.length>=3){taps=[];fire()}});
 });
 async function flushPendingVisits(){
   if(store.get("owner",false)){store.set("pendingVisits",[]);return}
