@@ -831,7 +831,7 @@ body.adminPage .sheet .x{display:none}
 </style>
 <script>
 /* Admin tabs: filter admin sections by heading */
-const ADM_TAB_MAP=[["items",["الأسعار والتوفر","الأصناف"]],["stock",["المخزن"]],["orders",["الطلبات وحالتها"]],["sales",["تسجيل مبيعات","التقارير"]],["settings",["بيانات المطعم","المواعيد","عرض اليوم","المزامنة","آراء العملاء","الموظفين","نسخة احتياطية","ثيم المناسبات"]]];
+const ADM_TAB_MAP=[["items",["الأسعار والتكلفة","التكلفة والربح","الأسعار والتوفر","الأصناف"]],["stock",["المخزن"]],["orders",["الطلبات وحالتها"]],["sales",["تسجيل مبيعات","التقارير"]],["settings",["بيانات المطعم","المواعيد","عرض اليوم","المزامنة","آراء العملاء","الموظفين","نسخة احتياطية","ثيم المناسبات"]]];
 let admTab="items";
 function admApplyTab(){
   document.querySelectorAll(".admTabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===admTab));
@@ -2037,7 +2037,7 @@ addEventListener("online",flushPendingVisits);
 (function(){const msgs=["🤲 صلِّ على أشرف الخلق ﷺ","🌿 استغفر الله العظيم وأتوب إليه","✨ سبحان الله وبحمده","💛 اللهم صلِّ وسلم على نبينا محمد","🌙 لا إله إلا الله"];let i=store.get("dhikrIndex",0);if(!Number.isInteger(i)||i<0)i=0;i%=msgs.length;const box=$("reminder"),msg=$("reminderMsg");msg.textContent=msgs[i];store.set("dhikrIndex",(i+1)%msgs.length);const hide=()=>box.classList.remove("show");setTimeout(()=>box.classList.add("show"),450);$("reminderClose").onclick=hide;setTimeout(hide,10000)})();
 applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderCats();renderReviews();renderReorderBar();registerServiceWorker();openAdmin();
 /* Auto-update: if a newer version is published, reload once to fetch it. */
-(function(){const V="20261230ab";
+(function(){const V="20261230ac";
   if("serviceWorker" in navigator){let reloaded=false;
     navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded)return;reloaded=true;location.reload()});
     navigator.serviceWorker.getRegistration().then(r=>{if(r)r.update()}).catch(()=>{})}
