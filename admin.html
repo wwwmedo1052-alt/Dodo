@@ -281,6 +281,15 @@ body[data-occasion="ramadan"] .sec h2{color:#ffe9a8;text-shadow:0 2px 10px rgba(
 #admSplash h1{font-family:"El Messiri",serif;font-size:clamp(30px,8vw,44px);font-weight:700;line-height:1.5;margin:0 0 10px}
 #admSplash p{color:#e9dcb4;font-size:16px;margin:0 0 26px}
 #admSplash button{background:linear-gradient(135deg,#e6c96a,#b98a2f);color:#173d22;border:0;border-radius:999px;padding:14px 38px;font-family:"El Messiri",serif;font-size:19px;font-weight:700;cursor:pointer;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+/* live-fixes-v1 */
+.coHeadCheck{opacity:0;transform:scale(.65);transition:opacity .18s,transform .18s,background .2s}
+.coHeadCheck.show{opacity:1;transform:none}
+.inv-row.inv-low{background:#fff4e5;border:1px solid #f0c36d;border-radius:12px;padding:8px}
+.inv-badge-low{color:#b26a00;font-size:11px;font-weight:900}
+.reminder{top:auto!important;bottom:calc(92px + env(safe-area-inset-bottom))!important;z-index:120!important;width:fit-content;max-width:calc(100vw - 28px);inset-inline:0;margin-inline:auto;white-space:nowrap;opacity:0;visibility:hidden;pointer-events:none;transform:translateY(16px)}
+.reminder.show{opacity:1;visibility:visible;pointer-events:auto;transform:none}
+.reminder button{width:40px;height:40px;pointer-events:auto}
+@media(max-width:420px){.reminder{white-space:normal;text-align:center}}
 </style>
 
 <style id="ui-polish-v1">
@@ -1029,7 +1038,8 @@ async function sbLoad(){
   }
 }
 
-let syncStatus=store.get("syncStatus","المزامنة مفتوحة — دوس «مزامنة الأصناف والإعدادات دلوقتي»");if(/اترفضت|مقيدة/.test(syncStatus))syncStatus="المزامنة مفتوحة — دوس «مزامنة الأصناف والإعدادات دلوقتي»";
+let syncStatus=store.get("syncStatus","المزامنة مفتوحة — دوس «مزامنة الأصناف والإعدادات دلوقتي»");
+function setSyncStatus(txt){syncStatus=txt;store.set("syncStatus",txt);document.querySelectorAll("[data-sync-status]").forEach(el=>el.textContent=txt);const st=document.getElementById("saveStatus");if(st)st.textContent=txt}if(/اترفضت|مقيدة/.test(syncStatus))syncStatus="المزامنة مفتوحة — دوس «مزامنة الأصناف والإعدادات دلوقتي»";
 const sbUuid=id=>"00000000-0000-4000-8000-"+String(id).padStart(12,"0");
 let sbSyncBusy=false,sbSyncQueued=false;
 async function sbSyncMenuSettings(manual){
@@ -1054,8 +1064,7 @@ async function sbSyncMenuSettingsNow(manual){
   const ok=a!==null&&b!==null;
   const errTxt=String(window.lastSbError||"");
   const errHint=/57014|timeout/i.test(errTxt)?" (قاعدة البيانات كانت بطيئة، جرّب تاني بعد شوية)":/401|403|permission|policy/i.test(errTxt)?" (صلاحيات قاعدة البيانات رفضت الحفظ)":"";
-  syncStatus=ok?("آخر مزامنة ناجحة: "+new Date().toLocaleString("ar-EG")):("المزامنة ما كملتش — التعديل محفوظ على الجهاز، جرّب تاني: "+new Date().toLocaleString("ar-EG")+errHint);
-  store.set("syncStatus",syncStatus);
+  setSyncStatus(ok?("آخر مزامنة ناجحة: "+new Date().toLocaleString("ar-EG")):("المزامنة ما كملتش — التعديل محفوظ على الجهاز، جرّب تاني: "+new Date().toLocaleString("ar-EG")+errHint));
   if(manual)toast(ok?"اتزامنت الأصناف والإعدادات ✅":"المزامنة ما كملتش، التعديل محفوظ محليًا");
   return ok;
 }
@@ -1064,17 +1073,16 @@ function collectAdminInputs(){
   if($("sName")){settings.name=$("sName").value.trim()||settings.name;settings.slogan=$("sSlogan").value.trim();settings.whatsapp=$("sWa").value.trim();settings.address=$("sAddr").value.trim()}
   if($("sOpen")){settings.open=+$("sOpen").value;settings.close=+$("sClose").value;settings.prep=$("sPrep").value.trim();settings.ramadan=$("sRamadan").checked;settings.rOpen=+$("sROpen").value;settings.rClose=+$("sRClose").value}
   if($("sOffer")){settings.offer=$("sOffer").value.trim();settings.minOrder=+$("sMin").value||0;settings.zones=$("sZones").value}
-  document.querySelectorAll("[data-stock-id]").forEach(inp=>{const id=+inp.dataset.stockId;if(inp.value===""){if(inventory[id]&&inventory[id].qty!=null)delete inventory[id]}else if(!inventory[id]||+inventory[id].qty!==+inp.value)inventory[id]=Object.assign({min:0},inventory[id],{qty:+inp.value||0,updatedAt:new Date().toISOString()});const i=itemById(id);if(i)stockAvailability(i)});
+  document.querySelectorAll("[data-stock-id]").forEach(inp=>{const id=+inp.dataset.stockId;if(inp.value===""){if(inventory[id]&&inventory[id].qty!=null)delete inventory[id]}else if(!inventory[id]||+inventory[id].qty!==+inp.value)inventory[id]=Object.assign({min:0},inventory[id],{qty:Math.max(0,+inp.value||0),updatedAt:new Date().toISOString()});const i=itemById(id);if(i)stockAvailability(i)});
   document.querySelectorAll("[data-stockmin-id]").forEach(inp=>{const id=+inp.dataset.stockminId;if(inventory[id]&&(+inventory[id].min||0)!==Math.max(0,+inp.value||0)){inventory[id].min=Math.max(0,+inp.value||0);inventory[id].updatedAt=new Date().toISOString()}});
-  document.querySelectorAll("[data-price-id]").forEach(inp=>{const i=itemById(+inp.dataset.priceId);if(i)i.price=Math.max(0,+inp.value||0)});
+  document.querySelectorAll("[data-price-id]").forEach(inp=>{const i=itemById(+inp.dataset.priceId);if(i&&+inp.value>0)i.price=+inp.value});
 }
 async function saveAllEdits(btn){
   collectAdminInputs();saveAll();renderHero();renderGrid();
   if(btn){btn.disabled=true;btn.textContent="بيحفظ ويزامن…"}
   const st=$("saveStatus");if(st)st.textContent="بيحفظ التعديلات ويزامنها للعملاء…";
   const okMenu=await sbSyncMenuSettings(false);const okInv=await sbSyncInventorySales();const ok=okMenu&&okInv;
-  syncStatus=ok?("✅ اتحفظت التعديلات واتزامنت للعملاء: "+new Date().toLocaleString("ar-EG")):("⚠️ اتحفظت على الجهاز، بس المزامنة ما كملتش — جرّب تاني: "+new Date().toLocaleString("ar-EG"));
-  store.set("syncStatus",syncStatus);
+  setSyncStatus(ok?("✅ اتحفظت التعديلات واتزامنت للعملاء: "+new Date().toLocaleString("ar-EG")):("⚠️ اتحفظت على الجهاز، بس المزامنة ما كملتش — جرّب تاني: "+new Date().toLocaleString("ar-EG")));
   if(st)st.textContent=syncStatus;
   if(btn){btn.disabled=false;btn.textContent="💾 حفظ التعديلات"}
   toast(ok?"اتحفظت التعديلات واتزامنت ✅":"اتحفظت على الجهاز، المزامنة ما كملتش");
@@ -1095,17 +1103,19 @@ function stockAvailability(i){
 function touchInventory(id){const v=inventory[id];if(v)v.updatedAt=new Date().toISOString()}
 function setStock(id,v){
   const i=itemById(id);if(!i)return;
-  if(v===""||v==null){delete inventory[id];if(i.stockAutoOff){i.available=true;i.stockAutoOff=false}saveAll();renderGrid();sb("inventory_items?item_id=eq."+id,"DELETE",null,"return=minimal");sbSyncMenuSettings(false);return}
-  inventory[id]=Object.assign({min:0},inventory[id],{qty:+v||0});touchInventory(id);
-  const changed=stockAvailability(i);saveAll();renderGrid();sbSyncInventorySales();if(changed)sbSyncMenuSettings(false);
+  if(v===""||v==null){delete inventory[id];if(i.stockAutoOff){i.available=true;i.stockAutoOff=false}saveAll();renderGrid();refreshStockBadge(id);sb("inventory_items?item_id=eq."+id,"DELETE",null,"return=minimal");sbSyncMenuSettings(false);return}
+  inventory[id]=Object.assign({min:0},inventory[id],{qty:Math.max(0,+v||0)});touchInventory(id);
+  const changed=stockAvailability(i);saveAll();renderGrid();refreshStockBadge(id);sbSyncInventorySales();if(changed)sbSyncMenuSettings(false);
 }
-function setStockMin(id,v){inventory[id]=Object.assign({qty:null,min:0},inventory[id],{min:Math.max(0,+v||0)});touchInventory(id);saveAll();sbSyncInventorySales()}
+function stockBadgeHtml(i){const v=invOf(i.id)||{},q=v.qty;if(q==null||q==="")return '<span style="color:var(--muted);font-size:11px">مش متتبع</span>';if(+q<=0)return '<span style="color:#b3261e;font-size:11px"><b>⚠️ خلص</b></span>';if((+v.min||0)>0&&+q<+v.min)return '<span class="inv-badge-low">⚠️ أقل من حد التنبيه ('+v.min+')</span>';return '<span style="color:var(--green);font-size:11px">متوفر</span>'}
+function refreshStockBadge(id){const i=itemById(id),el=document.getElementById("invBadge"+id);if(i&&el)el.innerHTML=stockBadgeHtml(i);const row=document.getElementById("invRow"+id),v=invOf(id);if(row&&v)row.classList.toggle("inv-low",v.qty!=null&&(+v.qty<=0||((+v.min||0)>0&&+v.qty<+v.min)))}
+function setStockMin(id,v){inventory[id]=Object.assign({qty:null,min:0},inventory[id],{min:Math.max(0,+v||0)});touchInventory(id);saveAll();refreshStockBadge(id);sbSyncInventorySales()}
 const STOCK_UNITS=["قطعة","كيلو","جرام","لتر","مللي","علبة","كيس","صينية","وجبة","رغيف"];
 const stockUnit=id=>{const v=invOf(id);return v&&STOCK_UNITS.includes(v.unit)?v.unit:"قطعة"};
 function setStockUnit(id,u){if(!STOCK_UNITS.includes(u))return;inventory[id]=Object.assign({qty:null,min:0},inventory[id],{unit:u});touchInventory(id);saveAll();renderAdmin();toast("نوع الكمية بقى: "+u)}
 function adjustStock(id,d){
-  if(!stockTracked(id)){toast("حط كمية الأول عشان الصنف يبقى متتبع في المخزن");return}
-  inventory[id].qty=(+inventory[id].qty||0)+d;touchInventory(id);
+  if(!stockTracked(id)){if(d>0){inventory[id]=Object.assign({min:0},inventory[id],{qty:d});touchInventory(id);const i=itemById(id),changed=i?stockAvailability(i):false;saveAll();renderGrid();renderAdmin();sbSyncInventorySales();if(changed)sbSyncMenuSettings(false)}else toast("الكمية صفر، دوس + عشان تبدأ من 1");return}
+  inventory[id].qty=Math.max(0,(+inventory[id].qty||0)+d);touchInventory(id);
   const i=itemById(id),changed=i?stockAvailability(i):false;
   saveAll();renderGrid();renderAdmin();sbSyncInventorySales();if(changed)sbSyncMenuSettings(false);
 }
@@ -1117,7 +1127,7 @@ function applyOrderStock(o,dir){
   let changed=false,availChanged=false;
   (o.lines||[]).forEach(l=>{
     if(l.id==null||!stockTracked(l.id))return;
-    inventory[l.id].qty=(+inventory[l.id].qty||0)-dir*(+l.qty||0);touchInventory(l.id);changed=true;
+    inventory[l.id].qty=Math.max(0,(+inventory[l.id].qty||0)-dir*(+l.qty||0));touchInventory(l.id);changed=true;
     const i=itemById(l.id);if(i&&stockAvailability(i))availChanged=true;
   });
   o.stockApplied=dir>0;if(dir>0)o.stockWasApplied=true;
@@ -1136,11 +1146,12 @@ function recordManualSale(){
   const sale={id:((typeof crypto!=="undefined"&&crypto.randomUUID)?crypto.randomUUID():"sale-"+Date.now()+"-"+Math.random().toString(16).slice(2)),itemId:i.id,name:i.name,qty,amount,note,date:new Date().toISOString(),source:"manual",synced:false};
   manualSales.unshift(sale);
   let availChanged=false;
-  if(stockTracked(i.id)){inventory[i.id].qty=(+inventory[i.id].qty||0)-qty;touchInventory(i.id);availChanged=stockAvailability(i)}
+  if(stockTracked(i.id)){inventory[i.id].qty=Math.max(0,(+inventory[i.id].qty||0)-qty);touchInventory(i.id);availChanged=stockAvailability(i)}
   saveAll();renderGrid();renderAdmin();sbSyncInventorySales();if(availChanged)sbSyncMenuSettings(false);
   toast("اتسجل البيع ✅ "+i.name+" × "+qty+" = "+amount+" جنيه");
 }
 function deleteManualSale(id){
+  if(!confirm("متأكد إنك عايز تحذف البيع اليدوي ده؟ الكمية هترجع للمخزن."))return;
   const idx=manualSales.findIndex(x=>x.id===id);if(idx<0)return;
   const sale=manualSales[idx];manualSales.splice(idx,1);
   let availChanged=false;
@@ -1151,7 +1162,7 @@ function deleteManualSale(id){
 }
 async function sbSyncInventorySales(){
   let ok=true;
-  const rows=Object.entries(inventory).filter(([id,v])=>v&&v.qty!=null&&v.qty!=="").map(([id,v])=>({item_id:+id,qty:+v.qty||0,min_qty:+v.min||0,updated_at:v.updatedAt||new Date().toISOString()}));
+  const rows=Object.entries(inventory).filter(([id,v])=>v&&v.qty!=null&&v.qty!=="").map(([id,v])=>({item_id:+id,qty:Math.max(0,+v.qty||0),min_qty:+v.min||0,updated_at:v.updatedAt||new Date().toISOString()}));
   if(rows.length){const r=await sb("inventory_items?on_conflict=item_id","POST",rows,"resolution=merge-duplicates,return=minimal");if(r===null)ok=false}
   const unsynced=manualSales.filter(x=>!x.synced);
   if(unsynced.length){
@@ -1174,7 +1185,7 @@ async function sbLoadInventorySales(){
   if(Array.isArray(rows))rows.forEach(r=>{
     const local=inventory[r.item_id];
     if(!local||!local.updatedAt||(r.updated_at&&r.updated_at>local.updatedAt)){
-      inventory[r.item_id]={qty:r.qty==null?null:+r.qty,min:+r.min_qty||0,updatedAt:r.updated_at||""};changed=true;
+      inventory[r.item_id]={qty:r.qty==null?null:Math.max(0,+r.qty),min:+r.min_qty||0,updatedAt:r.updated_at||""};changed=true;
       const i=itemById(+r.item_id);if(i)stockAvailability(i);
     }
   });
@@ -1204,19 +1215,19 @@ function salesAdminHtml(){
 }
 function inventoryAdminHtml(){
   const tracked=items.filter(i=>stockTracked(i.id));
-  const low=tracked.filter(i=>{const v=inventory[i.id];return +v.qty<=0||((+v.min||0)>0&&+v.qty<=+v.min)});
+  const low=tracked.filter(i=>{const v=inventory[i.id];return +v.qty<=0||((+v.min||0)>0&&+v.qty<+v.min)});
   return `<div class="adm-sec"><h3>📦 المخزن</h3>
     <div style="font-size:12.5px;color:var(--muted);margin-bottom:8px">حط الكمية المتاحة للصنف اللي عايز تتبعه واختار نوعها (قطعة/كيلو/لتر...)، وسيبها فاضية لو مش متتبع. البيع والطلبات بينقصوا منها، ولو خلصت الصنف بيبقى «غير متوفر» للعملاء لوحده.</div>
     ${low.length?`<div style="background:#fdecea;border:1px solid #f5c6c0;border-radius:12px;padding:10px;font-size:13px;margin-bottom:10px">⚠️ <b>قرب يخلص / خلص:</b> ${low.map(i=>esc(i.name)+" ("+inventory[i.id].qty+" "+stockUnit(i.id)+")").join("، ")}</div>`:""}
     <div style="font-size:13px;margin-bottom:8px">أصناف متتبعة: <b>${tracked.length}</b> من ${items.length}</div>
-    ${items.map(i=>{const v=invOf(i.id)||{};const q=v.qty;const badge=q==null||q===""?'<span style="color:var(--muted);font-size:11px">مش متتبع</span>':(+q<=0?'<span style="color:#b3261e;font-size:11px"><b>خلص</b></span>':((+v.min||0)>0&&+q<=+v.min?'<span style="color:#b26a00;font-size:11px"><b>قرب يخلص</b></span>':'<span style="color:var(--green);font-size:11px">متوفر</span>'));
-      return `<div class="adm-item inv-row"><div class="grow inv-head"><b>${esc(i.name)}</b><span class="inv-meta">${esc(i.category)} · ${badge}</span></div>
+    ${items.map(i=>{const v=invOf(i.id)||{};const q=v.qty;const badge=stockBadgeHtml(i);const isLow=q!=null&&q!==""&&(+q<=0||((+v.min||0)>0&&+q<+v.min));
+      return `<div class="adm-item inv-row${isLow?" inv-low":""}" id="invRow${i.id}"><div class="grow inv-head"><b>${esc(i.name)}</b><span class="inv-meta">${esc(i.category)} · <span id="invBadge${i.id}">${badge}</span></span></div>
       <div class="inv-controls">
       <button class="mini inv-step" aria-label="نقص الكمية" onclick="adjustStock(${i.id},-1)">−</button>
-      <input class="inv-qty" type="number" step="any" placeholder="الكمية" value="${q==null?"":q}" data-stock-id="${i.id}" onchange="setStock(${i.id},this.value)">
+      <input class="inv-qty" type="number" step="any" placeholder="الكمية" value="${q==null?"":q}" data-stock-id="${i.id}" min="0" oninput="setStock(${i.id},this.value)" onchange="setStock(${i.id},this.value)">
       <select class="inv-unit" onchange="setStockUnit(${i.id},this.value)" title="نوع الكمية" aria-label="نوع الكمية">${STOCK_UNITS.map(u=>`<option value="${u}"${stockUnit(i.id)===u?" selected":""}>${u}</option>`).join("")}</select>
       <button class="mini inv-step" aria-label="زوّد الكمية" onclick="adjustStock(${i.id},1)">+</button>
-      <label class="inv-alert"><span>تنبيه عند</span><input type="number" min="0" step="any" placeholder="0" title="تنبيه عند" value="${v.min||""}" data-stockmin-id="${i.id}" onchange="setStockMin(${i.id},this.value)"></label>
+      <label class="inv-alert"><span>تنبيه عند</span><input type="number" min="0" step="any" placeholder="0" title="تنبيه عند" value="${v.min||""}" data-stockmin-id="${i.id}" oninput="setStockMin(${i.id},this.value)" onchange="setStockMin(${i.id},this.value)"></label>
       </div></div>`}).join("")}
     <div style="font-size:12px;color:var(--muted);margin-top:8px">${esc(invSyncStatus)}</div></div>`;
 }
@@ -1490,6 +1501,7 @@ function setOccasionPreview(v){
   applyOccasion();
   toast(v==="auto"?"الثيم بقى تلقائي حسب المناسبات 🌙":v==="none"?"اتقفل ثيم المناسبات على جهازك":"دي معاينة على جهازك بس، العملاء على التلقائي");
 }
+function previewTheme(){const sel=document.getElementById("occPreview"),v=sel?sel.value:store.get("occasionPreview","auto");store.set("occasionPreview",v);window.open("./?themePreview="+encodeURIComponent(v),"_blank")}
 function occasionAdminHtml(){
   const h=hijriParts(),auto=christianOccasionFor(cairoParts())||occasionForHijri(h),preview=store.get("occasionPreview","auto");
   const opts=[["auto","تلقائي حسب المناسبات"],["none","من غير ثيم"],["ramadan","معاينة: رمضان 🌙"],["eid-fitr","معاينة: عيد الفطر"],["eid-adha","معاينة: عيد الأضحى"],["arafah","معاينة: يوم عرفة"],["dhul-hijjah","معاينة: العشر الأوائل"],["hijri-new","معاينة: رأس السنة الهجرية"],["ashura","معاينة: عاشوراء"],["mawlid","معاينة: المولد النبوي"],["isra","معاينة: الإسراء والمعراج"],["shaban","معاينة: النصف من شعبان"],["chr-christmas","معاينة: عيد الميلاد ⭐"],["chr-epiphany","معاينة: عيد الغطاس 🕊️"],["chr-palm","معاينة: أحد الشعانين 🌿"],["chr-easter","معاينة: عيد القيامة 🕊️"]];
@@ -1499,7 +1511,7 @@ function occasionAdminHtml(){
     +'. التاريخ تقريبي حسب تقويم الجهاز وممكن يفرق يوم عن رؤية الهلال. المعاينة بتظهر على جهازك بس ومش بتتزامن للعملاء.</div>'
     +'<label class="f">الثيم</label><select class="inp" id="occPreview" onchange="setOccasionPreview(this.value)">'
     +opts.map(function(o){return '<option value="'+o[0]+'"'+(preview===o[0]?" selected":"")+'>'+o[1]+'</option>'}).join("")
-    +'</select><button class="btn green full" type="button" onclick="closeSheet()">شوف المعاينة</button></div>';
+    +'</select><button class="btn green full" type="button" onclick="previewTheme()">شوف المعاينة في المينيو</button></div>';
 }
 function renderHero(){
   if(/matbakh|dodo/i.test(settings.name||""))settings.name="مطبخ دودو";
@@ -1838,11 +1850,12 @@ function openAdmin(){unlockAdmin()}
 function unlockAdmin(){
   adminUnlocked=true;
   if(!store.get("owner",false)){store.set("owner",true);if(sessionStorage.getItem("dodo_counted")){visits=Math.max(0,visits-1);sessionStorage.removeItem("dodo_counted");saveAll()}}
-  clearTimeout(adminTimer);adminTimer=setTimeout(()=>{adminUnlocked=false},10*60*1000);
+  clearTimeout(adminTimer);adminTimer=setTimeout(lockAdmin,10*60*1000);
   renderAdmin();retryPendingOrders();Promise.all([sbLoadInventorySales().then(()=>sbLoadOrders()),sbLoadVisits()]).then(()=>{if(adminUnlocked)renderAdmin()});
 }
 const STATUSES=["استلمنا","بيتحضر","خرج للتوصيل","وصل","اتلغى"];
 let _admRenderQueued=false;
+function lockAdmin(){adminUnlocked=false;clearTimeout(adminTimer);const s=document.getElementById("admSplash");if(s)s.classList.remove("hide");window.scrollTo({top:0});toast("اتقفلت الإدارة 🔒")}
 function renderAdmin(){if(_admRenderQueued)return;_admRenderQueued=true;requestAnimationFrame(()=>{_admRenderQueued=false;const sh=$("sheet"),st=sh?sh.scrollTop:0,ws=window.scrollY;renderAdminCore();admDecorate();if(sh)sh.scrollTop=st;window.scrollTo(0,ws)})}
 function admDecorate(){
   const sh=$("sheet");if(!sh||sh.querySelector(".admTabs")){admApplyTab();return}
@@ -1867,7 +1880,7 @@ function renderAdminCore(){
   const topList=Object.entries(top).sort((a,b)=>b[1]-a[1]).slice(0,5);
   openSheet(`${xBtn}<h2>إعدادات وإدارة المنيو</h2><div class="sub">عدّل براحتك، وبعدين دوس حفظ التعديلات</div>
   <div class="adm-sec adm-savebar" style="position:sticky;top:0;z-index:5"><button class="btn green full" id="saveAllBtn" type="button" style="font-size:17px;padding:14px" onclick="saveAllEdits(this)">💾 حفظ التعديلات</button>
-    <div id="saveStatus" style="font-size:12.5px;color:var(--muted);margin-top:8px;text-align:center">${esc(syncStatus)}</div></div>
+    <div id="saveStatus" data-sync-status style="font-size:12.5px;color:var(--muted);margin-top:8px;text-align:center">${esc(syncStatus)}</div></div>
   <div class="adm-sec"><h3>📊 التقارير</h3><div class="stats">
     <div class="stat"><b>${visits}</b><span>زيارة (من غير زياراتك)</span></div>
     <div class="stat"><b>${orders.length}</b><span>طلب</span></div>
@@ -1882,7 +1895,7 @@ function renderAdminCore(){
   ${salesAdminHtml()}
   ${inventoryAdminHtml()}
   <div class="adm-sec"><h3>☁️ المزامنة وتنبيهات الطلبات</h3>
-    <div style="font-size:12.5px;color:var(--muted);margin-bottom:8px">${esc(syncStatus)}</div>
+    <div data-sync-status style="font-size:12.5px;color:var(--muted);margin-bottom:8px">${esc(syncStatus)}</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
     <button class="mini" id="syncBtn" type="button" onclick="syncNow(this)">مزامنة الأصناف والإعدادات دلوقتي</button>
     <button class="mini" onclick="enableOrderAlerts()">تفعيل إشعار وصوت الطلب الجديد</button>
@@ -1921,7 +1934,7 @@ function renderAdminCore(){
     <button class="mini danger" onclick="reviews.splice(${i},1);saveAll();renderReviews();renderAdmin()">حذف</button></div>`).join(""):'<div class="empty">مفيش آراء جديدة محتاجة موافقة — الآراء المنشورة في المينيو ثابتة، والتقييمات الجديدة بتوصلك واتساب</div>'}</div>
   <div class="adm-sec"><h3>👥 الموظفين</h3>
     ${staff.map((s,i)=>`<div class="adm-item"><div class="grow"><b>${esc(s.name)}</b> — ${esc(s.role||"موظف")}</div><button class="mini danger" onclick="staff.splice(${i},1);saveAll();renderAdmin()">حذف</button></div>`).join("")||'<div class="empty">مفيش موظفين</div>'}
-    <div class="row2" style="margin-top:8px"><input class="inp" id="stName" placeholder="الاسم"><input class="inp" id="stPin" placeholder="رقم سري" inputmode="numeric"></div>
+    <div class="row2" style="margin-top:8px"><input class="inp" id="stName" placeholder="الاسم"><input class="inp" id="stPin" type="password" placeholder="رقم سري" inputmode="numeric" autocomplete="new-password"></div>
     <input class="inp" id="stRole" placeholder="الدور (مثال: كاشير)" style="margin-top:8px">
     <button class="btn green full" onclick="addStaff()">إضافة موظف</button></div>
   <div class="adm-sec"><h3>🍽 الأسعار والتكلفة والربح</h3><div style="font-size:12.5px;color:var(--muted);margin-bottom:8px">حط «تكلفة المنتج» بالجنيه لكل صنف وهيظهر جنبه «الربح» = سعر البيع − التكلفة ونسبته من سعر البيع. التكلفة داخلية: ما بتظهرش للعميل ولا في واتساب، وبتتحفظ على الجهاز وفي النسخة الاحتياطية بس.</div>
@@ -1937,7 +1950,7 @@ function renderAdminCore(){
     <a class="mini" href="qr-print.html" target="_blank" rel="noopener" style="text-decoration:none">🖨️ طباعة QR المينيو</a>
     <a class="mini" href="qr.svg" download="dodo-menu-qr.svg" style="text-decoration:none">تحميل الـQR</a>
     <label class="mini" style="display:inline-flex;align-items:center">استرجاع نسخة<input type="file" accept=".json" style="display:none" onchange="importBackup(this)"></label>
-    <button class="mini danger" onclick="adminUnlocked=false;closeSheet();toast('اتقفلت الإدارة')">قفل الإدارة</button></div></div>`,true);
+    <button class="mini danger" onclick="lockAdmin()">قفل الإدارة</button></div></div>`,true);
   openPos.forEach(id=>{const d=document.querySelector('.posBox[data-pos-id="'+id+'"]');if(d)d.open=true});
 }
 function saveSettings(){settings.name=$("sName").value.trim()||settings.name;settings.slogan=$("sSlogan").value.trim();settings.whatsapp=$("sWa").value.trim();settings.address=$("sAddr").value.trim();saveAll();renderHero();sbSyncMenuSettings(false);toast("اتحفظت البيانات ✅")}
@@ -1950,7 +1963,7 @@ function setStatus(num,s){const o=orders.find(x=>x.num===num);if(o){const prev=o
 function addStaff(){const name=$("stName").value.trim(),pin=$("stPin").value.trim(),role=$("stRole").value.trim();if(!name||!/^[0-9]{4,8}$/.test(pin)){toast("اكتب الاسم ورقم سري 4-8 أرقام");return}staff.push({name,pin,role});saveAll();renderAdmin()}
 function refreshAdminItemImage(i){const src=itemImg(i);const t=$("admImg"+i.id);if(t){t.src=src;t.style.objectPosition=imgPos(i)}const pv=$("posPrev"+i.id);if(pv){pv.src=src;pv.style.objectPosition=imgPos(i)}}
 function uploadItemImage(id,input){const f=input.files[0];if(!f)return;const img=new Image();img.onload=()=>{const c=document.createElement("canvas");const scale=Math.min(1,800/img.width);c.width=img.width*scale;c.height=img.height*scale;c.getContext("2d").drawImage(img,0,0,c.width,c.height);const url=c.toDataURL("image/jpeg",.72);const i=itemById(id);if(i){i.img=url;i.customImg=true;i.customImgAt=new Date().toISOString();saveAll();renderGrid();refreshAdminItemImage(i);sbSyncMenuSettings(false);toast("اتحفظت الصورة ✅")}URL.revokeObjectURL(img.src)};img.src=URL.createObjectURL(f);input.value=""}
-function removeItemImage(id){const i=itemById(id),d=i?(defaultByName(i.name)||defaultById(id)):null;if(i){i.img=d?d.img:"";i.customImg=false;delete i.customImgAt;saveAll();renderGrid();refreshAdminItemImage(i);sbSyncMenuSettings(false);toast("اتحذفت الصورة")}}
+function removeItemImage(id){if(!confirm("متأكد إنك عايز تحذف صورة الصنف وترجع للصورة الأصلية؟"))return;const i=itemById(id),d=i?(defaultByName(i.name)||defaultById(id)):null;if(i){i.img=d?d.img:"";i.customImg=false;delete i.customImgAt;saveAll();renderGrid();refreshAdminItemImage(i);sbSyncMenuSettings(false);toast("اتحذفت الصورة")}}
 function setImgPos(id,axis,v){const i=itemById(id);if(!i)return;if(axis==="x")i.posX=+v;else i.posY=+v;const img=$("posPrev"+id);if(img)img.style.objectPosition=imgPos(i);const lab=$(axis==="x"?"posX"+id:"posY"+id);if(lab)lab.textContent=v+"%";const t=$("admImg"+id);if(t)t.style.objectPosition=imgPos(i);renderGrid()}
 function saveImgPos(){saveAll();sbSyncMenuSettings(false);toast("اتحفظ موضع الصورة واتزامن ✅")}
 function resetImgPos(id){const i=itemById(id);if(i){i.posX=50;i.posY=50;saveAll();renderGrid();refreshAdminItemImage(i);["X","Y"].forEach(a=>{const r=$("posRange"+a+id);if(r)r.value=50;const l=$("pos"+a+id);if(l)l.textContent="50%"});sbSyncMenuSettings(false)}}
@@ -1961,7 +1974,10 @@ function profitHtml(i){const c=costOf(i.name,i.category);if(c==null)return '<spa
   const pr=(+i.price||0)-c,pct=+i.price>0?Math.round(pr/+i.price*1000)/10:null;
   return `<span class="profit${pr<0?" neg":""}">الربح: ${fmtMoney(pr)} جنيه${pct==null?"":` (${fmtMoney(pct)}٪ من سعر البيع)`}</span>`}
 function costRowHtml(i){const c=costOf(i.name,i.category);
-  return `<div class="costRow"><span>تكلفة المنتج</span><input type="number" min="0" step="any" inputmode="decimal" placeholder="—" value="${c==null?"":c}" data-cost-id="${i.id}" onchange="setCost(${i.id},this.value)" aria-label="تكلفة منتج ${esc(i.name)} بالجنيه"><span>جنيه</span><span id="profit${i.id}">${profitHtml(i)}</span></div>`}
+  return `<div class="costRow"><span>تكلفة المنتج</span><input type="number" min="0" step="any" inputmode="decimal" placeholder="—" value="${c==null?"":c}" data-cost-id="${i.id}" oninput="scheduleCost(${i.id},this.value)" onchange="commitCost(${i.id},this.value)" onblur="commitCost(${i.id},this.value)" aria-label="تكلفة منتج ${esc(i.name)} بالجنيه"><span>جنيه</span><span id="profit${i.id}">${profitHtml(i)}</span></div>`}
+let _costTimers={};
+function scheduleCost(id,v){clearTimeout(_costTimers[id]);_costTimers[id]=setTimeout(()=>setCost(id,v),700)}
+function commitCost(id,v){if(_costTimers[id]){clearTimeout(_costTimers[id]);delete _costTimers[id];setCost(id,v)}}
 function setCost(id,v){const i=itemById(id);if(!i)return;const k=normName(i.name)+"|"+(i.category||"");
   if(v===""||v==null||!Number.isFinite(+v))delete itemCosts[k];else itemCosts[k]=Math.max(0,+v);
   saveAll();const el=$("profit"+id);if(el)el.innerHTML=profitHtml(i);refreshProfitStats();toast("اتحفظت التكلفة ✅")}
@@ -1990,7 +2006,7 @@ function refreshProfitStats(){const s=profitStats();
   if(a){a.textContent=fmtMoney(s.today.profit);a.style.color=s.today.profit<0?"#c0392b":"var(--green)"}
   if(b){b.textContent=fmtMoney(s.month.profit);b.style.color=s.month.profit<0?"#c0392b":"var(--green)"}
   if(c)c.textContent=s.noCost}
-function setPrice(id,v){const i=itemById(id);if(i){i.price=Math.max(0,+v||0);saveAll();renderGrid();const el=$("profit"+id);if(el)el.innerHTML=profitHtml(i);refreshProfitStats();sbSyncMenuSettings(false)}}
+function setPrice(id,v){const i=itemById(id);if(i){if(!(+v>0)){toast("السعر لازم يكون أكبر من صفر");renderAdmin();return}i.price=+v;saveAll();renderGrid();const el=$("profit"+id);if(el)el.innerHTML=profitHtml(i);refreshProfitStats();sbSyncMenuSettings(false)}}
 function setAvail(id,v){const i=itemById(id);if(i){i.available=v;saveAll();renderGrid();sbSyncMenuSettings(false)}}
 function addItem(){const name=$("newName").value.trim(),price=+$("newPrice").value,category=$("newCat").value;
   if(!name||!(price>0)){toast("اكتب اسم الصنف وسعر أكبر من صفر");return}
@@ -1999,17 +2015,17 @@ function addItem(){const name=$("newName").value.trim(),price=+$("newPrice").val
   items.push({id,name,price,category,description:name+" من مطبخ دودو، يتحضر طازة بعد الطلب.",available:true,tags:["new"],img:LOGO});
   saveAll();renderGrid();renderAdmin();sbSyncMenuSettings(false);toast("اتضاف الصنف وبيتزامن ✅")}
 function exportBackup(){
-  const data={settings,items,orders,reviews,staff,visits,orderSeq,orderSeqDate,inventory,manualSales,deletedSaleIds,inventoryBaselineAt,itemCosts};
+  const data={app:"matbakh-dodo",backupVersion:1,exportedAt:new Date().toISOString(),settings,items,orders,reviews,staff,visits,orderSeq,orderSeqDate,inventory,manualSales,deletedSaleIds,inventoryBaselineAt,itemCosts};
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
   a.download="matbakh-dodo-backup.json";a.click();URL.revokeObjectURL(a.href);toast("نزلت النسخة الاحتياطية ✅");
 }
 function importBackup(input){
   const f=input.files[0];if(!f)return;
-  f.text().then(t=>{try{const d=JSON.parse(t);
+  f.text().then(t=>{try{const d=JSON.parse(t);const valid=d&&typeof d==="object"&&d.settings&&typeof d.settings==="object"&&Array.isArray(d.items)&&d.items.length&&d.items.every(x=>x&&typeof x.name==="string"&&x.name.trim()&&+x.price>0&&typeof x.category==="string")&&(d.app==="matbakh-dodo"||d.settings.whatsapp||d.settings.zones);if(!valid){toast("الملف ده مش نسخة احتياطية صحيحة لمطبخ دودو");input.value="";return}if(!confirm("استرجاع النسخة هيكتب فوق البيانات الحالية ("+d.items.length+" صنف). متأكد؟")){input.value="";return}
     settings=Object.assign({},DEF_SETTINGS,d.settings||{});delete settings.cash;if(!d.settings||d.settings.zonesVersion!==2){settings.zones=DEF_SETTINGS.zones;settings.zonesVersion=2}items=d.items||items;items.forEach(i=>{const dd=defaultByName(i.name);if(dd)i.id=dd.id;i.img=itemImg(i);i.customImg=freshCustom(i.img,i.customImgAt)});orders=d.orders||[];
     reviews=d.reviews||[];staff=d.staff||[];inventory=d.inventory||{};itemCosts=d.itemCosts||itemCosts||{};manualSales=d.manualSales||[];deletedSaleIds=d.deletedSaleIds||[];if(d.inventoryBaselineAt)inventoryBaselineAt=d.inventoryBaselineAt;visits=d.visits||0;orderSeq=d.orderSeq||0;orderSeqDate=d.orderSeqDate||"";resetOrderSeqIfNewDay();customer=clearedCustomer();store.remove("customer");
     saveAll();renderHero();renderGrid();renderReviews();renderAdmin();toast("اتسترجعت النسخة ✅");
-  }catch(e){toast("الملف ده مش نسخة صحيحة")}});
+  }catch(e){toast("الملف ده مش نسخة صحيحة");input.value=""}});
 }
 $("hLogo").src=LOGO;$("heroLogo").src=LOGO;$("fLogo").src=LOGO;
 $("btnCart").onclick=openCart;$("btnCartBar").onclick=openCart;
@@ -2049,7 +2065,7 @@ addEventListener("online",flushPendingVisits);
 (function(){const msgs=["🤲 صلِّ على أشرف الخلق ﷺ","🌿 استغفر الله العظيم وأتوب إليه","✨ سبحان الله وبحمده","💛 اللهم صلِّ وسلم على نبينا محمد","🌙 لا إله إلا الله"];let i=store.get("dhikrIndex",0);if(!Number.isInteger(i)||i<0)i=0;i%=msgs.length;const box=$("reminder"),msg=$("reminderMsg");msg.textContent=msgs[i];store.set("dhikrIndex",(i+1)%msgs.length);const hide=()=>box.classList.remove("show");setTimeout(()=>box.classList.add("show"),450);$("reminderClose").onclick=hide;setTimeout(hide,10000)})();
 applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderCats();renderReviews();renderReorderBar();registerServiceWorker();openAdmin();
 /* Auto-update: if a newer version is published, reload once to fetch it. */
-(function(){const V="20261230ak";
+(function(){const V="20261230al";
   if("serviceWorker" in navigator){let reloaded=false;
     navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded)return;reloaded=true;location.reload()});
     navigator.serviceWorker.getRegistration().then(r=>{if(r)r.update()}).catch(()=>{})}

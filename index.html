@@ -285,6 +285,15 @@ body.cart-open .reminder{bottom:calc(168px + env(safe-area-inset-bottom))}
 .reminder{padding:9px 46px 9px 18px;border-radius:999px;background:linear-gradient(135deg,#0b2f1a,#174d2a 60%,#1d5c33);border:1px solid rgba(230,201,106,.9);box-shadow:0 10px 28px rgba(14,58,31,.32),inset 0 1px 0 rgba(255,255,255,.14);font-size:15.5px;letter-spacing:.2px}
 .reminder .msg::before{content:"✦";color:#e6c96a;margin-inline-end:8px;font-size:13px}
 .reminder button{width:32px;height:32px;inset-inline-end:6px;background:rgba(230,201,106,.16);border:1px solid rgba(230,201,106,.5);color:#f3df9d;font-size:15px;line-height:1}
+/* live-fixes-v1 */
+.coHeadCheck{opacity:0;transform:scale(.65);transition:opacity .18s,transform .18s,background .2s}
+.coHeadCheck.show{opacity:1;transform:none}
+.inv-row.inv-low{background:#fff4e5;border:1px solid #f0c36d;border-radius:12px;padding:8px}
+.inv-badge-low{color:#b26a00;font-size:11px;font-weight:900}
+.reminder{top:auto!important;bottom:calc(92px + env(safe-area-inset-bottom))!important;z-index:120!important;width:fit-content;max-width:calc(100vw - 28px);inset-inline:0;margin-inline:auto;white-space:nowrap;opacity:0;visibility:hidden;pointer-events:none;transform:translateY(16px)}
+.reminder.show{opacity:1;visibility:visible;pointer-events:auto;transform:none}
+.reminder button{width:40px;height:40px;pointer-events:auto}
+@media(max-width:420px){.reminder{white-space:normal;text-align:center}}
 </style>
 
 <style id="ui-polish-v1">
@@ -997,7 +1006,8 @@ async function sbLoad(){
   }
 }
 
-let syncStatus=store.get("syncStatus","المزامنة مفتوحة — دوس «مزامنة الأصناف والإعدادات دلوقتي»");if(/اترفضت|مقيدة/.test(syncStatus))syncStatus="المزامنة مفتوحة — دوس «مزامنة الأصناف والإعدادات دلوقتي»";
+let syncStatus=store.get("syncStatus","المزامنة مفتوحة — دوس «مزامنة الأصناف والإعدادات دلوقتي»");
+function setSyncStatus(txt){syncStatus=txt;store.set("syncStatus",txt);document.querySelectorAll("[data-sync-status]").forEach(el=>el.textContent=txt);const st=document.getElementById("saveStatus");if(st)st.textContent=txt}if(/اترفضت|مقيدة/.test(syncStatus))syncStatus="المزامنة مفتوحة — دوس «مزامنة الأصناف والإعدادات دلوقتي»";
 const sbUuid=id=>"00000000-0000-4000-8000-"+String(id).padStart(12,"0");
 let sbSyncBusy=false,sbSyncQueued=false;
 async function sbSyncMenuSettings(manual){
@@ -1022,8 +1032,7 @@ async function sbSyncMenuSettingsNow(manual){
   const ok=a!==null&&b!==null;
   const errTxt=String(window.lastSbError||"");
   const errHint=/57014|timeout/i.test(errTxt)?" (قاعدة البيانات كانت بطيئة، جرّب تاني بعد شوية)":/401|403|permission|policy/i.test(errTxt)?" (صلاحيات قاعدة البيانات رفضت الحفظ)":"";
-  syncStatus=ok?("آخر مزامنة ناجحة: "+new Date().toLocaleString("ar-EG")):("المزامنة ما كملتش — التعديل محفوظ على الجهاز، جرّب تاني: "+new Date().toLocaleString("ar-EG")+errHint);
-  store.set("syncStatus",syncStatus);
+  setSyncStatus(ok?("آخر مزامنة ناجحة: "+new Date().toLocaleString("ar-EG")):("المزامنة ما كملتش — التعديل محفوظ على الجهاز، جرّب تاني: "+new Date().toLocaleString("ar-EG")+errHint));
   if(manual)toast(ok?"اتزامنت الأصناف والإعدادات ✅":"المزامنة ما كملتش، التعديل محفوظ محليًا");
   return ok;
 }
@@ -1043,17 +1052,19 @@ function stockAvailability(i){
 function touchInventory(id){const v=inventory[id];if(v)v.updatedAt=new Date().toISOString()}
 function setStock(id,v){
   const i=itemById(id);if(!i)return;
-  if(v===""||v==null){delete inventory[id];if(i.stockAutoOff){i.available=true;i.stockAutoOff=false}saveAll();renderGrid();sb("inventory_items?item_id=eq."+id,"DELETE",null,"return=minimal");sbSyncMenuSettings(false);return}
-  inventory[id]=Object.assign({min:0},inventory[id],{qty:+v||0});touchInventory(id);
-  const changed=stockAvailability(i);saveAll();renderGrid();sbSyncInventorySales();if(changed)sbSyncMenuSettings(false);
+  if(v===""||v==null){delete inventory[id];if(i.stockAutoOff){i.available=true;i.stockAutoOff=false}saveAll();renderGrid();refreshStockBadge(id);sb("inventory_items?item_id=eq."+id,"DELETE",null,"return=minimal");sbSyncMenuSettings(false);return}
+  inventory[id]=Object.assign({min:0},inventory[id],{qty:Math.max(0,+v||0)});touchInventory(id);
+  const changed=stockAvailability(i);saveAll();renderGrid();refreshStockBadge(id);sbSyncInventorySales();if(changed)sbSyncMenuSettings(false);
 }
-function setStockMin(id,v){inventory[id]=Object.assign({qty:null,min:0},inventory[id],{min:Math.max(0,+v||0)});touchInventory(id);saveAll();sbSyncInventorySales()}
+function stockBadgeHtml(i){const v=invOf(i.id)||{},q=v.qty;if(q==null||q==="")return '<span style="color:var(--muted);font-size:11px">مش متتبع</span>';if(+q<=0)return '<span style="color:#b3261e;font-size:11px"><b>⚠️ خلص</b></span>';if((+v.min||0)>0&&+q<+v.min)return '<span class="inv-badge-low">⚠️ أقل من حد التنبيه ('+v.min+')</span>';return '<span style="color:var(--green);font-size:11px">متوفر</span>'}
+function refreshStockBadge(id){const i=itemById(id),el=document.getElementById("invBadge"+id);if(i&&el)el.innerHTML=stockBadgeHtml(i);const row=document.getElementById("invRow"+id),v=invOf(id);if(row&&v)row.classList.toggle("inv-low",v.qty!=null&&(+v.qty<=0||((+v.min||0)>0&&+v.qty<+v.min)))}
+function setStockMin(id,v){inventory[id]=Object.assign({qty:null,min:0},inventory[id],{min:Math.max(0,+v||0)});touchInventory(id);saveAll();refreshStockBadge(id);sbSyncInventorySales()}
 const STOCK_UNITS=["قطعة","كيلو","جرام","لتر","مللي","علبة","كيس","صينية","وجبة","رغيف"];
 const stockUnit=id=>{const v=invOf(id);return v&&STOCK_UNITS.includes(v.unit)?v.unit:"قطعة"};
 function setStockUnit(id,u){if(!STOCK_UNITS.includes(u))return;inventory[id]=Object.assign({qty:null,min:0},inventory[id],{unit:u});touchInventory(id);saveAll();renderAdmin();toast("نوع الكمية بقى: "+u)}
 function adjustStock(id,d){
-  if(!stockTracked(id)){toast("حط كمية الأول عشان الصنف يبقى متتبع في المخزن");return}
-  inventory[id].qty=(+inventory[id].qty||0)+d;touchInventory(id);
+  if(!stockTracked(id)){if(d>0){inventory[id]=Object.assign({min:0},inventory[id],{qty:d});touchInventory(id);const i=itemById(id),changed=i?stockAvailability(i):false;saveAll();renderGrid();renderAdmin();sbSyncInventorySales();if(changed)sbSyncMenuSettings(false)}else toast("الكمية صفر، دوس + عشان تبدأ من 1");return}
+  inventory[id].qty=Math.max(0,(+inventory[id].qty||0)+d);touchInventory(id);
   const i=itemById(id),changed=i?stockAvailability(i):false;
   saveAll();renderGrid();renderAdmin();sbSyncInventorySales();if(changed)sbSyncMenuSettings(false);
 }
@@ -1065,7 +1076,7 @@ function applyOrderStock(o,dir){
   let changed=false,availChanged=false;
   (o.lines||[]).forEach(l=>{
     if(l.id==null||!stockTracked(l.id))return;
-    inventory[l.id].qty=(+inventory[l.id].qty||0)-dir*(+l.qty||0);touchInventory(l.id);changed=true;
+    inventory[l.id].qty=Math.max(0,(+inventory[l.id].qty||0)-dir*(+l.qty||0));touchInventory(l.id);changed=true;
     const i=itemById(l.id);if(i&&stockAvailability(i))availChanged=true;
   });
   o.stockApplied=dir>0;if(dir>0)o.stockWasApplied=true;
@@ -1073,33 +1084,9 @@ function applyOrderStock(o,dir){
   return changed;
 }
 function applyOrdersStock(){let any=false;orders.forEach(o=>{if(o.status!=="اتلغى"&&applyOrderStock(o,1))any=true});if(any)store.set("orders",orders);return any}
-function updateSaleAmount(){
-  const i=itemById(+($("saleItem")?.value||0)),q=+$("saleQty")?.value||0;
-  if(i&&$("saleAmount"))$("saleAmount").value=i.price*q;
-}
-function recordManualSale(){
-  const i=itemById(+$("saleItem").value),qty=+$("saleQty").value,amount=+$("saleAmount").value,note=$("saleNote").value.trim();
-  if(!i||!(qty>0)){toast("اختار الصنف وحط كمية صح");return}
-  if(!(amount>=0)){toast("حط مبلغ البيع");return}
-  const sale={id:((typeof crypto!=="undefined"&&crypto.randomUUID)?crypto.randomUUID():"sale-"+Date.now()+"-"+Math.random().toString(16).slice(2)),itemId:i.id,name:i.name,qty,amount,note,date:new Date().toISOString(),source:"manual",synced:false};
-  manualSales.unshift(sale);
-  let availChanged=false;
-  if(stockTracked(i.id)){inventory[i.id].qty=(+inventory[i.id].qty||0)-qty;touchInventory(i.id);availChanged=stockAvailability(i)}
-  saveAll();renderGrid();renderAdmin();sbSyncInventorySales();if(availChanged)sbSyncMenuSettings(false);
-  toast("اتسجل البيع ✅ "+i.name+" × "+qty+" = "+amount+" جنيه");
-}
-function deleteManualSale(id){
-  const idx=manualSales.findIndex(x=>x.id===id);if(idx<0)return;
-  const sale=manualSales[idx];manualSales.splice(idx,1);
-  let availChanged=false;
-  if(stockTracked(sale.itemId)){inventory[sale.itemId].qty=(+inventory[sale.itemId].qty||0)+(+sale.qty||0);touchInventory(sale.itemId);const i=itemById(sale.itemId);if(i)availChanged=stockAvailability(i)}
-  if(sale.synced&&!deletedSaleIds.includes(id))deletedSaleIds.push(id);
-  saveAll();renderGrid();renderAdmin();sbSyncInventorySales();if(availChanged)sbSyncMenuSettings(false);
-  toast("اتحذف البيع ورجعت الكمية للمخزن");
-}
 async function sbSyncInventorySales(){
   let ok=true;
-  const rows=Object.entries(inventory).filter(([id,v])=>v&&v.qty!=null&&v.qty!=="").map(([id,v])=>({item_id:+id,qty:+v.qty||0,min_qty:+v.min||0,updated_at:v.updatedAt||new Date().toISOString()}));
+  const rows=Object.entries(inventory).filter(([id,v])=>v&&v.qty!=null&&v.qty!=="").map(([id,v])=>({item_id:+id,qty:Math.max(0,+v.qty||0),min_qty:+v.min||0,updated_at:v.updatedAt||new Date().toISOString()}));
   if(rows.length){const r=await sb("inventory_items?on_conflict=item_id","POST",rows,"resolution=merge-duplicates,return=minimal");if(r===null)ok=false}
   const unsynced=manualSales.filter(x=>!x.synced);
   if(unsynced.length){
@@ -1122,7 +1109,7 @@ async function sbLoadInventorySales(){
   if(Array.isArray(rows))rows.forEach(r=>{
     const local=inventory[r.item_id];
     if(!local||!local.updatedAt||(r.updated_at&&r.updated_at>local.updatedAt)){
-      inventory[r.item_id]={qty:r.qty==null?null:+r.qty,min:+r.min_qty||0,updatedAt:r.updated_at||""};changed=true;
+      inventory[r.item_id]={qty:r.qty==null?null:Math.max(0,+r.qty),min:+r.min_qty||0,updatedAt:r.updated_at||""};changed=true;
       const i=itemById(+r.item_id);if(i)stockAvailability(i);
     }
   });
@@ -1778,11 +1765,11 @@ async function flushPendingVisits(){
 })();
 addEventListener("online",flushPendingVisits);
 
-(function(){const msgs=["🤲 صلِّ على أشرف الخلق ﷺ","🌿 استغفر الله العظيم وأتوب إليه","✨ سبحان الله وبحمده","💛 اللهم صلِّ وسلم على نبينا محمد","🌙 لا إله إلا الله"];let i=store.get("dhikrIndex",0);if(!Number.isInteger(i)||i<0)i=0;i%=msgs.length;const box=$("reminder"),msg=$("reminderMsg");msg.textContent=msgs[i];store.set("dhikrIndex",(i+1)%msgs.length);const hide=()=>box.classList.remove("show");if(!sessionStorage.getItem("dodo_dhikr_shown")){sessionStorage.setItem("dodo_dhikr_shown","1");box.classList.add("show");setTimeout(hide,9000)}
+(function(){const msgs=["🤲 صلِّ على أشرف الخلق ﷺ","🌿 استغفر الله العظيم وأتوب إليه","✨ سبحان الله وبحمده","💛 اللهم صلِّ وسلم على نبينا محمد","🌙 لا إله إلا الله"];let i=store.get("dhikrIndex",0);if(!Number.isInteger(i)||i<0)i=0;i%=msgs.length;const box=$("reminder"),msg=$("reminderMsg");msg.textContent=msgs[i];store.set("dhikrIndex",(i+1)%msgs.length);const hide=()=>box.classList.remove("show");box.classList.add("show");setTimeout(hide,9000)
 $("reminderClose").onclick=e=>{e.stopPropagation();hide()}})();
-applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderReviews();renderReorderBar();registerServiceWorker();
+(function(){const tp=new URLSearchParams(location.search).get("themePreview");if(tp&&(tp==="auto"||tp==="none"||OCCASIONS[tp]))store.set("occasionPreview",tp)})();applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderReviews();renderReorderBar();registerServiceWorker();
 /* Auto-update: if a newer version is published, reload once to fetch it. */
-(function(){const V="20261230ak";
+(function(){const V="20261230al";
   if("serviceWorker" in navigator){let reloaded=false;
     navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded)return;reloaded=true;location.reload()});
     navigator.serviceWorker.getRegistration().then(r=>{if(r)r.update()}).catch(()=>{})}
