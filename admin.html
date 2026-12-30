@@ -1032,8 +1032,15 @@ async function sb(table,method="GET",body,prefer){
     clearTimeout(t);if(!r.ok){window.lastSbError=r.status+" "+(await r.text()).slice(0,200);return null}const txt=await r.text();return txt?JSON.parse(txt):true;
   }catch(e){window.lastSbError=String(e&&e.message||e);return null}
 }
+
+/* مزامنة سريعة: خط أساس لآخر حالة معروفة في قاعدة البيانات،
+   فالحفظ يبعت المتغيّر بس ويظهر عند العميل لحظيًا. */
+let sbBaselineItems=null,sbBaselineSettings="";
+const sbRowOf=i=>({id:"00000000-0000-4000-8000-"+String(i.id).padStart(12,"0"),name:i.name,description:i.description||"",price:i.price,category:i.category,image_url:stampCustom(itemImg(i),i.customImgAt)||null,is_available:i.available!==false,sort_order:i.id});
+const sbSettingsPayload=()=>({restaurant_name:settings.name,phone:settings.whatsapp,whatsapp:settings.whatsapp,address:settings.address,opening_hours:`${settings.open}:00-${settings.close}:00`,is_open:isOpenNow(),currency:"EGP",zones:settings.zones||"",offer:settings.offer||"",hours:JSON.stringify({open:+settings.open,close:+settings.close,prep:settings.prep||"",ramadan:!!settings.ramadan,rOpen:+settings.rOpen,rClose:+settings.rClose,minOrder:+settings.minOrder||0,slogan:settings.slogan||"",imgPos:Object.fromEntries(items.filter(i=>(i.posX==null?50:+i.posX)!==50||(i.posY==null?50:+i.posY)!==50).map(i=>[i.id,[i.posX==null?50:+i.posX,i.posY==null?50:+i.posY]]))})});
+function sbCaptureBaseline(){sbBaselineItems=new Map(items.map(i=>[i.id,JSON.stringify(sbRowOf(i))]));sbBaselineSettings=JSON.stringify(sbSettingsPayload())}
 async function sbLoad(){
-  const srows=await sb("settings?select=*&id=eq.1");
+  const [srows,rows]=await Promise.all([sb("settings?select=*&id=eq.1"),sb("menu_items?select=*&order=sort_order.asc")]);
   if(Array.isArray(srows)&&srows[0]){const r=srows[0];if(r.restaurant_name)settings.name=/matbakh|dodo/i.test(r.restaurant_name)?"مطبخ دودو":r.restaurant_name;if(r.whatsapp)settings.whatsapp=r.whatsapp;else if(r.phone)settings.whatsapp=r.phone;if(r.address)settings.address=r.address;if(typeof r.is_open==="boolean")settings.sbOpen=r.is_open;
     if(typeof r.zones==="string"&&r.zones.trim()){settings.zones=r.zones;settings.zonesVersion=2}
     if(typeof r.offer==="string")settings.offer=r.offer;
@@ -1041,7 +1048,6 @@ async function sbLoad(){
     if(hrs){if(Number.isFinite(+hrs.open))settings.open=+hrs.open;if(Number.isFinite(+hrs.close))settings.close=+hrs.close;if(typeof hrs.prep==="string"&&hrs.prep)settings.prep=hrs.prep;if(typeof hrs.ramadan==="boolean")settings.ramadan=hrs.ramadan;if(Number.isFinite(+hrs.rOpen))settings.rOpen=+hrs.rOpen;if(Number.isFinite(+hrs.rClose))settings.rClose=+hrs.rClose;if(Number.isFinite(+hrs.minOrder))settings.minOrder=+hrs.minOrder;if(typeof hrs.slogan==="string"&&hrs.slogan)settings.slogan=hrs.slogan;if(hrs.imgPos&&typeof hrs.imgPos==="object")Object.entries(hrs.imgPos).forEach(([id,v])=>{const i=itemById(+id);if(i&&Array.isArray(v)){i.posX=+v[0];i.posY=+v[1]}})}
     else if(typeof r.opening_hours==="string"){const m=r.opening_hours.match(/(\d{1,2})(?::\d{2})?\s*-\s*(\d{1,2})/);if(m){settings.open=+m[1];settings.close=+m[2]}}
     store.set("settings",settings);renderHero()}
-  const rows=await sb("menu_items?select=*&order=sort_order.asc");
   if(Array.isArray(rows)&&rows.length>=10){
     const oldPos=Object.fromEntries(items.map(i=>[i.id,[i.posX,i.posY]]));
     const oldCustom=Object.fromEntries(items.filter(i=>freshCustom(i.img,i.customImgAt)).map(i=>[normName(i.name),[i.img,i.customImgAt]]));
@@ -1061,7 +1067,7 @@ async function sbLoad(){
     });
     fixCategories(items);
     items=[...new Map(items.map(i=>[i.id,i])).values()].sort((a,b)=>a.id-b.id);
-    renderGrid();if(adminUnlocked)renderAdmin();
+    renderGrid();if(adminUnlocked)renderAdmin();sbCaptureBaseline();
   }
 }
 
@@ -1076,18 +1082,29 @@ async function sbSyncMenuSettings(manual){
   finally{sbSyncBusy=false;if(sbSyncQueued){sbSyncQueued=false;sbSyncMenuSettings(false)}}
 }
 async function sbSyncMenuSettingsNow(manual){
-  const payload=[...new Map(items.map((i,idx)=>[sbUuid(i.id),{id:sbUuid(i.id),name:i.name,description:i.description||"",price:i.price,category:i.category,image_url:stampCustom(itemImg(i),i.customImgAt)||null,is_available:i.available!==false,sort_order:i.id}])).values()];
+  const allRows=[...new Map(items.map(i=>[sbUuid(i.id),sbRowOf(i)])).values()];
+  const payload=(manual||!sbBaselineItems)?allRows:allRows.filter(r=>sbBaselineItems.get(r.sort_order)!==JSON.stringify(r));
   /* ابعت الأصناف على دفعات صغيرة عشان قاعدة البيانات ما تعملش timeout */
   const chunks=[];let cur=[],curSize=0;
   for(const row of payload){const s=JSON.stringify(row).length;if(cur.length&&(curSize+s>45000||cur.length>=10)){chunks.push(cur);cur=[];curSize=0}cur.push(row);curSize+=s}
   if(cur.length)chunks.push(cur);
-  let a=true;
-  for(const chunk of chunks){
-    let r=await sb("menu_items?on_conflict=id","POST",chunk,"resolution=merge-duplicates,return=minimal");
-    if(r===null){await new Promise(res=>setTimeout(res,1500));r=await sb("menu_items?on_conflict=id","POST",chunk,"resolution=merge-duplicates,return=minimal")}
-    if(r===null){a=null;break}
-  }
-  const b=await sb("settings?id=eq.1","PATCH",{restaurant_name:settings.name,phone:settings.whatsapp,whatsapp:settings.whatsapp,address:settings.address,opening_hours:`${settings.open}:00-${settings.close}:00`,is_open:isOpenNow(),currency:"EGP",zones:settings.zones||"",offer:settings.offer||"",hours:JSON.stringify({open:+settings.open,close:+settings.close,prep:settings.prep||"",ramadan:!!settings.ramadan,rOpen:+settings.rOpen,rClose:+settings.rClose,minOrder:+settings.minOrder||0,slogan:settings.slogan||"",imgPos:Object.fromEntries(items.filter(i=>(i.posX==null?50:+i.posX)!==50||(i.posY==null?50:+i.posY)!==50).map(i=>[i.id,[i.posX==null?50:+i.posX,i.posY==null?50:+i.posY]]))})},"return=minimal");
+  const settingsPayload=sbSettingsPayload();
+  const settingsChanged=manual||!sbBaselineSettings||sbBaselineSettings!==JSON.stringify(settingsPayload);
+  const sendChunks=async()=>{
+    for(const chunk of chunks){
+      let r=await sb("menu_items?on_conflict=id","POST",chunk,"resolution=merge-duplicates,return=minimal");
+      if(r===null){await new Promise(res=>setTimeout(res,700));r=await sb("menu_items?on_conflict=id","POST",chunk,"resolution=merge-duplicates,return=minimal")}
+      if(r===null)return null;
+      if(!sbBaselineItems)sbBaselineItems=new Map();
+      chunk.forEach(row=>sbBaselineItems.set(row.sort_order,JSON.stringify(row)));
+    }
+    return true;
+  };
+  const [a,b]=await Promise.all([
+    sendChunks(),
+    settingsChanged?sb("settings?id=eq.1","PATCH",settingsPayload,"return=minimal"):Promise.resolve(true)
+  ]);
+  if(b!==null)sbBaselineSettings=JSON.stringify(settingsPayload);
   const ok=a!==null&&b!==null;
   const errTxt=String(window.lastSbError||"");
   const errHint=/57014|timeout/i.test(errTxt)?" (قاعدة البيانات كانت بطيئة، جرّب تاني بعد شوية)":/401|403|permission|policy/i.test(errTxt)?" (صلاحيات قاعدة البيانات رفضت الحفظ)":"";
@@ -2100,7 +2117,7 @@ addEventListener("online",flushPendingVisits);
 (function(){const msgs=["🤲 صلِّ على أشرف الخلق ﷺ","🌿 استغفر الله العظيم وأتوب إليه","✨ سبحان الله وبحمده","💛 اللهم صلِّ وسلم على نبينا محمد","🌙 لا إله إلا الله"];let i=store.get("dhikrIndex",0);if(!Number.isInteger(i)||i<0)i=0;i%=msgs.length;const box=$("reminder"),msg=$("reminderMsg");msg.textContent=msgs[i];store.set("dhikrIndex",(i+1)%msgs.length);const hide=()=>box.classList.remove("show");setTimeout(()=>box.classList.add("show"),450);$("reminderClose").onclick=hide;setTimeout(hide,10000)})();
 applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderCats();renderReviews();renderReorderBar();registerServiceWorker();openAdmin();
 /* Auto-update: if a newer version is published, reload once to fetch it. */
-(function(){const V="20261230ar";
+(function(){const V="20261230as";
   if("serviceWorker" in navigator){let reloaded=false;
     navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded)return;reloaded=true;location.reload()});
     navigator.serviceWorker.getRegistration().then(r=>{if(r)r.update()}).catch(()=>{})}
