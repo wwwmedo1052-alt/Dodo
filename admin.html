@@ -862,7 +862,7 @@ function admApplyTab(){
     sec.style.display=(tab===admTab)?"":"none";
   });
 }
-function admSetTab(t){admTab=t;admApplyTab();window.scrollTo({top:0})}
+function admSetTab(t){admTab=t;admApplyTab();window.scrollTo({top:0});if((t==="orders"||t==="sales")&&typeof sbLoadOrders==="function")sbLoadOrders().then(c=>{if(c&&adminUnlocked)renderAdmin()})}
 function admSearchHtml(kind,ph){return '<div class="admSearch"><span aria-hidden="true">🔍</span><input type="search" id="admSearch-'+kind+'" placeholder="'+ph+'" aria-label="'+ph+'" autocomplete="off" oninput="admFilterSearch(\''+kind+'\')"><button type="button" class="admSearchClear" id="admSearchClear-'+kind+'" aria-label="مسح البحث" style="display:none" onclick="admClearSearch(\''+kind+'\')">×</button></div><div class="admSearchCount" id="admSearchCount-'+kind+'"></div>'}
 function admFilterSearch(kind){
   const inp=document.getElementById("admSearch-"+kind);if(!inp)return;
@@ -1112,7 +1112,7 @@ async function sbSyncMenuSettingsNow(manual){
   if(manual)toast(ok?"اتزامنت الأصناف والإعدادات ✅":"المزامنة ما كملتش، التعديل محفوظ محليًا");
   return ok;
 }
-async function syncNow(btn){if(btn){btn.disabled=true;btn.textContent="بيزامن…"}syncStatus="المزامنة شغالة…";try{await sbSyncMenuSettings(true);await sbLoadInventorySales()}finally{if(btn){btn.disabled=false;btn.textContent="مزامنة الأصناف والإعدادات دلوقتي"}renderAdmin()}}
+async function syncNow(btn){if(btn){btn.disabled=true;btn.textContent="بيزامن…"}syncStatus="المزامنة شغالة…";try{await sbSyncMenuSettings(true);await sbLoadInventorySales();await sbSyncCosts();await sbLoadOrders()}finally{if(btn){btn.disabled=false;btn.textContent="مزامنة الأصناف والإعدادات دلوقتي"}renderAdmin()}}
 function collectAdminInputs(){
   if($("sName")){settings.name=$("sName").value.trim()||settings.name;settings.slogan=$("sSlogan").value.trim();settings.whatsapp=$("sWa").value.trim();settings.address=$("sAddr").value.trim()}
   if($("sOpen")){settings.open=+$("sOpen").value;settings.close=+$("sClose").value;settings.prep=$("sPrep").value.trim();settings.ramadan=$("sRamadan").checked;settings.rOpen=+$("sROpen").value;settings.rClose=+$("sRClose").value}
@@ -1125,7 +1125,7 @@ async function saveAllEdits(btn){
   collectAdminInputs();saveAll();renderHero();renderGrid();
   if(btn){btn.disabled=true;btn.textContent="بيحفظ ويزامن…"}
   const st=$("saveStatus");if(st)st.textContent="بيحفظ التعديلات ويزامنها للعملاء…";
-  const okMenu=await sbSyncMenuSettings(false);const okInv=await sbSyncInventorySales();const ok=okMenu&&okInv;
+  const okMenu=await sbSyncMenuSettings(false);const okInv=await sbSyncInventorySales();await sbSyncCosts();const ok=okMenu&&okInv;
   setSyncStatus(ok?("✅ اتحفظت التعديلات واتزامنت للعملاء: "+new Date().toLocaleString("ar-EG")):("⚠️ اتحفظت على الجهاز، بس المزامنة ما كملتش — جرّب تاني: "+new Date().toLocaleString("ar-EG")));
   if(st)st.textContent=syncStatus;
   if(btn){btn.disabled=false;btn.textContent="💾 حفظ التعديلات"}
@@ -1367,7 +1367,8 @@ async function sbLoadOrders(){
       const ro=remoteOrderToLocal(r);
       let local=orders.find(o=>o.remoteId&&o.remoteId===r.id)
         ||orders.find(o=>!o.remoteId&&o.phone===ro.phone&&o.total===ro.total&&(!ro.num||o.num===ro.num)&&Math.abs(new Date(o.date)-new Date(ro.date))<86400000);
-      if(local){if(!local.remoteId){local.remoteId=r.id;changed=true}}
+      if(local){if(!local.remoteId){local.remoteId=r.id;changed=true}
+        if(local.status!==ro.status||local.total!==ro.total||JSON.stringify(local.lines)!==JSON.stringify(ro.lines)){local.status=ro.status;local.total=ro.total;local.sub=ro.sub;local.lines=ro.lines;changed=true}}
       else{orders.push(ro);changed=true}
     }
     orders.sort((a,b)=>new Date(b.date)-new Date(a.date));applyOrdersStock();
@@ -1393,8 +1394,8 @@ function resetVisits(){
   sbLoadVisits().then(()=>{if(adminUnlocked)renderAdmin()});
 }
 async function pollNewOrders(){
-  if(!store.get("orderAlerts",false))return;
-  if(document.hidden){clearTimeout(pollTimer);pollTimer=setTimeout(pollNewOrders,45000);return}
+  if(!adminUnlocked&&!store.get("orderAlerts",false)){clearTimeout(pollTimer);pollTimer=setTimeout(pollNewOrders,30000);return}
+  if(document.hidden){clearTimeout(pollTimer);pollTimer=setTimeout(pollNewOrders,30000);return}
   const rows=await sb("orders?select=id,customer_name,total,status,created_at&order=created_at.desc&limit=5");
   if(Array.isArray(rows)&&rows.length){
     const newest=rows[0];
@@ -1402,8 +1403,26 @@ async function pollNewOrders(){
     if(newest.created_at>lastRemoteOrderAt){lastRemoteOrderAt=newest.created_at;store.set("lastRemoteOrderAt",lastRemoteOrderAt)}
     if(adminUnlocked)sbLoadOrders().then(c=>{if(c&&adminUnlocked)renderAdmin()});
   }
-  clearTimeout(pollTimer);pollTimer=setTimeout(pollNewOrders,45000);
+  clearTimeout(pollTimer);pollTimer=setTimeout(pollNewOrders,30000);
 }
+/* تحديث لحظي للإدارة: طلب جديد أو تكلفة من جهاز تاني يظهروا فورًا
+   من غير إعادة تحميل، وده بيصلّح عدم وصول الطلبات للتطبيق المفتوح. */
+let admWs=null,admWsRetry=0;
+function admRealtime(){
+  if(admWs&&(admWs.readyState===0||admWs.readyState===1))return;
+  let ws;try{ws=new WebSocket(SUPABASE_URL.replace(/^https:/,"wss:")+"/realtime/v1/websocket?apikey="+encodeURIComponent(SUPABASE_ANON_KEY)+"&vsn=1.0.0")}catch(e){setTimeout(admRealtime,5000);return}
+  admWs=ws;
+  ws.onopen=()=>{admWsRetry=0;ws.send(JSON.stringify({topic:"realtime:admin-live",event:"phx_join",payload:{config:{broadcast:{self:false},presence:{key:""},postgres_changes:[{event:"*",schema:"public",table:"orders"},{event:"*",schema:"public",table:"item_costs"}]},access_token:SUPABASE_ANON_KEY},ref:"1"}))};
+  ws.onmessage=ev=>{try{const m=JSON.parse(ev.data);if(m.event!=="postgres_changes")return;const d=m.payload&&m.payload.data;if(!d)return;
+    if(d.table==="orders"){const isNew=d.type==="INSERT";sbLoadOrders().then(c=>{if(adminUnlocked&&(c||isNew))renderAdmin();if(isNew&&d.record)notifyNewOrder({id:d.record.id,name:d.record.customer_name,total:d.record.total})})}
+    else if(d.table==="item_costs"){sbSyncCosts()}
+  }catch(e){}};
+  ws.onclose=()=>{admWs=null;admWsRetry=Math.min(30000,2000*(++admWsRetry));setTimeout(admRealtime,admWsRetry)};
+  ws.onerror=()=>{try{ws.close()}catch(e){}};
+  clearInterval(ws._hb);ws._hb=setInterval(()=>{if(ws.readyState===1)ws.send(JSON.stringify({topic:"phoenix",event:"heartbeat",payload:{},ref:"hb"}))},25000);
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&adminUnlocked){sbLoadOrders().then(c=>{if(c)renderAdmin()});sbSyncCosts()}});
+window.addEventListener("focus",()=>{if(adminUnlocked)sbLoadOrders().then(c=>{if(c)renderAdmin()})});
 async function retryPendingOrders(){
   const q=store.get("pendingRemoteOrders",[]);if(!Array.isArray(q)||!q.length)return;
   const left=[];
@@ -1897,7 +1916,7 @@ function unlockAdmin(){
   adminUnlocked=true;
   if(!store.get("owner",false)){store.set("owner",true);if(sessionStorage.getItem("dodo_counted")){visits=Math.max(0,visits-1);sessionStorage.removeItem("dodo_counted");saveAll()}}
   clearTimeout(adminTimer);adminTimer=setTimeout(lockAdmin,10*60*1000);
-  renderAdmin();retryPendingOrders();Promise.all([sbLoadInventorySales().then(()=>sbLoadOrders()),sbLoadVisits()]).then(()=>{if(adminUnlocked)renderAdmin()});
+  renderAdmin();retryPendingOrders();admRealtime();pollNewOrders();Promise.all([sbLoadInventorySales().then(()=>sbLoadOrders()),sbLoadVisits(),sbSyncCosts()]).then(()=>{if(adminUnlocked)renderAdmin()});
 }
 const STATUSES=["استلمنا","بيتحضر","خرج للتوصيل","وصل","اتلغى"];
 let _admRenderQueued=false;
@@ -2031,7 +2050,29 @@ function scheduleCost(id,v){clearTimeout(_costTimers[id]);_costTimers[id]=setTim
 function commitCost(id,v){if(_costTimers[id]){clearTimeout(_costTimers[id]);delete _costTimers[id];setCost(id,v)}}
 function setCost(id,v){const i=itemById(id);if(!i)return;const k=normName(i.name)+"|"+(i.category||"");
   if(v===""||v==null||!Number.isFinite(+v))delete itemCosts[k];else itemCosts[k]=Math.max(0,+v);
-  saveAll();const el=$("profit"+id);if(el)el.innerHTML=profitHtml(i);refreshProfitStats();toast("اتحفظت التكلفة ✅")}
+  saveAll();const el=$("profit"+id);if(el)el.innerHTML=profitHtml(i);refreshProfitStats();sbPushCost(k);toast("اتحفظت التكلفة وبتتزامن ✅")}
+/* مزامنة التكاليف بين التطبيق والموقع: جدول item_costs في Supabase،
+   ما بيظهرش للعميل في المينيو. الدمج: المحلي والبعيد يتحدوا،
+   والمحلي المدخل على الجهاز ده يكسب عند التعارض ويترفع. */
+async function sbPushCost(k){
+  const c=itemCosts[k];
+  if(c==null){await sb("item_costs?cost_key=eq."+encodeURIComponent(k),"DELETE",null,"return=minimal");return}
+  const parts=k.split("|");
+  await sb("item_costs?on_conflict=cost_key","POST",{cost_key:k,item_name:parts[0]||k,category:parts.slice(1).join("|"),cost:+c,updated_at:new Date().toISOString()},"resolution=merge-duplicates,return=minimal");
+}
+async function sbSyncCosts(){
+  const rows=await sb("item_costs?select=*");
+  if(!Array.isArray(rows))return false;
+  let changed=false;
+  rows.forEach(r=>{if(itemCosts[r.cost_key]==null){itemCosts[r.cost_key]=+r.cost;changed=true}});
+  const localKeys=Object.keys(itemCosts);
+  if(localKeys.length){
+    const payload=localKeys.map(k=>{const parts=k.split("|");return{cost_key:k,item_name:parts[0]||k,category:parts.slice(1).join("|"),cost:+itemCosts[k],updated_at:new Date().toISOString()}});
+    for(let i=0;i<payload.length;i+=50)await sb("item_costs?on_conflict=cost_key","POST",payload.slice(i,i+50),"resolution=merge-duplicates,return=minimal");
+  }
+  if(changed){saveAll();if(adminUnlocked)renderAdmin()}
+  return true;
+}
 function profitCalc(inPeriod){let profit=0,sales=0;const missing=new Set();
   orders.filter(o=>o.status!=="اتلغى"&&inPeriod(o.date)).forEach(o=>{sales++;(o.lines||[]).forEach(l=>{
     const qty=+l.qty||0,c=costOf(l.name);let extraCost=0,extraMissing=false;
@@ -2117,7 +2158,7 @@ addEventListener("online",flushPendingVisits);
 (function(){const msgs=["🤲 صلِّ على أشرف الخلق ﷺ","🌿 استغفر الله العظيم وأتوب إليه","✨ سبحان الله وبحمده","💛 اللهم صلِّ وسلم على نبينا محمد","🌙 لا إله إلا الله"];let i=store.get("dhikrIndex",0);if(!Number.isInteger(i)||i<0)i=0;i%=msgs.length;const box=$("reminder"),msg=$("reminderMsg");msg.textContent=msgs[i];store.set("dhikrIndex",(i+1)%msgs.length);const hide=()=>box.classList.remove("show");setTimeout(()=>box.classList.add("show"),450);$("reminderClose").onclick=hide;setTimeout(hide,10000)})();
 applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderCats();renderReviews();renderReorderBar();registerServiceWorker();openAdmin();
 /* Auto-update: if a newer version is published, reload once to fetch it. */
-(function(){const V="20261231a";
+(function(){const V="20261231b";
   if("serviceWorker" in navigator){let reloaded=false;
     navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded)return;reloaded=true;location.reload()});
     navigator.serviceWorker.getRegistration().then(r=>{if(r)r.update()}).catch(()=>{})}
