@@ -274,6 +274,13 @@ body[data-occasion="ramadan"] .chip{border-color:#c9a13b}
 body[data-occasion="ramadan"] .sec h2{color:#ffe9a8;text-shadow:0 2px 10px rgba(0,0,0,.4)}
 @media(max-width:560px){body[data-occasion="ramadan"] .hero{border-radius:84px 84px 22px 22px}body[data-occasion="ramadan"] .occ-decor .moon{font-size:54px}.ram-count b{min-width:54px;font-size:19px}}
 .ram-string,.ram-mosque{display:none}body[data-occasion="ramadan"] .ram-string,body[data-occasion="ramadan"] .ram-mosque{display:block}
+#admSplash{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:radial-gradient(120% 120% at 50% 20%,#1d5c33,#0e3a1f 70%);color:#fff;text-align:center;padding:24px;transition:opacity .45s}
+#admSplash.hide{opacity:0;pointer-events:none}
+#admSplash .splashIn{max-width:420px}
+#admSplash .splashStar{color:#e6c96a;font-size:26px;margin-bottom:14px}
+#admSplash h1{font-family:"El Messiri",serif;font-size:clamp(30px,8vw,44px);font-weight:700;line-height:1.5;margin:0 0 10px}
+#admSplash p{color:#e9dcb4;font-size:16px;margin:0 0 26px}
+#admSplash button{background:linear-gradient(135deg,#e6c96a,#b98a2f);color:#173d22;border:0;border-radius:999px;padding:14px 38px;font-family:"El Messiri",serif;font-size:19px;font-weight:700;cursor:pointer;box-shadow:0 12px 30px rgba(0,0,0,.35)}
 </style>
 
 <style id="ui-polish-v1">
@@ -846,6 +853,8 @@ function admSetTab(t){admTab=t;admApplyTab();window.scrollTo({top:0})}
 </script>
 </head>
 <body class="adminPage">
+<div id="admSplash" role="dialog" aria-label="صفحة هبوط الإدارة"><div class="splashIn"><div class="splashStar">✦</div><h1>صلِّ على النبي ﷺ</h1><p>إدارة مطبخ دودو — أكل المطاعم من البيت</p><button type="button" onclick="document.getElementById('admSplash').classList.add('hide')">دخول الإدارة</button></div></div>
+
 <div class="reminder" id="reminder" role="status" aria-live="polite"><span class="msg" id="reminderMsg">🤲 صلِّ على أشرف الخلق ﷺ</span><button id="reminderClose" aria-label="إغلاق التذكير">×</button></div>
 
 <header><div class="hbar">
@@ -2039,7 +2048,7 @@ addEventListener("online",flushPendingVisits);
 (function(){const msgs=["🤲 صلِّ على أشرف الخلق ﷺ","🌿 استغفر الله العظيم وأتوب إليه","✨ سبحان الله وبحمده","💛 اللهم صلِّ وسلم على نبينا محمد","🌙 لا إله إلا الله"];let i=store.get("dhikrIndex",0);if(!Number.isInteger(i)||i<0)i=0;i%=msgs.length;const box=$("reminder"),msg=$("reminderMsg");msg.textContent=msgs[i];store.set("dhikrIndex",(i+1)%msgs.length);const hide=()=>box.classList.remove("show");setTimeout(()=>box.classList.add("show"),450);$("reminderClose").onclick=hide;setTimeout(hide,10000)})();
 applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderCats();renderReviews();renderReorderBar();registerServiceWorker();openAdmin();
 /* Auto-update: if a newer version is published, reload once to fetch it. */
-(function(){const V="20261230ah";
+(function(){const V="20261230ai";
   if("serviceWorker" in navigator){let reloaded=false;
     navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded)return;reloaded=true;location.reload()});
     navigator.serviceWorker.getRegistration().then(r=>{if(r)r.update()}).catch(()=>{})}
