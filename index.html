@@ -481,11 +481,11 @@ body:not([data-occasion="ramadan"]) .hero p{margin-top:7px;font-size:13.5px;line
 .co2 .coTotals{padding:14px 16px;margin-bottom:8px}
 .co2 .coTrust{padding:2px 2px 8px;font-size:11.5px;opacity:.85}
 .coConfirmWrap{padding:9px 0 calc(2px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(253,246,223,0),#fdf6df 30%);backdrop-filter:blur(3px)}
-.coConfirm{min-height:58px;padding:9px 13px;border-width:2px;border-radius:20px!important;box-shadow:0 16px 34px rgba(4,61,43,.38)}
-.coConfirm .coConfirmTxt b{font-size:18px}
+.coConfirm{min-height:48px;padding:7px 11px;border-width:2px;border-radius:20px!important;box-shadow:0 16px 34px rgba(4,61,43,.38)}
+.coConfirm .coConfirmTxt b{font-size:16px}
 .coConfirm .coConfirmTxt b svg{width:21px;height:21px}
-.coConfirm .coConfirmTxt small{font-size:13px;margin-top:0}
-.coConfirm .coGo{width:36px;height:36px;font-size:23px}
+.coConfirm .coConfirmTxt small{font-size:12px;margin-top:0}
+.coConfirm .coGo{width:30px;height:30px;font-size:19px}
 .coConfirm:focus-visible{outline:3px solid #c9a13b;outline-offset:3px}
 .coTerms{font-size:12px;margin:9px 0 2px}
 @media(prefers-reduced-motion:reduce){.card,.card .ph img{transition:none!important}}
@@ -1919,7 +1919,7 @@ addEventListener("online",flushPendingVisits);
 (function(){const msgs=["🤲 صلِّ على أشرف الخلق ﷺ","🌿 استغفر الله العظيم وأتوب إليه","✨ سبحان الله وبحمده","💛 اللهم صلِّ وسلم على نبينا محمد","🌙 لا إله إلا الله"];let i=store.get("dhikrIndex",0);if(!Number.isInteger(i)||i<0)i=0;i%=msgs.length;const box=$("reminder"),msg=$("reminderMsg");msg.textContent=msgs[i];store.set("dhikrIndex",(i+1)%msgs.length);const hide=()=>box.classList.remove("show");setTimeout(()=>box.classList.add("show"),450);$("reminderClose").onclick=hide;setTimeout(hide,10000)})();
 applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderCats();renderReviews();renderReorderBar();registerServiceWorker();
 /* Auto-update: if a newer version is published, reload once to fetch it. */
-(function(){const V="20261230t";
+(function(){const V="20261230u";
   if("serviceWorker" in navigator){let reloaded=false;
     navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded)return;reloaded=true;location.reload()});
     navigator.serviceWorker.getRegistration().then(r=>{if(r)r.update()}).catch(()=>{})}
