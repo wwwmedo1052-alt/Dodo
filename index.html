@@ -752,8 +752,7 @@ html{scroll-padding-top:252px}
     <div id="fName">مطبخ دودو — أكل المطاعم من البيت</div>
     <div id="fAddr">سوهاج، الشرق، بحري مستشفى الجامعة عند مشتل زهور الوادي</div>
     <div>واتساب <span dir="ltr">01128453664</span> | توصيل كل أماكن سوهاج والمحافظة</div>
-    <div class="qrbox"><div><b>امسح واطلب على طول 📱</b></div><img src="qr.svg" alt="رمز QR لمنيو مطبخ دودو" width="150" height="150" loading="lazy">
-    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><a class="mini" href="qr.svg" download="dodo-menu-qr.svg">تحميل الـQR</a><a class="mini" href="qr-print.html" target="_blank" rel="noopener">نسخة للطباعة</a><button class="mini installBtn" id="btnInstall" type="button">ثبّت المنيو كتطبيق</button></div></div>
+    <div style="margin-top:10px"><button class="mini installBtn" id="btnInstall" type="button">ثبّت المنيو كتطبيق 📱</button></div>
     <button class="mini" id="btnAdminFoot" style="margin-top:8px">إدارة المنيو</button>
   </footer>
 </div>
@@ -1741,6 +1740,8 @@ function renderAdmin(){
   <div class="adm-sec"><h3>💾 نسخة احتياطية والأمان</h3>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
     <button class="mini" onclick="exportBackup()">تنزيل نسخة احتياطية</button>
+    <a class="mini" href="qr-print.html" target="_blank" rel="noopener" style="text-decoration:none">🖨️ طباعة QR المينيو</a>
+    <a class="mini" href="qr.svg" download="dodo-menu-qr.svg" style="text-decoration:none">تحميل الـQR</a>
     <label class="mini" style="display:inline-flex;align-items:center">استرجاع نسخة<input type="file" accept=".json" style="display:none" onchange="importBackup(this)"></label>
     <button class="mini" onclick="changePin()">تغيير الرقم السري</button>
     <button class="mini danger" onclick="adminUnlocked=false;closeSheet();toast('اتقفلت الإدارة')">قفل الإدارة</button></div></div>`,true);
