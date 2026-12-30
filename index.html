@@ -1608,13 +1608,9 @@ function openOrderStatus(){
 function openCart(){
   if(!cart.length){openSheet(`${xBtn}<div class="empty-cart"><div class="ic">🧺</div><h2>سلتك فاضية لسه</h2><p>اختار أكلة تعجبك من المنيو وضيفها للسلة،<br>وبعدين ارجع هنا عشان تأكد طلبك.</p><button type="button" class="btn green full" onclick="closeSheet();document.getElementById('menu').scrollIntoView({behavior:'smooth'})">تصفح المنيو</button></div>`);return}
   if(pendingCustomer){customer=sanitizeCustomer(pendingCustomer);pendingCustomer=null}store.remove("customer");
-  fulfil=customer.fulfil==="pickup"?"pickup":"delivery";
-  if(customer.zone){const zi=zonesList().findIndex(z=>z.name===customer.zone);if(zi>=0)zoneIdx=zi}
   bumpEvent("checkoutStart");
   returningSaved=false;phoneLookupDone="";registeredPhone="";registeredName="";autoFilledName="";
-  const zones=zonesList();
-  const z0=zones.length?zones[Math.min(zoneIdx,zones.length-1)]:null;
-  openSheet(`<div class="co2${fulfil==="pickup"?" fulfil-pickup":""}" id="coRoot">
+  openSheet(`<div class="co2" id="coRoot">
     <div class="coHead">
       <button type="button" class="coCircleBtn" onclick="closeSheet()" aria-label="السلة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8h15l-1.5 9h-12z"/><path d="M6 8 5 3H2"/><circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/></svg><span class="coBagBadge" id="coBagCount">${cartCount()}</span></button>
       <div class="coBrand"><img src="${LOGO}" alt="لوجو مطبخ دودو"><div><b>مطبخ دودو</b><span>DODO KITCHEN</span></div></div>
@@ -1625,7 +1621,7 @@ function openCart(){
     <div class="steps" aria-label="خطوات الطلب"><span id="coStep1" class="on">١ راجع طلبك</span><span id="coStep2">٢ بياناتك</span><span id="coStep3">٣ ابعت واتساب</span></div>
     <section class="coCard"><div class="coCardHead"><div class="ttl"><span class="coHeadCheck" id="chkHeadOrder">✓</span><div><h3>طلبك</h3><p>راجع الأصناف والكمية قبل التأكيد</p></div></div></div><div id="cartLines"></div></section>
     <section class="coCard">
-      <div class="coCardHead"><div class="ttl"><span class="coHeadCheck" id="chkHeadData">✓</span><div><h3 id="coDataTitle">${fulfil==="pickup"?"بيانات الاستلام":"بيانات التوصيل"}</h3><p>اكتب رقم موبايلك ولو طلبت قبل كده اسمك هيظهر تلقائياً</p></div></div>
+      <div class="coCardHead"><div class="ttl"><span class="coHeadCheck" id="chkHeadData">✓</span><div><h3 id="coDataTitle">بيانات الطلب</h3><p>اكتب رقم موبايلك ولو طلبت قبل كده اسمك هيظهر تلقائياً</p></div></div>
       <button type="button" class="coEdit" onclick="document.getElementById('coName').focus()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>تعديل</button></div>
       <div class="coField"><span class="coFieldIcon"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5Z"/></svg></span>
         <div class="coFieldMain"><label for="coName">الاسم بالكامل *</label><input id="coName" name="name" autocomplete="off" value="${esc(customer.name||"")}" placeholder="اسمك"></div>
@@ -1636,14 +1632,9 @@ function openCart(){
       <div class="coField coDeliveryOnly"><span class="coFieldIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg></span>
         <div class="coFieldMain"><label for="coAddr">العنوان بالتفصيل *</label><input id="coAddr" name="address" autocomplete="off" value="${esc(customer.address||"")}" placeholder="الشارع، العمارة، علامة مميزة"></div>
         <span class="coCheck" id="chkAddr">✓</span></div>
-      ${z0?`<button type="button" class="coField coZoneBtn coDeliveryOnly" id="zoneBtn" onclick="openZonePicker()">${zoneBtnHtml(z0)}</button>`:""}
       <div class="coField coNotes"><span class="coFieldIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>
         <div class="coFieldMain"><label for="coNotes">ملاحظات على الطلب (اختياري)</label><textarea id="coNotes" rows="1" placeholder="مثال: علامة مميزة، أو أي حاجة تحب تقولها لنا..."></textarea></div></div>
     </section>
-    <div class="coSeg" role="group" aria-label="طريقة الاستلام">
-      <button type="button" id="segDel" class="${fulfil==="delivery"?"on":""}" onclick="setFulfil('delivery')"><span class="coSegIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 6h12v10H2zM14 10h4l3 3v3h-7z"/><circle cx="6.5" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/></svg></span><span class="coSegTxt"><b>توصيل للمنزل</b><small>التوصيل داخل سوهاج</small><span class="coFee" id="coDelFee"></span></span><span class="coRadio"></span></button>
-      <button type="button" id="segPick" class="${fulfil==="pickup"?"on":""}" onclick="setFulfil('pickup')"><span class="coSegIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 10v10h16V10M3 6l1.5-3h15L21 6c0 2-1.5 3.5-3.5 3.5S14 8 12 8 8 9.5 6.5 9.5 3 8 3 6Z"/><path d="M9.5 20v-6h5v6"/></svg></span><span class="coSegTxt"><b>استلام من الفرع</b><small>من مطبخ دودو</small><span class="coFee">مجاني</span></span><span class="coRadio"></span></button>
-    </div>
     <div class="coTotals" id="totals"></div>
     <div class="coTrust"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6Z"/><path d="m9 12 2 2 4-4"/></svg>تأكيد واتساب</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21C7 17 4 13.5 4 9.5A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 8 3.5C20 13.5 17 17 12 21Z"/></svg>يتحضر طازة</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></svg>بياناتك محفوظة</span></div>
     <div class="err" id="coErr" role="alert" aria-live="assertive"></div>
@@ -1654,14 +1645,14 @@ function openCart(){
   renderCartLines();renderTotals();updateCheckoutSteps();renderReturningBanner();lookupCustomerByPhone();
   ["coName","coPhone","coAddr","coNotes"].forEach(id=>{const el=$(id);if(el){el.addEventListener("input",()=>{const e0=$("coErr");if(e0)e0.style.display="none";el.closest(".coField")?.classList.remove("errField");const ph=normPhone($("coPhone").value);if(isOwnerPhone(ph)){customer=clearedCustomer(customer);store.remove("customer");returningSaved=false;registeredPhone="";registeredName="";autoFilledName="";phoneLookupDone="";if(id==="coPhone"){$("coName").value="";$("coAddr").value=""}updateCheckoutSteps();renderReturningBanner();return}customer.name=$("coName").value.trim();customer.phone=ph;customer.address=$("coAddr").value.trim();if(id==="coName"&&customer.name!==autoFilledName)autoFilledName="";saveCustomerDraft();updateCheckoutSteps()});el.addEventListener("focus",updateCheckoutSteps);if(id==="coPhone"){el.addEventListener("blur",lookupCustomerByPhone);el.addEventListener("input",()=>{renderReturningBanner();lookupCustomerByPhone()})}}});
 }
-function checkoutReady(){const name=$("coName")?.value.trim(),phone=normPhone($("coPhone")?.value||""),addr=$("coAddr")?.value.trim();return !!name&&/^01[0-9]{9}$/.test(phone)&&(fulfil!=="delivery"||!!addr)}
+function checkoutReady(){const name=$("coName")?.value.trim(),phone=normPhone($("coPhone")?.value||""),addr=$("coAddr")?.value.trim();return !!name&&/^01[0-9]{9}$/.test(phone)&&!!addr}
 function updateCheckoutSteps(){if(!$("coStep1"))return;const stage=checkoutReady()?3:2;[1,2,3].forEach(n=>$("coStep"+n).classList.toggle("on",n<=stage));const st=$("coStepTxt");if(st)st.textContent="خطوة "+(stage===3?"٣":"٢")+" من ٣";
   const okName=!!$("coName")?.value.trim(),okPhone=/^01[0-9]{9}$/.test(normPhone($("coPhone")?.value||"")),okAddr=!!$("coAddr")?.value.trim();
-  $("chkName")?.classList.toggle("show",okName);$("chkPhone")?.classList.toggle("show",okPhone);$("chkAddr")?.classList.toggle("show",fulfil==="delivery"&&okAddr);
+  $("chkName")?.classList.toggle("show",okName);$("chkPhone")?.classList.toggle("show",okPhone);$("chkAddr")?.classList.toggle("show",okAddr);
   $("coPhoneChip")?.classList.toggle("show",okPhone);
   $("chkHeadOrder")?.classList.toggle("show",cart.length>0);
   $("chkHeadData")?.classList.toggle("show",checkoutReady());
-  [["coName",okName],["coPhone",okPhone],["coAddr",fulfil!=="delivery"||okAddr]].forEach(([id,ok])=>{if(ok)$(id)?.closest(".coField")?.classList.remove("errField")})}
+  [["coName",okName],["coPhone",okPhone],["coAddr",okAddr]].forEach(([id,ok])=>{if(ok)$(id)?.closest(".coField")?.classList.remove("errField")})}
 function renderCartLines(){
   $("cartLines").innerHTML=cart.map((l,idx)=>{const i=itemById(l.id);if(!i)return"";
     const ex=(l.extras||[]).map(x=>itemById(x)?.name).filter(Boolean).join("، ");
@@ -1673,19 +1664,14 @@ function renderCartLines(){
 }
 function lineQty(idx,d){cart[idx].qty+=d;if(cart[idx].qty<=0)cart.splice(idx,1);saveAll();renderGrid();if(!cart.length){closeSheet();return}renderCartLines();renderTotals()}
 function removeLine(idx){if(!cart[idx])return;cart.splice(idx,1);saveAll();renderGrid();if(!cart.length){closeSheet();toast("السلة فضيت");return}renderCartLines();renderTotals();toast("اتحذف الصنف من السلة")}
-function setFulfil(v){fulfil=v;customer.fulfil=v;saveCustomerDraft();const e0=$("coErr");if(e0)e0.style.display="none";document.querySelectorAll(".coField.errField").forEach(f=>f.classList.remove("errField"));$("segDel").classList.toggle("on",v==="delivery");$("segPick").classList.toggle("on",v==="pickup");$("coRoot")?.classList.toggle("fulfil-pickup",v==="pickup");const t=$("coDataTitle");if(t)t.textContent=v==="pickup"?"بيانات الاستلام":"بيانات التوصيل";renderTotals();updateCheckoutSteps()}
 function totals(){
   const sub=cartSubtotal();
-  let fee=0;const zones=zonesList();
-  if(fulfil==="delivery"&&zones.length){fee=(zones[Math.min(zoneIdx,zones.length-1)]||{}).fee||0}
-  return{sub,fee,total:sub+fee};
+  return{sub,fee:0,total:sub};
 }
 function renderTotals(){const t=totals();const el=$("totals");if(!el)return;
   el.innerHTML=`<div class="totrow"><span>المجموع الفرعي (${cartCount()} ${cartCount()===1?"صنف":"أصناف"})</span><span>${t.sub} جنيه</span></div>
-  ${fulfil==="delivery"?`<div class="totrow"><span>رسوم التوصيل</span><span>${t.fee?t.fee+" جنيه":(selectedZone()?.other?"يتم الاتفاق على الواتساب":"يتحسب عند التأكيد")}</span></div>`:`<div class="totrow"><span>الاستلام من الفرع</span><span>مجاني</span></div>`}
   <div class="totrow big"><span>الإجمالي</span><span>${t.total} <small>جنيه</small></span></div>`;
   const ct=$("coConfirmTotal");if(ct)ct.textContent=t.total+" جنيه";
-  const df=$("coDelFee");if(df)df.textContent=selectedZone()?.other?"يتم الاتفاق واتساب":(t.fee?t.fee+" ج":"التوصيل داخل سوهاج");
   const bag=$("coBagCount");if(bag)bag.textContent=cartCount();
 }
 function submitOrder(){
@@ -1696,33 +1682,31 @@ function submitOrder(){
   const fail=(m,id)=>{err.textContent=m;err.style.display="block";updateCheckoutSteps();if(id)$(id).closest(".coField")?.classList.add("errField");requestAnimationFrame(()=>{err.scrollIntoView({behavior:"smooth",block:"center"});if(id)setTimeout(()=>$(id).focus({preventScroll:true}),380)})};
   if(!name)return fail("اكتب اسمك الأول","coName");
   if(!/^01[0-9]{9}$/.test(phone))return fail("اكتب رقم موبايل صح 11 رقم بيبدأ بـ 01","coPhone");
-  if(fulfil==="delivery"&&!addr)return fail("اكتب العنوان بالتفصيل عشان التوصيل","coAddr");
+  if(!addr)return fail("اكتب العنوان بالتفصيل","coAddr");
   const t=totals();
 
-  const zone0=selectedZone();customer=isOwnerPhone(phone)?clearedCustomer({fulfil}):{name,phone,address:addr,zone:zone0?zone0.name:"",fulfil};saveCustomerDraft();
+  customer=isOwnerPhone(phone)?clearedCustomer():{name,phone,address:addr,zone:"",fulfil:"delivery"};saveCustomerDraft();
   resetOrderSeqIfNewDay();orderSeq++;const num=orderSeq;
   const orderCode="D"+new Date().toISOString().slice(2,10).replace(/-/g,"")+"-"+num+"-"+Math.random().toString(36).slice(2,5).toUpperCase();
-  const zone=selectedZone();
-  const order={num,code:orderCode,date:new Date().toISOString(),name,phone,address:addr,fulfil,zone:zone?zone.name:"",notes,
+  const order={num,code:orderCode,date:new Date().toISOString(),name,phone,address:addr,fulfil:"delivery",zone:"",notes,
     lines:cart.map(l=>({id:l.id,name:itemById(l.id)?.name,price:itemById(l.id)?.price,qty:l.qty,spice:l.spice||"بارد",note:l.note,extras:(l.extras||[]).map(x=>itemById(x)?.name).filter(Boolean),total:lineTotal(l)})),
     sub:t.sub,fee:t.fee,total:t.total,status:"استلمنا"};
   orders.unshift(order);store.set("orders",orders);store.set("orderSeq",orderSeq);store.set("orderSeqDate",orderSeqDate);
-  if(!isOwnerPhone(phone))store.set("lastOrder",{code:orderCode,num,date:order.date,total:t.total,fulfil,zone:zone?zone.name:"",
-    customer:{name,phone,address:addr,zone:zone?zone.name:"",fulfil},
+  if(!isOwnerPhone(phone))store.set("lastOrder",{code:orderCode,num,date:order.date,total:t.total,fulfil:"delivery",zone:"",
+    customer:{name,phone,address:addr,zone:"",fulfil:"delivery"},
     lines:order.lines.map(l=>({id:l.id,name:l.name,qty:l.qty,spice:l.spice,note:l.note,extras:l.extras,total:l.total}))});
   bumpEvent("orderSubmit");
-  const remotePayload={customer_name:name,customer_phone:phone,customer_address:addr,items:order.lines,total:t.total,status:"pending",notes:[notes,fulfil==="delivery"?"توصيل":"استلام",zone?("منطقة التوصيل: "+zone.name):"","طلب رقم "+num+" كود "+orderCode].filter(Boolean).join(" | ")};
+  const remotePayload={customer_name:name,customer_phone:phone,customer_address:addr,items:order.lines,total:t.total,status:"pending",notes:[notes,"طلب رقم "+num+" كود "+orderCode].filter(Boolean).join(" | ")};
   sb("orders","POST",remotePayload).then(rows=>{
     if(Array.isArray(rows)&&rows[0]&&rows[0].id){order.remoteId=rows[0].id;store.set("orders",orders)}
     else{const q=store.get("pendingRemoteOrders",[]);q.push(remotePayload);store.set("pendingRemoteOrders",q)}
   });
-  if(!isOwnerPhone(phone))sb("customers?on_conflict=phone","POST",{name,phone,address:addr+(customer.zone?" — منطقة التوصيل: "+customer.zone:"")},"resolution=merge-duplicates,return=minimal");
+  if(!isOwnerPhone(phone))sb("customers?on_conflict=phone","POST",{name,phone,address:addr},"resolution=merge-duplicates,return=minimal");
   customer=clearedCustomer();store.remove("customer");registeredPhone="";registeredName="";autoFilledName="";phoneLookupDone="";
   const msg=["طلب جديد من منيو مطبخ دودو 🍽","رقم الطلب: "+num+" (كود "+orderCode+")","الاسم: "+name,"الموبايل: "+phone,
-    fulfil==="delivery"?("العنوان: "+addr+(zone?" ("+zone.name+")":"")):"استلام من المحل","—",
+    "العنوان: "+addr,"—",
     ...order.lines.map(l=>`• ${l.name}${canSpice(itemById(l.id))?` (${l.spice==="حار"?"حراق 🌶️":"من غير شطة"})`:""} × ${l.qty} = ${l.total} جنيه`+(l.extras.length?`\n  إضافات: ${l.extras.join("، ")}`:"")+(l.note?`\n  ملاحظة: ${l.note}`:"")),"—",
-    "المجموع: "+t.sub+" جنيه",t.fee?("التوصيل: "+t.fee+" جنيه"):(zone&&zone.other?"التوصيل: يتم الاتفاق على الواتساب (مكان آخر / مش موجود في القائمة)":""),
-    "الإجمالي: "+t.total+" جنيه"+(zone&&zone.other?" (من غير التوصيل)":""),
+    "الإجمالي: "+t.total+" جنيه",
     notes?("ملاحظات: "+notes):""].filter(Boolean).join("\n");
   clearCart();
   openSheet(`${xBtn}<div style="text-align:center;padding:10px 0"><div style="font-size:46px">✅</div>
@@ -1805,7 +1789,7 @@ addEventListener("online",flushPendingVisits);
 $("reminderClose").onclick=e=>{e.stopPropagation();hide()}})();
 (function(){const tp=new URLSearchParams(location.search).get("themePreview");if(tp&&(tp==="auto"||tp==="none"||OCCASIONS[tp]))store.set("occasionPreview",tp)})();applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderReviews();renderReorderBar();registerServiceWorker();
 /* Auto-update: if a newer version is published, reload once to fetch it. */
-(function(){const V="20261230as";
+(function(){const V="20261231a";
   if("serviceWorker" in navigator){let reloaded=false;
     navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded)return;reloaded=true;location.reload()});
     navigator.serviceWorker.getRegistration().then(r=>{if(r)r.update()}).catch(()=>{})}
