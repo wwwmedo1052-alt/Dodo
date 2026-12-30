@@ -912,6 +912,9 @@ function setStock(id,v){
   const changed=stockAvailability(i);saveAll();renderGrid();sbSyncInventorySales();if(changed)sbSyncMenuSettings(false);
 }
 function setStockMin(id,v){inventory[id]=Object.assign({qty:null,min:0},inventory[id],{min:Math.max(0,+v||0)});touchInventory(id);saveAll();sbSyncInventorySales()}
+const STOCK_UNITS=["قطعة","كيلو","جرام","لتر","مللي","علبة","كيس","صينية","وجبة","رغيف"];
+const stockUnit=id=>{const v=invOf(id);return v&&STOCK_UNITS.includes(v.unit)?v.unit:"قطعة"};
+function setStockUnit(id,u){if(!STOCK_UNITS.includes(u))return;inventory[id]=Object.assign({qty:null,min:0},inventory[id],{unit:u});touchInventory(id);saveAll();renderAdmin();toast("نوع الكمية بقى: "+u)}
 function adjustStock(id,d){
   if(!stockTracked(id)){toast("حط كمية الأول عشان الصنف يبقى متتبع في المخزن");return}
   inventory[id].qty=(+inventory[id].qty||0)+d;touchInventory(id);
@@ -1015,13 +1018,14 @@ function inventoryAdminHtml(){
   const tracked=items.filter(i=>stockTracked(i.id));
   const low=tracked.filter(i=>{const v=inventory[i.id];return +v.qty<=0||((+v.min||0)>0&&+v.qty<=+v.min)});
   return `<div class="adm-sec"><h3>📦 المخزن</h3>
-    <div style="font-size:12.5px;color:var(--muted);margin-bottom:8px">حط الكمية المتاحة للصنف اللي عايز تتبعه، وسيبها فاضية لو مش متتبع. البيع والطلبات بينقصوا منها، ولو خلصت الصنف بيبقى «غير متوفر» للعملاء لوحده.</div>
-    ${low.length?`<div style="background:#fdecea;border:1px solid #f5c6c0;border-radius:12px;padding:10px;font-size:13px;margin-bottom:10px">⚠️ <b>قرب يخلص / خلص:</b> ${low.map(i=>esc(i.name)+" ("+inventory[i.id].qty+")").join("، ")}</div>`:""}
+    <div style="font-size:12.5px;color:var(--muted);margin-bottom:8px">حط الكمية المتاحة للصنف اللي عايز تتبعه واختار نوعها (قطعة/كيلو/لتر...)، وسيبها فاضية لو مش متتبع. البيع والطلبات بينقصوا منها، ولو خلصت الصنف بيبقى «غير متوفر» للعملاء لوحده.</div>
+    ${low.length?`<div style="background:#fdecea;border:1px solid #f5c6c0;border-radius:12px;padding:10px;font-size:13px;margin-bottom:10px">⚠️ <b>قرب يخلص / خلص:</b> ${low.map(i=>esc(i.name)+" ("+inventory[i.id].qty+" "+stockUnit(i.id)+")").join("، ")}</div>`:""}
     <div style="font-size:13px;margin-bottom:8px">أصناف متتبعة: <b>${tracked.length}</b> من ${items.length}</div>
     ${items.map(i=>{const v=invOf(i.id)||{};const q=v.qty;const badge=q==null||q===""?'<span style="color:var(--muted);font-size:11px">مش متتبع</span>':(+q<=0?'<span style="color:#b3261e;font-size:11px"><b>خلص</b></span>':((+v.min||0)>0&&+q<=+v.min?'<span style="color:#b26a00;font-size:11px"><b>قرب يخلص</b></span>':'<span style="color:var(--green);font-size:11px">متوفر</span>'));
       return `<div class="adm-item"><div class="grow"><b>${esc(i.name)}</b><br><span style="color:var(--muted);font-size:11px">${esc(i.category)}</span> ${badge}</div>
       <button class="mini" onclick="adjustStock(${i.id},-1)">−</button>
       <input type="number" step="any" placeholder="الكمية" value="${q==null?"":q}" data-stock-id="${i.id}" onchange="setStock(${i.id},this.value)" style="width:76px">
+      <select onchange="setStockUnit(${i.id},this.value)" title="نوع الكمية" style="width:82px">${STOCK_UNITS.map(u=>`<option value="${u}"${stockUnit(i.id)===u?" selected":""}>${u}</option>`).join("")}</select>
       <button class="mini" onclick="adjustStock(${i.id},1)">+</button>
       <input type="number" min="0" step="any" placeholder="تنبيه عند" title="تنبيه عند" value="${v.min||""}" data-stockmin-id="${i.id}" onchange="setStockMin(${i.id},this.value)" style="width:76px"></div>`}).join("")}
     <div style="font-size:12px;color:var(--muted);margin-top:8px">${esc(invSyncStatus)}</div></div>`;
