@@ -1029,8 +1029,8 @@ async function sb(table,method="GET",body,prefer){
     const r=await fetch(SUPABASE_URL+"/rest/v1/"+table,{method,signal:ctl.signal,keepalive:method!=="GET"&&(!bodyStr||bodyStr.length<60000),
       headers:{apikey:SUPABASE_ANON_KEY,Authorization:"Bearer "+SUPABASE_ANON_KEY,"Content-Type":"application/json",Prefer:prefer||"return=representation"},
       body:bodyStr});
-    clearTimeout(t);if(!r.ok){window.lastSbError=r.status+" "+(await r.text()).slice(0,200);return null}const txt=await r.text();return txt?JSON.parse(txt):true;
-  }catch(e){window.lastSbError=String(e&&e.message||e);return null}
+    clearTimeout(t);if(!r.ok){window.lastSbError=method+" "+table.split("?")[0]+" "+r.status+" "+(await r.text()).slice(0,200);return null}const txt=await r.text();return txt?JSON.parse(txt):true;
+  }catch(e){window.lastSbError=method+" "+table.split("?")[0]+" "+String(e&&e.message||e);return null}
 }
 
 /* مزامنة سريعة: خط أساس لآخر حالة معروفة في قاعدة البيانات،
@@ -1081,15 +1081,23 @@ async function sbSyncMenuSettings(manual){
   try{return await sbSyncMenuSettingsNow(manual)}
   finally{sbSyncBusy=false;if(sbSyncQueued){sbSyncQueued=false;sbSyncMenuSettings(false)}}
 }
+function shrinkDataImage(src){return new Promise(res=>{const img=new Image();img.onload=()=>{try{const c=document.createElement("canvas");const scale=Math.min(1,640/img.width);c.width=Math.max(1,Math.round(img.width*scale));c.height=Math.max(1,Math.round(img.height*scale));c.getContext("2d").drawImage(img,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",.62))}catch(e){res(null)}};img.onerror=()=>res(null);img.src=src})}
 async function sbSyncMenuSettingsNow(manual){
   const allRows=[...new Map(items.map(i=>[sbUuid(i.id),sbRowOf(i)])).values()];
-  const payload=(manual||!sbBaselineItems)?allRows:allRows.filter(r=>sbBaselineItems.get(r.sort_order)!==JSON.stringify(r));
+  let payload=!sbBaselineItems?allRows:allRows.filter(r=>sbBaselineItems.get(r.sort_order)!==JSON.stringify(r));
+  /* صور مرفوعة ضخمة كانت بتعلّق المزامنة: صغّر أي صورة كبيرة قبل الإرسال */
+  for(const row of payload){
+    if(row.image_url&&row.image_url.length>70000&&row.image_url.startsWith("data:")){
+      const small=await shrinkDataImage(row.image_url);
+      if(small&&small.length<row.image_url.length){row.image_url=small;const it=itemById(row.sort_order);if(it&&it.img&&it.img.length>70000){it.img=small;saveAll()}}
+    }
+  }
   /* ابعت الأصناف على دفعات صغيرة عشان قاعدة البيانات ما تعملش timeout */
   const chunks=[];let cur=[],curSize=0;
-  for(const row of payload){const s=JSON.stringify(row).length;if(cur.length&&(curSize+s>45000||cur.length>=10)){chunks.push(cur);cur=[];curSize=0}cur.push(row);curSize+=s}
+  for(const row of payload){const s=JSON.stringify(row).length;if(cur.length&&(curSize+s>120000||cur.length>=10)){chunks.push(cur);cur=[];curSize=0}cur.push(row);curSize+=s}
   if(cur.length)chunks.push(cur);
   const settingsPayload=sbSettingsPayload();
-  const settingsChanged=manual||!sbBaselineSettings||sbBaselineSettings!==JSON.stringify(settingsPayload);
+  const settingsChanged=!sbBaselineSettings||sbBaselineSettings!==JSON.stringify(settingsPayload);
   const sendChunks=async()=>{
     for(const chunk of chunks){
       let r=await sb("menu_items?on_conflict=id","POST",chunk,"resolution=merge-duplicates,return=minimal");
@@ -1107,12 +1115,12 @@ async function sbSyncMenuSettingsNow(manual){
   if(b!==null)sbBaselineSettings=JSON.stringify(settingsPayload);
   const ok=a!==null&&b!==null;
   const errTxt=String(window.lastSbError||"");
-  const errHint=/57014|timeout/i.test(errTxt)?" (قاعدة البيانات كانت بطيئة، جرّب تاني بعد شوية)":/401|403|permission|policy/i.test(errTxt)?" (صلاحيات قاعدة البيانات رفضت الحفظ)":"";
+  const errHint=ok?"":(/57014|timeout|abort/i.test(errTxt)?" (السبب: قاعدة البيانات بطيئة أو الاتصال قطع، جرّب تاني)":/401|403|permission|policy/i.test(errTxt)?" (السبب: صلاحيات قاعدة البيانات رفضت الحفظ)":errTxt?" (السبب: "+errTxt.slice(0,120)+")":" (السبب: الاتصال بقاعدة البيانات فشل)");
   setSyncStatus(ok?("آخر مزامنة ناجحة: "+new Date().toLocaleString("ar-EG")):("المزامنة ما كملتش — التعديل محفوظ على الجهاز، جرّب تاني: "+new Date().toLocaleString("ar-EG")+errHint));
   if(manual)toast(ok?"اتزامنت الأصناف والإعدادات ✅":"المزامنة ما كملتش، التعديل محفوظ محليًا");
   return ok;
 }
-async function syncNow(btn){if(btn){btn.disabled=true;btn.textContent="بيزامن…"}syncStatus="المزامنة شغالة…";try{await sbSyncMenuSettings(true);await sbLoadInventorySales();await sbSyncCosts();await sbSyncAdminState();await sbLoadOrders()}finally{if(btn){btn.disabled=false;btn.textContent="مزامنة الأصناف والإعدادات دلوقتي"}renderAdmin()}}
+async function syncNow(btn){if(btn){btn.disabled=true;btn.textContent="بيزامن…"}syncStatus="المزامنة شغالة…";try{await sbSyncMenuSettings(true);await sbLoadInventorySales();await sbSyncCosts();await sbSyncAdminState();await sbLoadOrders()}catch(e){setSyncStatus("⚠️ المزامنة وقفت: "+String(e&&e.message||e).slice(0,120))}finally{renderAdmin();const b=document.getElementById("syncBtn");if(b){b.disabled=false;b.textContent="مزامنة الأصناف والإعدادات دلوقتي"}}}
 function collectAdminInputs(){
   if($("sName")){settings.name=$("sName").value.trim()||settings.name;settings.slogan=$("sSlogan").value.trim();settings.whatsapp=$("sWa").value.trim();settings.address=$("sAddr").value.trim()}
   if($("sOpen")){settings.open=+$("sOpen").value;settings.close=+$("sClose").value;settings.prep=$("sPrep").value.trim();settings.ramadan=$("sRamadan").checked;settings.rOpen=+$("sROpen").value;settings.rClose=+$("sRClose").value}
@@ -1125,8 +1133,9 @@ async function saveAllEdits(btn){
   collectAdminInputs();saveAll();renderHero();renderGrid();
   if(btn){btn.disabled=true;btn.textContent="بيحفظ ويزامن…"}
   const st=$("saveStatus");if(st)st.textContent="بيحفظ التعديلات ويزامنها للعملاء…";
-  const okMenu=await sbSyncMenuSettings(false);const okInv=await sbSyncInventorySales();await sbSyncCosts();await sbSyncAdminState();const ok=okMenu&&okInv;
-  setSyncStatus(ok?("✅ اتحفظت التعديلات واتزامنت للعملاء: "+new Date().toLocaleString("ar-EG")):("⚠️ اتحفظت على الجهاز، بس المزامنة ما كملتش — جرّب تاني: "+new Date().toLocaleString("ar-EG")));
+  const okMenu=await sbSyncMenuSettings(false);const okInv=await sbSyncInventorySales();const okCosts=await sbSyncCosts();const okState=await sbSyncAdminState();const ok=okMenu&&okInv&&okCosts&&okState;
+  const failPart=!okMenu?"الأصناف والإعدادات":!okInv?"المخزون والمبيعات":!okCosts?"التكاليف":"بيانات الإدارة";
+  setSyncStatus(ok?("✅ اتحفظت التعديلات واتزامنت للعملاء: "+new Date().toLocaleString("ar-EG")):("⚠️ اتحفظت على الجهاز، بس مزامنة "+failPart+" ما كملتش — "+String(window.lastSbError||"الاتصال فشل").slice(0,120)+" — جرّب تاني: "+new Date().toLocaleString("ar-EG")));
   if(st)st.textContent=syncStatus;
   if(btn){btn.disabled=false;btn.textContent="💾 حفظ التعديلات"}
   toast(ok?"اتحفظت التعديلات واتزامنت ✅":"اتحفظت على الجهاز، المزامنة ما كملتش");
@@ -2029,7 +2038,7 @@ function setStatus(num,s){const o=orders.find(x=>x.num===num);if(o){const prev=o
     sb("orders?id=eq."+encodeURIComponent(o.remoteId),"PATCH",{status:rev[s]||"pending"},"return=minimal")}}}
 async function addStaff(){const name=$("stName").value.trim(),pin=$("stPin").value.trim(),role=$("stRole").value.trim();if(!name||!/^[0-9]{4,8}$/.test(pin)){toast("اكتب الاسم ورقم سري 4-8 أرقام");return}staff.push({id:(crypto.randomUUID?crypto.randomUUID():"staff-"+Date.now()),name,pinHash:await hashPin(pin),role});saveAll();renderAdmin();touchAdminState("staff");toast("اتضاف الموظف وبيتزامن ✅")}
 function refreshAdminItemImage(i){const src=itemImg(i);const t=$("admImg"+i.id);if(t){t.src=src;t.style.objectPosition=imgPos(i)}const pv=$("posPrev"+i.id);if(pv){pv.src=src;pv.style.objectPosition=imgPos(i)}}
-function uploadItemImage(id,input){const f=input.files[0];if(!f)return;const img=new Image();img.onload=()=>{const c=document.createElement("canvas");const scale=Math.min(1,800/img.width);c.width=img.width*scale;c.height=img.height*scale;c.getContext("2d").drawImage(img,0,0,c.width,c.height);const url=c.toDataURL("image/jpeg",.72);const i=itemById(id);if(i){i.img=url;i.customImg=true;i.customImgAt=new Date().toISOString();saveAll();renderGrid();refreshAdminItemImage(i);sbSyncMenuSettings(false);toast("اتحفظت الصورة ✅")}URL.revokeObjectURL(img.src)};img.src=URL.createObjectURL(f);input.value=""}
+function uploadItemImage(id,input){const f=input.files[0];if(!f)return;const img=new Image();img.onload=()=>{const c=document.createElement("canvas");const scale=Math.min(1,640/img.width);c.width=img.width*scale;c.height=img.height*scale;c.getContext("2d").drawImage(img,0,0,c.width,c.height);const url=c.toDataURL("image/jpeg",.62);const i=itemById(id);if(i){i.img=url;i.customImg=true;i.customImgAt=new Date().toISOString();saveAll();renderGrid();refreshAdminItemImage(i);sbSyncMenuSettings(false);toast("اتحفظت الصورة ✅")}URL.revokeObjectURL(img.src)};img.src=URL.createObjectURL(f);input.value=""}
 function removeItemImage(id){if(!confirm("متأكد إنك عايز تحذف صورة الصنف وترجع للصورة الأصلية؟"))return;const i=itemById(id),d=i?(defaultByName(i.name)||defaultById(id)):null;if(i){i.img=d?d.img:"";i.customImg=false;delete i.customImgAt;saveAll();renderGrid();refreshAdminItemImage(i);sbSyncMenuSettings(false);toast("اتحذفت الصورة")}}
 function setImgPos(id,axis,v){const i=itemById(id);if(!i)return;if(axis==="x")i.posX=+v;else i.posY=+v;const img=$("posPrev"+id);if(img)img.style.objectPosition=imgPos(i);const lab=$(axis==="x"?"posX"+id:"posY"+id);if(lab)lab.textContent=v+"%";const t=$("admImg"+id);if(t)t.style.objectPosition=imgPos(i);renderGrid()}
 function saveImgPos(){saveAll();sbSyncMenuSettings(false);toast("اتحفظ موضع الصورة واتزامن ✅")}
@@ -2200,7 +2209,7 @@ addEventListener("online",flushPendingVisits);
 (function(){const msgs=["🤲 صلِّ على أشرف الخلق ﷺ","🌿 استغفر الله العظيم وأتوب إليه","✨ سبحان الله وبحمده","💛 اللهم صلِّ وسلم على نبينا محمد","🌙 لا إله إلا الله"];let i=store.get("dhikrIndex",0);if(!Number.isInteger(i)||i<0)i=0;i%=msgs.length;const box=$("reminder"),msg=$("reminderMsg");msg.textContent=msgs[i];store.set("dhikrIndex",(i+1)%msgs.length);const hide=()=>box.classList.remove("show");setTimeout(()=>box.classList.add("show"),450);$("reminderClose").onclick=hide;setTimeout(hide,10000)})();
 applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderCats();renderReviews();renderReorderBar();registerServiceWorker();openAdmin();
 /* Auto-update: if a newer version is published, reload once to fetch it. */
-(function(){const V="20261231c";
+(function(){const V="20261231d";
   if("serviceWorker" in navigator){let reloaded=false;
     navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded)return;reloaded=true;location.reload()});
     navigator.serviceWorker.getRegistration().then(r=>{if(r)r.update()}).catch(()=>{})}
