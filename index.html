@@ -1632,29 +1632,7 @@ function submitReview(){
   toast("شكرًا! هنفتح واتساب عشان تبعت تقييمك، وهيظهر بعد المراجعة ✅");
   window.open("https://wa.me/"+waNum()+"?text="+encodeURIComponent(msg),"_blank");
 }
-function openAdmin(forcePin){
-  const pin=store.get("pin",null);
-  if(forcePin)adminUnlocked=false;
-  if(adminUnlocked)return renderAdmin();
-  openSheet(`${xBtn}<div style="text-align:center"><div style="font-size:40px">🔐</div>
-  <h2>${pin?"دخول الإدارة":"اعمل رقم سري للإدارة"}</h2>
-  <div class="sub">${pin?"اكتب الرقم السري":"اختار 4 أرقام تحفظهم، بيهم هتدخل الإدارة"}</div>
-  <input class="inp" id="pinInp" type="password" inputmode="numeric" maxlength="8" placeholder="••••" style="text-align:center;font-size:22px;letter-spacing:6px">
-  <div class="err" id="pinErr">الرقم السري غلط</div>
-  <button class="btn green full" onclick="checkPin()">${pin?"دخول":"حفظ ودخول"}</button></div>`);
-  setTimeout(()=>{const el=$("pinInp");if(el)el.focus()},150);
-}
-function checkPin(){
-  const v=$("pinInp").value.trim(),pin=store.get("pin",null);
-  const lockUntil=+store.get("pinLockUntil",0);
-  if(lockUntil>Date.now()){const mins=Math.ceil((lockUntil-Date.now())/60000);$("pinErr").textContent="محاولات كتير غلط، استنى "+mins+" دقيقة وحاول تاني";$("pinErr").style.display="block";return}
-  if(!pin){if(!/^[0-9]{4,8}$/.test(v)){$("pinErr").textContent="الرقم السري من 4 لـ 8 أرقام";$("pinErr").style.display="block";return}store.set("pin",v);store.set("pinFails",0);unlockAdmin();return}
-  if(v===pin||staff.some(s=>s.pin===v)){store.set("pinFails",0);store.set("pinLockUntil",0);unlockAdmin();return}
-  const fails=(+store.get("pinFails",0))+1;store.set("pinFails",fails);
-  if(fails>=5){store.set("pinLockUntil",Date.now()+5*60*1000);store.set("pinFails",0);$("pinErr").textContent="محاولات كتير غلط، الدخول اتقفل 5 دقايق"}
-  else $("pinErr").textContent="الرقم السري غلط ("+fails+" من 5 محاولات)";
-  $("pinErr").style.display="block";
-}
+function openAdmin(){unlockAdmin()}
 function unlockAdmin(){
   adminUnlocked=true;
   if(!store.get("owner",false)){store.set("owner",true);if(sessionStorage.getItem("dodo_counted")){visits=Math.max(0,visits-1);sessionStorage.removeItem("dodo_counted");saveAll()}}
@@ -1672,7 +1650,7 @@ function renderAdmin(){
   const top={};orders.forEach(o=>o.lines.forEach(l=>top[l.name]=(top[l.name]||0)+l.qty));manualSales.forEach(x=>top[x.name]=(top[x.name]||0)+(+x.qty||0));
   const topList=Object.entries(top).sort((a,b)=>b[1]-a[1]).slice(0,5);
   openSheet(`${xBtn}<h2>إعدادات وإدارة المنيو</h2><div class="sub">عدّل براحتك، وبعدين دوس حفظ التعديلات</div>
-  <div class="adm-warn">⚠️ تنبيه أمان: الرقم السري هنا بيحمي الشاشة على الجهاز ده بس. الحماية الحقيقية لبيانات الطلبات والمنيو لازم تكون من إعدادات Supabase نفسها (صلاحيات RLS وحساب إدارة حقيقي)، وخطواتها مكتوبة في ملف SECURITY.md في مستودع المنيو.</div>
+  <div class="adm-warn">⚠️ تنبيه أمان: لوحة الإدارة من غير رقم سري بناء على طلب صاحب المطعم، فأي حد يفتحها يقدر يعدّل. الحماية الحقيقية لبيانات الطلبات والمنيو لازم تكون من إعدادات Supabase نفسها (صلاحيات RLS وحساب إدارة حقيقي)، وخطواتها مكتوبة في ملف SECURITY.md في مستودع المنيو.</div>
   <div class="adm-sec" style="position:sticky;top:0;z-index:5"><button class="btn green full" id="saveAllBtn" type="button" style="font-size:17px;padding:14px" onclick="saveAllEdits(this)">💾 حفظ التعديلات</button>
     <div id="saveStatus" style="font-size:12.5px;color:var(--muted);margin-top:8px;text-align:center">${esc(syncStatus)}</div></div>
   <div class="adm-sec"><h3>📊 التقارير</h3><div class="stats">
@@ -1743,7 +1721,6 @@ function renderAdmin(){
     <a class="mini" href="qr-print.html" target="_blank" rel="noopener" style="text-decoration:none">🖨️ طباعة QR المينيو</a>
     <a class="mini" href="qr.svg" download="dodo-menu-qr.svg" style="text-decoration:none">تحميل الـQR</a>
     <label class="mini" style="display:inline-flex;align-items:center">استرجاع نسخة<input type="file" accept=".json" style="display:none" onchange="importBackup(this)"></label>
-    <button class="mini" onclick="changePin()">تغيير الرقم السري</button>
     <button class="mini danger" onclick="adminUnlocked=false;closeSheet();toast('اتقفلت الإدارة')">قفل الإدارة</button></div></div>`,true);
   openPos.forEach(id=>{const d=document.querySelector('.posBox[data-pos-id="'+id+'"]');if(d)d.open=true});
 }
@@ -1768,7 +1745,6 @@ function addItem(){const name=$("newName").value.trim(),price=+$("newPrice").val
   const id=Math.max(0,...items.map(i=>i.id))+1;
   items.push({id,name,price,category,description:name+" من مطبخ دودو، يتحضر طازة بعد الطلب.",available:true,tags:["new"],img:DEFAULT_ITEMS[id%63].img});
   saveAll();renderGrid();renderAdmin();toast("اتضاف الصنف ✅")}
-function changePin(){adminUnlocked=false;store.set("pin",null);openAdmin();toast("اعمل رقم سري جديد")}
 function exportBackup(){
   const data={settings,items,orders,reviews,staff,visits,orderSeq,orderSeqDate,inventory,manualSales,deletedSaleIds,inventoryBaselineAt};
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
@@ -1788,7 +1764,7 @@ $("btnOrderNow").onclick=()=>cart.length?openCart():document.getElementById("men
 $("btnReview").onclick=openReview;
 $("btnSettings").onclick=openAdmin;$("btnAdminFoot").onclick=openAdmin;
 const isAdminLink=new URLSearchParams(location.search).get("admin")==="1";
-if(isAdminLink){$("btnSettings").style.display="";openAdmin(true);setTimeout(()=>{if(!$("pinInp"))openAdmin(true)},900)}
+if(isAdminLink){$("btnSettings").style.display="";openAdmin()}
 /* Admin entry: long-press (450ms, before Android WebView long-press cancels the
    pointer) or 3 quick taps on either logo. Explicit entry always asks for PIN. */
 ["hLogo","heroLogo"].forEach(id=>{const el=$(id);if(!el)return;let t=null,sx=0,sy=0,taps=[];
