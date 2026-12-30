@@ -607,6 +607,22 @@ footer #fName{color:var(--dark);font-weight:900;font-size:15px}
   .card:hover .ph img{transform:none}
 }
 </style>
+<style id="fixes-v4">
+/* fixes-v4: sheet clipping, reminder overlap, sticky offset, validation + delete button */
+html{scroll-padding-top:238px}
+#menu{scroll-margin-top:238px}
+.sectionHead{scroll-margin-top:238px}
+.reminder{top:calc(72px + env(safe-area-inset-top));z-index:45}
+.overlay{padding:10px}
+.sheet{max-height:calc(100dvh - 20px);position:relative}
+.sheet .x{position:sticky;top:0;z-index:6;box-shadow:0 4px 14px rgba(14,58,31,.22);background:#fff;border:1px solid var(--line)}
+.bigWrap{position:relative}
+.coHeadCheck{background:#cfc4a3;box-shadow:none;transition:background .2s}
+.coHeadCheck.show{background:#079669;box-shadow:0 4px 12px rgba(7,150,105,.3)}
+.coField.errField{border-color:#d64541!important;box-shadow:0 0 0 3px rgba(214,69,65,.15)}
+.delLine{background:#fdecec;color:#b3261e;border:1px solid #f0c9c6;border-radius:99px;padding:8px 16px;font-weight:900;font-size:13px;min-height:40px;font-family:inherit}
+@media(max-width:640px){html{scroll-padding-top:228px}#menu,.sectionHead{scroll-margin-top:228px}.reminder{top:calc(66px + env(safe-area-inset-top))}}
+</style>
 </head>
 <body>
 <div class="reminder" id="reminder" role="status" aria-live="polite"><span class="msg" id="reminderMsg">🤲 صلِّ على أشرف الخلق ﷺ</span><button id="reminderClose" aria-label="إغلاق التذكير">×</button></div>
@@ -1302,22 +1318,23 @@ function closeSheet(){$("overlay").classList.remove("open")}
 $("overlay").addEventListener("click",e=>{if(e.target.id==="overlay")closeSheet()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeSheet()});
 const xBtn='<button class="x" onclick="closeSheet()" aria-label="قفل">✕</button>';
-let detailQty=1,detailSpice="بارد";
-function setDetailSpice(v){detailSpice=v;const c=document.getElementById("dSpiceCold"),h=document.getElementById("dSpiceHot");if(c)c.className=v!=="حار"?"on":"";if(h)h.className=v==="حار"?"on hot":""}
+let detailQty=1,detailSpice="بارد",detailItemId=null;
+function setDetailSpice(v){detailSpice=v;if(detailItemId!=null){cardSpice[detailItemId]=v;renderGrid()}const c=document.getElementById("dSpiceCold"),h=document.getElementById("dSpiceHot");if(c){c.className=v!=="حار"?"on":"";c.setAttribute("aria-pressed",v!=="حار")}if(h){h.className=v==="حار"?"on hot":"";h.setAttribute("aria-pressed",v==="حار")}}
 function openItem(id){
-  const i=itemById(id);if(!i)return;const un=i.available===false;detailQty=1;detailSpice=cardSpice[id]||"بارد";
+  const i=itemById(id);if(!i)return;const un=i.available===false;detailQty=1;detailItemId=id;detailSpice=cardSpice[id]||"بارد";
   const extras=items.filter(x=>x.category==="الإضافات"&&x.available!==false);
   openSheet(`${xBtn}<div class="bigWrap${un?" unavailable":""}"><img class="bigimg" src="${esc(i.img)}" alt="${esc(i.name)}" style="object-position:${imgPos(i)}" onerror="imgFallback(this)">${un?'<span class="unavail">غير متوفر</span>':""}</div>
     <h2>${esc(i.name)}</h2><div class="sub">${esc(i.category)} ${tagHtml(i)}</div>
     <p style="margin:0">${esc(i.description||"")}</p>
     <div style="font-weight:800;color:var(--green);font-size:19px;margin-top:8px">${i.price} جنيه</div>
     <label class="f">إضافات</label>
-    ${extras.map(e=>`<label class="chk"><input type="checkbox" class="extraChk" value="${e.id}" ${un?"disabled":""}> ${esc(e.name)}<span class="p">+${e.price}</span></label>`).join("")}
+    ${extras.map(e=>`<label class="chk"><input type="checkbox" class="extraChk" value="${e.id}" ${un?"disabled":""} onchange="updateDetailBtn()"> ${esc(e.name)}<span class="p">+${e.price}</span></label>`).join("")}
     ${canSpice(i)?`<label class="f">عايزه سبايسي؟</label><div class="spiceSeg" style="max-width:320px"><button type="button" id="dSpiceCold" ${un?"disabled":""} class="${cardSpice[id]!=="حار"?"on":""}" onclick="setDetailSpice('بارد')">من غير شطة</button><button type="button" id="dSpiceHot" ${un?"disabled":""} class="${cardSpice[id]==="حار"?"on hot":""}" onclick="setDetailSpice('حار')">حراق 🌶️</button></div>`:""}<label class="f">ملاحظة على الصنف</label>
     <input class="inp" id="detailNote" ${un?"disabled":""} placeholder="مثال: من غير شطة، صوص زيادة...">
-    <div class="qtyrow" style="margin-top:14px"><button class="qbtn" ${un?"disabled":""} onclick="detailQty=Math.max(1,detailQty-1);document.getElementById('dq').textContent=detailQty">−</button><b id="dq">1</b><button class="qbtn" ${un?"disabled":""} onclick="detailQty++;document.getElementById('dq').textContent=detailQty">+</button></div>
-    <button class="btn green full" ${un?"disabled":""} onclick="confirmDetail(${i.id})">${un?"غير متوفر":"أضف للسلة"}</button>`);
+    <div class="qtyrow" style="margin-top:14px"><button class="qbtn" ${un?"disabled":""} onclick="detailQty=Math.max(1,detailQty-1);document.getElementById('dq').textContent=detailQty;updateDetailBtn()">−</button><b id="dq">1</b><button class="qbtn" ${un?"disabled":""} onclick="detailQty++;document.getElementById('dq').textContent=detailQty;updateDetailBtn()">+</button></div>
+    <button class="btn green full" id="detailAddBtn" ${un?"disabled":""} onclick="confirmDetail(${i.id})">${un?"غير متوفر":"أضف للسلة — "+i.price+" جنيه"}</button>`);
 }
+function updateDetailBtn(){const b=$("detailAddBtn"),i=itemById(detailItemId);if(!b||!i)return;let t=i.price;document.querySelectorAll(".extraChk:checked").forEach(c=>{const e=itemById(+c.value);if(e)t+=e.price});b.textContent="أضف للسلة — "+(t*detailQty)+" جنيه"}
 function confirmDetail(id){
   const it=itemById(id);if(!it||it.available===false){toast("الصنف ده غير متوفر دلوقتي");return}
   const extras=[...document.querySelectorAll(".extraChk:checked")].map(c=>+c.value);
@@ -1347,9 +1364,9 @@ function openCart(){
     <div class="coWelcome" id="returningBanner" role="status"></div>
     <div class="coTitleRow"><h2>إتمام الطلب</h2><span class="coStepTxt" id="coStepTxt">خطوة ٢ من ٣</span></div>
     <div class="steps" aria-label="خطوات الطلب"><span id="coStep1" class="on">١ راجع طلبك</span><span id="coStep2">٢ بياناتك</span><span id="coStep3">٣ ابعت واتساب</span></div>
-    <section class="coCard"><div class="coCardHead"><div class="ttl"><span class="coHeadCheck">✓</span><div><h3>طلبك</h3><p>راجع الأصناف والكمية قبل التأكيد</p></div></div></div><div id="cartLines"></div></section>
+    <section class="coCard"><div class="coCardHead"><div class="ttl"><span class="coHeadCheck" id="chkHeadOrder">✓</span><div><h3>طلبك</h3><p>راجع الأصناف والكمية قبل التأكيد</p></div></div></div><div id="cartLines"></div></section>
     <section class="coCard">
-      <div class="coCardHead"><div class="ttl"><span class="coHeadCheck">✓</span><div><h3 id="coDataTitle">${fulfil==="pickup"?"بيانات الاستلام":"بيانات التوصيل"}</h3><p>اكتب رقم موبايلك ولو طلبت قبل كده اسمك هيظهر تلقائياً</p></div></div>
+      <div class="coCardHead"><div class="ttl"><span class="coHeadCheck" id="chkHeadData">✓</span><div><h3 id="coDataTitle">${fulfil==="pickup"?"بيانات الاستلام":"بيانات التوصيل"}</h3><p>اكتب رقم موبايلك ولو طلبت قبل كده اسمك هيظهر تلقائياً</p></div></div>
       <button type="button" class="coEdit" onclick="document.getElementById('coName').focus()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>تعديل</button></div>
       <div class="coField"><span class="coFieldIcon"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5Z"/></svg></span>
         <div class="coFieldMain"><label for="coName">الاسم بالكامل *</label><input id="coName" name="name" autocomplete="off" value="${esc(customer.name||"")}" placeholder="اسمك"></div>
@@ -1376,24 +1393,28 @@ function openCart(){
     <button type="button" class="coBackLink" onclick="closeSheet()">رجوع للمنيو</button></div>
   </div>`);
   renderCartLines();renderTotals();updateCheckoutSteps();renderReturningBanner();lookupCustomerByPhone();
-  ["coName","coPhone","coAddr","coNotes"].forEach(id=>{const el=$(id);if(el){el.addEventListener("input",()=>{const ph=normPhone($("coPhone").value);if(isOwnerPhone(ph)){customer=clearedCustomer(customer);store.remove("customer");returningSaved=false;registeredPhone="";registeredName="";autoFilledName="";phoneLookupDone="";if(id==="coPhone"){$("coName").value="";$("coAddr").value=""}updateCheckoutSteps();renderReturningBanner();return}customer.name=$("coName").value.trim();customer.phone=ph;customer.address=$("coAddr").value.trim();if(id==="coName"&&customer.name!==autoFilledName)autoFilledName="";saveCustomerDraft();updateCheckoutSteps()});el.addEventListener("focus",updateCheckoutSteps);if(id==="coPhone"){el.addEventListener("blur",lookupCustomerByPhone);el.addEventListener("input",()=>{renderReturningBanner();lookupCustomerByPhone()})}}});
+  ["coName","coPhone","coAddr","coNotes"].forEach(id=>{const el=$(id);if(el){el.addEventListener("input",()=>{const e0=$("coErr");if(e0)e0.style.display="none";el.closest(".coField")?.classList.remove("errField");const ph=normPhone($("coPhone").value);if(isOwnerPhone(ph)){customer=clearedCustomer(customer);store.remove("customer");returningSaved=false;registeredPhone="";registeredName="";autoFilledName="";phoneLookupDone="";if(id==="coPhone"){$("coName").value="";$("coAddr").value=""}updateCheckoutSteps();renderReturningBanner();return}customer.name=$("coName").value.trim();customer.phone=ph;customer.address=$("coAddr").value.trim();if(id==="coName"&&customer.name!==autoFilledName)autoFilledName="";saveCustomerDraft();updateCheckoutSteps()});el.addEventListener("focus",updateCheckoutSteps);if(id==="coPhone"){el.addEventListener("blur",lookupCustomerByPhone);el.addEventListener("input",()=>{renderReturningBanner();lookupCustomerByPhone()})}}});
 }
-function checkoutReady(){const name=$("coName")?.value.trim(),phone=($("coPhone")?.value||"").replace(/\D/g,""),addr=$("coAddr")?.value.trim();return !!name&&/^01[0-9]{9}$/.test(phone)&&(fulfil!=="delivery"||!!addr)}
+function checkoutReady(){const name=$("coName")?.value.trim(),phone=normPhone($("coPhone")?.value||""),addr=$("coAddr")?.value.trim();return !!name&&/^01[0-9]{9}$/.test(phone)&&(fulfil!=="delivery"||!!addr)}
 function updateCheckoutSteps(){if(!$("coStep1"))return;const stage=checkoutReady()?3:2;[1,2,3].forEach(n=>$("coStep"+n).classList.toggle("on",n<=stage));const st=$("coStepTxt");if(st)st.textContent="خطوة "+(stage===3?"٣":"٢")+" من ٣";
-  const okName=!!$("coName")?.value.trim(),okPhone=/^01[0-9]{9}$/.test(($("coPhone")?.value||"").replace(/\D/g,"")),okAddr=!!$("coAddr")?.value.trim();
+  const okName=!!$("coName")?.value.trim(),okPhone=/^01[0-9]{9}$/.test(normPhone($("coPhone")?.value||"")),okAddr=!!$("coAddr")?.value.trim();
   $("chkName")?.classList.toggle("show",okName);$("chkPhone")?.classList.toggle("show",okPhone);$("chkAddr")?.classList.toggle("show",fulfil==="delivery"&&okAddr);
-  $("coPhoneChip")?.classList.toggle("show",okPhone)}
+  $("coPhoneChip")?.classList.toggle("show",okPhone);
+  $("chkHeadOrder")?.classList.toggle("show",cart.length>0);
+  $("chkHeadData")?.classList.toggle("show",checkoutReady());
+  [["coName",okName],["coPhone",okPhone],["coAddr",fulfil!=="delivery"||okAddr]].forEach(([id,ok])=>{if(ok)$(id)?.closest(".coField")?.classList.remove("errField")})}
 function renderCartLines(){
   $("cartLines").innerHTML=cart.map((l,idx)=>{const i=itemById(l.id);if(!i)return"";
     const ex=(l.extras||[]).map(x=>itemById(x)?.name).filter(Boolean).join("، ");
     return `<div class="line"><img src="${esc(i.img)}" alt="" loading="lazy" onerror="imgFallback(this)"><div class="grow"><b>${esc(i.name)}</b>
-    ${ex?`<div style="font-size:11.5px;color:var(--muted)">إضافات: ${esc(ex)}</div>`:""}${canSpice(i)?`<label style="font-size:12px">عايزه سبايسي؟ <select onchange="cart[${idx}].spice=this.value;saveAll()"><option value="بارد" ${l.spice!=="حار"?"selected":""}>لا، من غير شطة</option><option value="حار" ${l.spice==="حار"?"selected":""}>أيوه، حراق 🌶️</option></select></label>`:""}
+    ${ex?`<div style="font-size:11.5px;color:var(--muted)">إضافات: ${esc(ex)}</div>`:""}${canSpice(i)?`<label style="font-size:12px">عايزه سبايسي؟ <select onchange="cart[${idx}].spice=this.value;cardSpice[${l.id}]=this.value;saveAll();renderGrid()"><option value="بارد" ${l.spice!=="حار"?"selected":""}>لا، من غير شطة</option><option value="حار" ${l.spice==="حار"?"selected":""}>أيوه، حراق 🌶️</option></select></label>`:""}
     <input class="noteinp" placeholder="ملاحظة على الصنف" value="${esc(l.note||"")}" onchange="cart[${idx}].note=this.value;saveAll()">
-    <div class="qtyrow" style="justify-content:flex-start;gap:10px"><button class="qbtn" onclick="lineQty(${idx},-1)">−</button><b>${l.qty}</b><button class="qbtn" onclick="lineQty(${idx},1)">+</button></div></div>
+    <div class="qtyrow" style="justify-content:flex-start;gap:10px"><button class="qbtn" onclick="lineQty(${idx},-1)" aria-label="نقص">−</button><b>${l.qty}</b><button class="qbtn" onclick="lineQty(${idx},1)" aria-label="زوّد">+</button><button type="button" class="delLine" onclick="removeLine(${idx})">حذف 🗑</button></div></div>
     <span class="lt">${lineTotal(l)} جنيه</span></div>`}).join("");
 }
 function lineQty(idx,d){cart[idx].qty+=d;if(cart[idx].qty<=0)cart.splice(idx,1);saveAll();renderGrid();if(!cart.length){closeSheet();return}renderCartLines();renderTotals()}
-function setFulfil(v){fulfil=v;customer.fulfil=v;saveCustomerDraft();$("segDel").classList.toggle("on",v==="delivery");$("segPick").classList.toggle("on",v==="pickup");$("coRoot")?.classList.toggle("fulfil-pickup",v==="pickup");const t=$("coDataTitle");if(t)t.textContent=v==="pickup"?"بيانات الاستلام":"بيانات التوصيل";renderTotals();updateCheckoutSteps()}
+function removeLine(idx){if(!cart[idx])return;cart.splice(idx,1);saveAll();renderGrid();if(!cart.length){closeSheet();toast("السلة فضيت");return}renderCartLines();renderTotals();toast("اتحذف الصنف من السلة")}
+function setFulfil(v){fulfil=v;customer.fulfil=v;saveCustomerDraft();const e0=$("coErr");if(e0)e0.style.display="none";$("segDel").classList.toggle("on",v==="delivery");$("segPick").classList.toggle("on",v==="pickup");$("coRoot")?.classList.toggle("fulfil-pickup",v==="pickup");const t=$("coDataTitle");if(t)t.textContent=v==="pickup"?"بيانات الاستلام":"بيانات التوصيل";renderTotals();updateCheckoutSteps()}
 function totals(){
   const sub=cartSubtotal();
   let fee=0;const zones=zonesList();
@@ -1413,10 +1434,10 @@ function submitOrder(){
   cart=cart.filter(l=>{const i=itemById(l.id);return i&&i.available!==false});if(!cart.length){saveAll();renderGrid();toast("الأصناف دي بقت مش متاحة");return}
   const name=$("coName").value.trim(),phone=normPhone($("coPhone").value),addr=$("coAddr").value.trim(),notes=$("coNotes").value.trim();
   const err=$("coErr");err.style.display="none";
-  const fail=m=>{err.textContent=m;err.style.display="block"};
-  if(!name){$("coName").focus();return fail("اكتب اسمك الأول")}
-  if(!/^01[0-9]{9}$/.test(phone)){$("coPhone").focus();return fail("اكتب رقم موبايل صح 11 رقم بيبدأ بـ 01")}
-  if(fulfil==="delivery"&&!addr){$("coAddr").focus();return fail("اكتب العنوان بالتفصيل عشان التوصيل")}
+  const fail=(m,id)=>{err.textContent=m;err.style.display="block";updateCheckoutSteps();if(id){$(id).closest(".coField")?.classList.add("errField");$(id).focus()}};
+  if(!name)return fail("اكتب اسمك الأول","coName");
+  if(!/^01[0-9]{9}$/.test(phone))return fail("اكتب رقم موبايل صح 11 رقم بيبدأ بـ 01","coPhone");
+  if(fulfil==="delivery"&&!addr)return fail("اكتب العنوان بالتفصيل عشان التوصيل","coAddr");
   const t=totals();
   if(settings.minOrder>0&&t.sub<settings.minOrder)return fail("الحد الأدنى للطلب "+settings.minOrder+" جنيه");
   const zone0=selectedZone();customer=isOwnerPhone(phone)?clearedCustomer({fulfil}):{name,phone,address:addr,zone:zone0?zone0.name:"",fulfil};saveCustomerDraft();
