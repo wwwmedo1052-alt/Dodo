@@ -1886,6 +1886,17 @@ addEventListener("online",flushPendingVisits);
 
 (function(){const msgs=["🤲 صلِّ على أشرف الخلق ﷺ","🌿 استغفر الله العظيم وأتوب إليه","✨ سبحان الله وبحمده","💛 اللهم صلِّ وسلم على نبينا محمد","🌙 لا إله إلا الله"];let i=store.get("dhikrIndex",0);if(!Number.isInteger(i)||i<0)i=0;i%=msgs.length;const box=$("reminder"),msg=$("reminderMsg");msg.textContent=msgs[i];store.set("dhikrIndex",(i+1)%msgs.length);const hide=()=>box.classList.remove("show");setTimeout(()=>box.classList.add("show"),450);$("reminderClose").onclick=hide;setTimeout(hide,10000)})();
 applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderCats();renderReviews();renderReorderBar();registerServiceWorker();
+/* Auto-update: if a newer version is published, reload once to fetch it. */
+(function(){const V="20261230k";
+  if("serviceWorker" in navigator){let reloaded=false;
+    navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded)return;reloaded=true;location.reload()});
+    navigator.serviceWorker.getRegistration().then(r=>{if(r)r.update()}).catch(()=>{})}
+  fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{
+    if(d&&d.version&&d.version!==V&&sessionStorage.getItem("dodo_upd")!==d.version){
+      sessionStorage.setItem("dodo_upd",d.version);
+      const u=new URL(location.href);u.searchParams.set("v",d.version);location.replace(u.toString())}
+  }).catch(()=>{});
+})();
 let deferredInstall=null;
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;const b=$("btnInstall");if(b)b.classList.add("show")});
 addEventListener("appinstalled",()=>{deferredInstall=null;const b=$("btnInstall");if(b)b.classList.remove("show");bumpEvent("install")});
