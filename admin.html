@@ -1969,7 +1969,10 @@ function saveImgPos(){saveAll();sbSyncMenuSettings(false);toast("اتحفظ مو
 function resetImgPos(id){const i=itemById(id);if(i){i.posX=50;i.posY=50;saveAll();renderGrid();refreshAdminItemImage(i);["X","Y"].forEach(a=>{const r=$("posRange"+a+id);if(r)r.value=50;const l=$("pos"+a+id);if(l)l.textContent="50%"});sbSyncMenuSettings(false)}}
 /* ===== تكلفة المنتج والربح (داخلي فقط) ===== */
 const fmtMoney=n=>{const v=Math.round((+n||0)*100)/100;return Number.isInteger(v)?String(v):v.toFixed(2).replace(/0+$/,"").replace(/\.$/,"")};
-function costOf(name,cat){const v=itemCosts[normName(name)+"|"+(cat||"")]??itemCosts[normName(name)];return v==null||v===""||!Number.isFinite(+v)?null:+v}
+function costOf(name,cat){const n=normName(name);let v=cat?itemCosts[n+"|"+cat]:undefined;
+  if(v==null)v=itemCosts[n];
+  if(v==null){const k=Object.keys(itemCosts).find(k=>k.startsWith(n+"|"));if(k)v=itemCosts[k]}
+  return v==null||v===""||!Number.isFinite(+v)?null:+v}
 function profitHtml(i){const c=costOf(i.name,i.category);if(c==null)return '<span class="profit" style="color:var(--muted)">الربح: —</span>';
   const pr=(+i.price||0)-c,pct=+i.price>0?Math.round(pr/+i.price*1000)/10:null;
   return `<span class="profit${pr<0?" neg":""}">الربح: ${fmtMoney(pr)} جنيه${pct==null?"":` (${fmtMoney(pct)}٪ من سعر البيع)`}</span>`}
@@ -1981,17 +1984,17 @@ function commitCost(id,v){if(_costTimers[id]){clearTimeout(_costTimers[id]);dele
 function setCost(id,v){const i=itemById(id);if(!i)return;const k=normName(i.name)+"|"+(i.category||"");
   if(v===""||v==null||!Number.isFinite(+v))delete itemCosts[k];else itemCosts[k]=Math.max(0,+v);
   saveAll();const el=$("profit"+id);if(el)el.innerHTML=profitHtml(i);refreshProfitStats();toast("اتحفظت التكلفة ✅")}
-function profitCalc(inPeriod){let profit=0;const missing=new Set();
-  orders.filter(o=>o.status!=="اتلغى"&&inPeriod(o.date)).forEach(o=>(o.lines||[]).forEach(l=>{
+function profitCalc(inPeriod){let profit=0,sales=0;const missing=new Set();
+  orders.filter(o=>o.status!=="اتلغى"&&inPeriod(o.date)).forEach(o=>{sales++;(o.lines||[]).forEach(l=>{
     const qty=+l.qty||0,c=costOf(l.name);let extraCost=0,extraMissing=false;
     (l.extras||[]).forEach(x=>{const ec=costOf(x);if(ec==null){missing.add(x);extraMissing=true}else extraCost+=ec*qty});
     if(c==null){missing.add(l.name);return}
     if(extraMissing)return;
-    profit+=(+l.total||(+l.price||0)*qty)-c*qty-extraCost;}));
-  manualSales.filter(x=>inPeriod(x.date)).forEach(x=>{const c=costOf(x.name);
+    profit+=(+l.total||(+l.price||0)*qty)-c*qty-extraCost;})});
+  manualSales.filter(x=>inPeriod(x.date)).forEach(x=>{sales++;const c=costOf(x.name);
     if(c==null){missing.add(x.name);return}
     profit+=(+x.amount||0)-c*(+x.qty||0);});
-  return {profit:Math.round(profit*100)/100,missing:[...missing]}}
+  return {profit:Math.round(profit*100)/100,missing:[...missing],sales}}
 function profitStats(){const tk=todayKey(),mk=tk.slice(0,7);
   return {today:profitCalc(d=>dateKeyOf(d)===tk),month:profitCalc(d=>dateKeyOf(d).slice(0,7)===mk),
     noCost:items.filter(i=>costOf(i.name,i.category)==null).length}}
@@ -2000,7 +2003,8 @@ function profitStatsHtml(){const s=profitStats();
   return `<div class="stat"><b id="profitTodayStat" style="color:${s.today.profit<0?"#c0392b":"var(--green)"}">${fmtMoney(s.today.profit)}</b><span>ربح النهاردة جنيه (طلبات + يدوي)</span></div>`
   +`<div class="stat"><b id="profitMonthStat" style="color:${s.month.profit<0?"#c0392b":"var(--green)"}">${fmtMoney(s.month.profit)}</b><span>ربح الشهر جنيه (طلبات + يدوي)</span></div>`
   +`<div class="stat"><b id="noCostStat">${s.noCost}</b><span>صنف من غير تكلفة مدخلة</span></div>`
-  +(miss.length?`<div style="flex-basis:100%;font-size:12px;color:var(--muted)">⚠️ ربح أصناف اتباعت وتكلفتها مش مدخلة غير محسوب: ${miss.map(esc).join("، ")}</div>`:"")}
+  +(miss.length?`<div style="flex-basis:100%;font-size:12px;color:var(--muted)">⚠️ ربح أصناف اتباعت وتكلفتها مش مدخلة غير محسوب: ${miss.map(esc).join("، ")}</div>`:"")
+  +(!s.today.sales?`<div style="flex-basis:100%;font-size:12px;color:var(--muted)">ℹ️ ربح النهاردة صفر لأن لسه مفيش طلبات أو مبيعات يدوية مسجلة النهاردة، مش لأن التكلفة ناقصة.</div>`:"")}
 function refreshProfitStats(){const s=profitStats();
   const a=$("profitTodayStat"),b=$("profitMonthStat"),c=$("noCostStat");
   if(a){a.textContent=fmtMoney(s.today.profit);a.style.color=s.today.profit<0?"#c0392b":"var(--green)"}
@@ -2065,7 +2069,7 @@ addEventListener("online",flushPendingVisits);
 (function(){const msgs=["🤲 صلِّ على أشرف الخلق ﷺ","🌿 استغفر الله العظيم وأتوب إليه","✨ سبحان الله وبحمده","💛 اللهم صلِّ وسلم على نبينا محمد","🌙 لا إله إلا الله"];let i=store.get("dhikrIndex",0);if(!Number.isInteger(i)||i<0)i=0;i%=msgs.length;const box=$("reminder"),msg=$("reminderMsg");msg.textContent=msgs[i];store.set("dhikrIndex",(i+1)%msgs.length);const hide=()=>box.classList.remove("show");setTimeout(()=>box.classList.add("show"),450);$("reminderClose").onclick=hide;setTimeout(hide,10000)})();
 applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderCats();renderReviews();renderReorderBar();registerServiceWorker();openAdmin();
 /* Auto-update: if a newer version is published, reload once to fetch it. */
-(function(){const V="20261230an";
+(function(){const V="20261230ao";
   if("serviceWorker" in navigator){let reloaded=false;
     navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded)return;reloaded=true;location.reload()});
     navigator.serviceWorker.getRegistration().then(r=>{if(r)r.update()}).catch(()=>{})}
