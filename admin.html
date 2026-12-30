@@ -1037,7 +1037,7 @@ async function sb(table,method="GET",body,prefer){
    فالحفظ يبعت المتغيّر بس ويظهر عند العميل لحظيًا. */
 let sbBaselineItems=null,sbBaselineSettings="";
 const sbRowOf=i=>({id:"00000000-0000-4000-8000-"+String(i.id).padStart(12,"0"),name:i.name,description:i.description||"",price:i.price,category:i.category,image_url:stampCustom(itemImg(i),i.customImgAt)||null,is_available:i.available!==false,sort_order:i.id});
-const sbSettingsPayload=()=>({restaurant_name:settings.name,phone:settings.whatsapp,whatsapp:settings.whatsapp,address:settings.address,opening_hours:`${settings.open}:00-${settings.close}:00`,is_open:isOpenNow(),currency:"EGP",zones:settings.zones||"",offer:settings.offer||"",hours:JSON.stringify({open:+settings.open,close:+settings.close,prep:settings.prep||"",ramadan:!!settings.ramadan,rOpen:+settings.rOpen,rClose:+settings.rClose,minOrder:+settings.minOrder||0,slogan:settings.slogan||"",imgPos:Object.fromEntries(items.filter(i=>(i.posX==null?50:+i.posX)!==50||(i.posY==null?50:+i.posY)!==50).map(i=>[i.id,[i.posX==null?50:+i.posX,i.posY==null?50:+i.posY]]))})});
+const sbSettingsPayload=()=>({restaurant_name:settings.name,phone:settings.whatsapp,whatsapp:settings.whatsapp,address:settings.address,opening_hours:`${settings.open}:00-${settings.close}:00`,is_open:isOpenNow(),currency:"EGP",zones:settings.zones||"",offer:settings.offer||"",hours:JSON.stringify({open:+settings.open,close:+settings.close,prep:settings.prep||"",ramadan:!!settings.ramadan,rOpen:+settings.rOpen,rClose:+settings.rClose,minOrder:+settings.minOrder||0,slogan:settings.slogan||"",imgPos:Object.fromEntries(items.filter(i=>(i.posX==null?50:+i.posX)!==50||(i.posY==null?50:+i.posY)!==50).map(i=>[i.id,[i.posX==null?50:+i.posX,i.posY==null?50:+i.posY]])),occasion:settings.occasion||store.get("occasionPreview","auto"),approvedReviews:(typeof reviews!=="undefined"?reviews.filter(r=>r&&r.ok).map(r=>({name:String(r.name||"عميل"),stars:Math.max(0,Math.min(5,+r.stars||5)),text:String(r.text||"")})) :[])})});
 function sbCaptureBaseline(){sbBaselineItems=new Map(items.map(i=>[i.id,JSON.stringify(sbRowOf(i))]));sbBaselineSettings=JSON.stringify(sbSettingsPayload())}
 async function sbLoad(){
   const [srows,rows]=await Promise.all([sb("settings?select=*&id=eq.1"),sb("menu_items?select=*&order=sort_order.asc")]);
@@ -1045,7 +1045,7 @@ async function sbLoad(){
     if(typeof r.zones==="string"&&r.zones.trim()){settings.zones=r.zones;settings.zonesVersion=2}
     if(typeof r.offer==="string")settings.offer=r.offer;
     let hrs=null;try{hrs=typeof r.hours==="string"&&r.hours.trim()?JSON.parse(r.hours):(r.hours&&typeof r.hours==="object"?r.hours:null)}catch(e){hrs=null}
-    if(hrs){if(Number.isFinite(+hrs.open))settings.open=+hrs.open;if(Number.isFinite(+hrs.close))settings.close=+hrs.close;if(typeof hrs.prep==="string"&&hrs.prep)settings.prep=hrs.prep;if(typeof hrs.ramadan==="boolean")settings.ramadan=hrs.ramadan;if(Number.isFinite(+hrs.rOpen))settings.rOpen=+hrs.rOpen;if(Number.isFinite(+hrs.rClose))settings.rClose=+hrs.rClose;if(Number.isFinite(+hrs.minOrder))settings.minOrder=+hrs.minOrder;if(typeof hrs.slogan==="string"&&hrs.slogan)settings.slogan=hrs.slogan;if(hrs.imgPos&&typeof hrs.imgPos==="object")Object.entries(hrs.imgPos).forEach(([id,v])=>{const i=itemById(+id);if(i&&Array.isArray(v)){i.posX=+v[0];i.posY=+v[1]}})}
+    if(hrs){if(Number.isFinite(+hrs.open))settings.open=+hrs.open;if(Number.isFinite(+hrs.close))settings.close=+hrs.close;if(typeof hrs.prep==="string"&&hrs.prep)settings.prep=hrs.prep;if(typeof hrs.ramadan==="boolean")settings.ramadan=hrs.ramadan;if(Number.isFinite(+hrs.rOpen))settings.rOpen=+hrs.rOpen;if(Number.isFinite(+hrs.rClose))settings.rClose=+hrs.rClose;if(Number.isFinite(+hrs.minOrder))settings.minOrder=+hrs.minOrder;if(typeof hrs.slogan==="string"&&hrs.slogan)settings.slogan=hrs.slogan;if(typeof hrs.occasion==="string"&&hrs.occasion){settings.occasion=hrs.occasion;store.set("occasionPreview",hrs.occasion)}if(Array.isArray(hrs.approvedReviews)){const pend=(typeof reviews!=="undefined"?reviews.filter(r=>r&&!r.ok):[]);reviews=[...hrs.approvedReviews.map(r=>({name:r.name,stars:r.stars,text:r.text,ok:true})),...pend];store.set("reviews",reviews);if(typeof renderReviews==="function")renderReviews()}if(typeof applyOccasion==="function")applyOccasion();if(hrs.imgPos&&typeof hrs.imgPos==="object")Object.entries(hrs.imgPos).forEach(([id,v])=>{const i=itemById(+id);if(i&&Array.isArray(v)){i.posX=+v[0];i.posY=+v[1]}})}
     else if(typeof r.opening_hours==="string"){const m=r.opening_hours.match(/(\d{1,2})(?::\d{2})?\s*-\s*(\d{1,2})/);if(m){settings.open=+m[1];settings.close=+m[2]}}
     store.set("settings",settings);renderHero()}
   if(Array.isArray(rows)&&rows.length>=10){
@@ -1112,7 +1112,7 @@ async function sbSyncMenuSettingsNow(manual){
   if(manual)toast(ok?"اتزامنت الأصناف والإعدادات ✅":"المزامنة ما كملتش، التعديل محفوظ محليًا");
   return ok;
 }
-async function syncNow(btn){if(btn){btn.disabled=true;btn.textContent="بيزامن…"}syncStatus="المزامنة شغالة…";try{await sbSyncMenuSettings(true);await sbLoadInventorySales();await sbSyncCosts();await sbLoadOrders()}finally{if(btn){btn.disabled=false;btn.textContent="مزامنة الأصناف والإعدادات دلوقتي"}renderAdmin()}}
+async function syncNow(btn){if(btn){btn.disabled=true;btn.textContent="بيزامن…"}syncStatus="المزامنة شغالة…";try{await sbSyncMenuSettings(true);await sbLoadInventorySales();await sbSyncCosts();await sbSyncAdminState();await sbLoadOrders()}finally{if(btn){btn.disabled=false;btn.textContent="مزامنة الأصناف والإعدادات دلوقتي"}renderAdmin()}}
 function collectAdminInputs(){
   if($("sName")){settings.name=$("sName").value.trim()||settings.name;settings.slogan=$("sSlogan").value.trim();settings.whatsapp=$("sWa").value.trim();settings.address=$("sAddr").value.trim()}
   if($("sOpen")){settings.open=+$("sOpen").value;settings.close=+$("sClose").value;settings.prep=$("sPrep").value.trim();settings.ramadan=$("sRamadan").checked;settings.rOpen=+$("sROpen").value;settings.rClose=+$("sRClose").value}
@@ -1125,7 +1125,7 @@ async function saveAllEdits(btn){
   collectAdminInputs();saveAll();renderHero();renderGrid();
   if(btn){btn.disabled=true;btn.textContent="بيحفظ ويزامن…"}
   const st=$("saveStatus");if(st)st.textContent="بيحفظ التعديلات ويزامنها للعملاء…";
-  const okMenu=await sbSyncMenuSettings(false);const okInv=await sbSyncInventorySales();await sbSyncCosts();const ok=okMenu&&okInv;
+  const okMenu=await sbSyncMenuSettings(false);const okInv=await sbSyncInventorySales();await sbSyncCosts();await sbSyncAdminState();const ok=okMenu&&okInv;
   setSyncStatus(ok?("✅ اتحفظت التعديلات واتزامنت للعملاء: "+new Date().toLocaleString("ar-EG")):("⚠️ اتحفظت على الجهاز، بس المزامنة ما كملتش — جرّب تاني: "+new Date().toLocaleString("ar-EG")));
   if(st)st.textContent=syncStatus;
   if(btn){btn.disabled=false;btn.textContent="💾 حفظ التعديلات"}
@@ -1147,7 +1147,7 @@ function stockAvailability(i){
 function touchInventory(id){const v=inventory[id];if(v)v.updatedAt=new Date().toISOString()}
 function setStock(id,v){
   const i=itemById(id);if(!i)return;
-  if(v===""||v==null){delete inventory[id];if(i.stockAutoOff){i.available=true;i.stockAutoOff=false}saveAll();renderGrid();refreshStockBadge(id);sb("inventory_items?item_id=eq."+id,"DELETE",null,"return=minimal");sbSyncMenuSettings(false);return}
+  if(v===""||v==null){inventory[id]=Object.assign({min:0,unit:"قطعة"},inventory[id],{qty:null});touchInventory(id);if(i.stockAutoOff){i.available=true;i.stockAutoOff=false}saveAll();renderGrid();refreshStockBadge(id);sbSyncInventorySales();sbSyncMenuSettings(false);return}
   inventory[id]=Object.assign({min:0},inventory[id],{qty:Math.max(0,+v||0)});touchInventory(id);
   const changed=stockAvailability(i);saveAll();renderGrid();refreshStockBadge(id);sbSyncInventorySales();if(changed)sbSyncMenuSettings(false);
 }
@@ -1156,7 +1156,7 @@ function refreshStockBadge(id){const i=itemById(id),el=document.getElementById("
 function setStockMin(id,v){inventory[id]=Object.assign({qty:null,min:0},inventory[id],{min:Math.max(0,+v||0)});touchInventory(id);saveAll();refreshStockBadge(id);sbSyncInventorySales()}
 const STOCK_UNITS=["قطعة","كيلو","جرام","لتر","مللي","علبة","كيس","صينية","وجبة","رغيف"];
 const stockUnit=id=>{const v=invOf(id);return v&&STOCK_UNITS.includes(v.unit)?v.unit:"قطعة"};
-function setStockUnit(id,u){if(!STOCK_UNITS.includes(u))return;inventory[id]=Object.assign({qty:null,min:0},inventory[id],{unit:u});touchInventory(id);saveAll();renderAdmin();toast("نوع الكمية بقى: "+u)}
+function setStockUnit(id,u){if(!STOCK_UNITS.includes(u))return;inventory[id]=Object.assign({qty:null,min:0},inventory[id],{unit:u});touchInventory(id);saveAll();renderAdmin();sbSyncInventorySales();toast("نوع الكمية بقى: "+u+" وبيتزامن ✅")}
 function adjustStock(id,d){
   if(!stockTracked(id)){if(d>0){inventory[id]=Object.assign({min:0},inventory[id],{qty:d});touchInventory(id);const i=itemById(id),changed=i?stockAvailability(i):false;saveAll();renderGrid();renderAdmin();sbSyncInventorySales();if(changed)sbSyncMenuSettings(false)}else toast("الكمية صفر، دوس + عشان تبدأ من 1");return}
   inventory[id].qty=Math.max(0,(+inventory[id].qty||0)+d);touchInventory(id);
@@ -1206,7 +1206,7 @@ function deleteManualSale(id){
 }
 async function sbSyncInventorySales(){
   let ok=true;
-  const rows=Object.entries(inventory).filter(([id,v])=>v&&v.qty!=null&&v.qty!=="").map(([id,v])=>({item_id:+id,qty:Math.max(0,+v.qty||0),min_qty:+v.min||0,updated_at:v.updatedAt||new Date().toISOString()}));
+  const rows=Object.entries(inventory).filter(([id,v])=>v&&(v.qty!=null&&v.qty!==""||v.unit||(+v.min||0)>0)).map(([id,v])=>({item_id:+id,qty:(v.qty==null||v.qty==="")?null:Math.max(0,+v.qty||0),min_qty:+v.min||0,unit:(typeof STOCK_UNITS!=="undefined"&&STOCK_UNITS.includes(v.unit))?v.unit:"قطعة",updated_at:v.updatedAt||new Date().toISOString()}));
   if(rows.length){const r=await sb("inventory_items?on_conflict=item_id","POST",rows,"resolution=merge-duplicates,return=minimal");if(r===null)ok=false}
   const unsynced=manualSales.filter(x=>!x.synced);
   if(unsynced.length){
@@ -1229,7 +1229,7 @@ async function sbLoadInventorySales(){
   if(Array.isArray(rows))rows.forEach(r=>{
     const local=inventory[r.item_id];
     if(!local||!local.updatedAt||(r.updated_at&&r.updated_at>local.updatedAt)){
-      inventory[r.item_id]={qty:r.qty==null?null:Math.max(0,+r.qty),min:+r.min_qty||0,updatedAt:r.updated_at||""};changed=true;
+      inventory[r.item_id]={qty:r.qty==null?null:Math.max(0,+r.qty),min:+r.min_qty||0,unit:r.unit||(local&&local.unit)||"قطعة",updatedAt:r.updated_at||""};changed=true;
       const i=itemById(+r.item_id);if(i)stockAvailability(i);
     }
   });
@@ -1390,7 +1390,7 @@ async function sbLoadVisits(){
 }
 function resetVisits(){
   if(visitsRemote!=null){visitsBaseline=visitsRemote;store.set("visitsBaseline",visitsBaseline)}
-  visits=0;saveAll();renderAdmin();
+  visits=0;saveAll();renderAdmin();touchAdminState("visitsBaseline");
   sbLoadVisits().then(()=>{if(adminUnlocked)renderAdmin()});
 }
 async function pollNewOrders(){
@@ -1412,10 +1412,10 @@ function admRealtime(){
   if(admWs&&(admWs.readyState===0||admWs.readyState===1))return;
   let ws;try{ws=new WebSocket(SUPABASE_URL.replace(/^https:/,"wss:")+"/realtime/v1/websocket?apikey="+encodeURIComponent(SUPABASE_ANON_KEY)+"&vsn=1.0.0")}catch(e){setTimeout(admRealtime,5000);return}
   admWs=ws;
-  ws.onopen=()=>{admWsRetry=0;ws.send(JSON.stringify({topic:"realtime:admin-live",event:"phx_join",payload:{config:{broadcast:{self:false},presence:{key:""},postgres_changes:[{event:"*",schema:"public",table:"orders"},{event:"*",schema:"public",table:"item_costs"}]},access_token:SUPABASE_ANON_KEY},ref:"1"}))};
+  ws.onopen=()=>{admWsRetry=0;ws.send(JSON.stringify({topic:"realtime:admin-live",event:"phx_join",payload:{config:{broadcast:{self:false},presence:{key:""},postgres_changes:[{event:"*",schema:"public",table:"orders"},{event:"*",schema:"public",table:"item_costs"},{event:"*",schema:"public",table:"inventory_items"},{event:"*",schema:"public",table:"sales_records"},{event:"*",schema:"public",table:"admin_state"},{event:"*",schema:"public",table:"menu_items"},{event:"*",schema:"public",table:"settings"}]},access_token:SUPABASE_ANON_KEY},ref:"1"}))};
   ws.onmessage=ev=>{try{const m=JSON.parse(ev.data);if(m.event!=="postgres_changes")return;const d=m.payload&&m.payload.data;if(!d)return;
     if(d.table==="orders"){const isNew=d.type==="INSERT";sbLoadOrders().then(c=>{if(adminUnlocked&&(c||isNew))renderAdmin();if(isNew&&d.record)notifyNewOrder({id:d.record.id,name:d.record.customer_name,total:d.record.total})})}
-    else if(d.table==="item_costs"){sbSyncCosts()}
+    else if(d.table==="item_costs"){sbSyncCosts()}else if(d.table==="inventory_items"||d.table==="sales_records"){sbLoadInventorySales().then(()=>{if(adminUnlocked)renderAdmin()})}else if(d.table==="admin_state"){sbSyncAdminState()}else if(d.table==="menu_items"||d.table==="settings"){sbLoad().then(()=>{if(adminUnlocked)renderAdmin()})}
   }catch(e){}};
   ws.onclose=()=>{admWs=null;admWsRetry=Math.min(30000,2000*(++admWsRetry));setTimeout(admRealtime,admWsRetry)};
   ws.onerror=()=>{try{ws.close()}catch(e){}};
@@ -1562,9 +1562,9 @@ function applyOccasion(){
   }
 }
 function setOccasionPreview(v){
-  store.set("occasionPreview",v);
-  applyOccasion();
-  toast(v==="auto"?"الثيم بقى تلقائي حسب المناسبات 🌙":v==="none"?"اتقفل ثيم المناسبات على جهازك":"دي معاينة على جهازك بس، العملاء على التلقائي");
+  store.set("occasionPreview",v);settings.occasion=v;saveAll();
+  applyOccasion();sbSyncMenuSettings(false);
+  toast(v==="auto"?"الثيم بقى تلقائي حسب المناسبات وبيتزامن للعملاء 🌙":v==="none"?"اتقفل ثيم المناسبات وبيتزامن للعملاء":"اتفعّل الثيم وبيتزامن للعملاء على اللينك العام ✅");
 }
 function previewTheme(){const sel=document.getElementById("occPreview"),v=sel?sel.value:store.get("occasionPreview","auto");store.set("occasionPreview",v);window.open("./?themePreview="+encodeURIComponent(v),"_blank")}
 function occasionAdminHtml(){
@@ -1573,7 +1573,7 @@ function occasionAdminHtml(){
   return '<div class="adm-sec"><h3>🌙 ثيم المناسبات</h3>'
     +'<div style="font-size:12.5px;color:var(--muted);margin-bottom:8px">النهاردة هجريًا: '+(h?(h.day+" "+HIJRI_MONTHS[h.month-1]+" "+h.year+"هـ"):"مش متاح على الجهاز ده")
     +' — المناسبة التلقائية: '+(auto?esc(OCCASIONS[auto].title):"مفيش مناسبة النهاردة")
-    +'. التاريخ تقريبي حسب تقويم الجهاز وممكن يفرق يوم عن رؤية الهلال. المعاينة بتظهر على جهازك بس ومش بتتزامن للعملاء.</div>'
+    +'. التاريخ تقريبي حسب تقويم الجهاز وممكن يفرق يوم عن رؤية الهلال. اختيار الثيم بيتزامن للعملاء على اللينك العام لحظيًا.</div>'
     +'<label class="f">الثيم</label><select class="inp" id="occPreview" onchange="setOccasionPreview(this.value)">'
     +opts.map(function(o){return '<option value="'+o[0]+'"'+(preview===o[0]?" selected":"")+'>'+o[1]+'</option>'}).join("")
     +'</select><button class="btn green full" type="button" onclick="previewTheme()">شوف المعاينة في المينيو</button></div>';
@@ -1916,7 +1916,7 @@ function unlockAdmin(){
   adminUnlocked=true;
   if(!store.get("owner",false)){store.set("owner",true);if(sessionStorage.getItem("dodo_counted")){visits=Math.max(0,visits-1);sessionStorage.removeItem("dodo_counted");saveAll()}}
   clearTimeout(adminTimer);adminTimer=setTimeout(lockAdmin,10*60*1000);
-  renderAdmin();retryPendingOrders();admRealtime();pollNewOrders();Promise.all([sbLoadInventorySales().then(()=>sbLoadOrders()),sbLoadVisits(),sbSyncCosts()]).then(()=>{if(adminUnlocked)renderAdmin()});
+  renderAdmin();retryPendingOrders();admRealtime();pollNewOrders();Promise.all([sbLoadInventorySales().then(()=>sbLoadOrders()),sbLoadVisits(),sbSyncCosts(),sbSyncAdminState()]).then(()=>{if(adminUnlocked)renderAdmin()});
 }
 const STATUSES=["استلمنا","بيتحضر","خرج للتوصيل","وصل","اتلغى"];
 let _admRenderQueued=false;
@@ -1995,10 +1995,10 @@ function renderAdminCore(){
       <button class="mini" onclick="copyOrderWaLink(${o.num})">نسخ الرابط</button></div>`).join(""):'<div class="empty">لسه مفيش طلبات</div>'}</div>
   <div class="adm-sec"><h3>⭐ آراء العملاء</h3>
     ${reviews.length?reviews.map((r,i)=>`<div class="adm-item"><div class="grow"><b>${esc(r.name)}</b> ${"★".repeat(r.stars)}<br><span style="font-size:12.5px">${esc(r.text)}</span> ${r.ok?'<span class="status">منشور</span>':'<span class="status">بانتظار الموافقة</span>'}</div>
-    ${r.ok?"":`<button class="mini" onclick="reviews[${i}].ok=true;saveAll();renderReviews();renderAdmin()">موافقة</button>`}
-    <button class="mini danger" onclick="reviews.splice(${i},1);saveAll();renderReviews();renderAdmin()">حذف</button></div>`).join(""):'<div class="empty">مفيش آراء جديدة محتاجة موافقة — الآراء المنشورة في المينيو ثابتة، والتقييمات الجديدة بتوصلك واتساب</div>'}</div>
+    ${r.ok?"":`<button class="mini" onclick="reviews[${i}].ok=true;saveAll();renderReviews();renderAdmin();touchAdminState('reviews');sbSyncMenuSettings(false)">موافقة</button>`}
+    <button class="mini danger" onclick="reviews.splice(${i},1);saveAll();renderReviews();renderAdmin();touchAdminState('reviews');sbSyncMenuSettings(false)">حذف</button></div>`).join(""):'<div class="empty">مفيش آراء جديدة محتاجة موافقة — الآراء المنشورة في المينيو ثابتة، والتقييمات الجديدة بتوصلك واتساب</div>'}</div>
   <div class="adm-sec"><h3>👥 الموظفين</h3>
-    ${staff.map((s,i)=>`<div class="adm-item"><div class="grow"><b>${esc(s.name)}</b> — ${esc(s.role||"موظف")}</div><button class="mini danger" onclick="staff.splice(${i},1);saveAll();renderAdmin()">حذف</button></div>`).join("")||'<div class="empty">مفيش موظفين</div>'}
+    ${staff.map((s,i)=>`<div class="adm-item"><div class="grow"><b>${esc(s.name)}</b> — ${esc(s.role||"موظف")}</div><button class="mini danger" onclick="staff.splice(${i},1);saveAll();renderAdmin();touchAdminState('staff')">حذف</button></div>`).join("")||'<div class="empty">مفيش موظفين</div>'}
     <div class="row2" style="margin-top:8px"><input class="inp" id="stName" placeholder="الاسم"><input class="inp" id="stPin" type="password" placeholder="رقم سري" inputmode="numeric" autocomplete="new-password"></div>
     <input class="inp" id="stRole" placeholder="الدور (مثال: كاشير)" style="margin-top:8px">
     <button class="btn green full" onclick="addStaff()">إضافة موظف</button></div>
@@ -2027,13 +2027,55 @@ function clearOrders(){openSheet(`${xBtn}<h2>مسح الطلبات؟</h2><div cl
 function setStatus(num,s){const o=orders.find(x=>x.num===num);if(o){const prev=o.status;o.status=s;if(s==="اتلغى"&&prev!=="اتلغى")applyOrderStock(o,-1);else if(prev==="اتلغى"&&s!=="اتلغى")applyOrderStock(o,1);saveAll();toast("حالة الطلب "+num+": "+s);
   if(o.remoteId){const rev={"استلمنا":"pending","بيتحضر":"preparing","خرج للتوصيل":"delivering","وصل":"completed","اتلغى":"cancelled"};
     sb("orders?id=eq."+encodeURIComponent(o.remoteId),"PATCH",{status:rev[s]||"pending"},"return=minimal")}}}
-function addStaff(){const name=$("stName").value.trim(),pin=$("stPin").value.trim(),role=$("stRole").value.trim();if(!name||!/^[0-9]{4,8}$/.test(pin)){toast("اكتب الاسم ورقم سري 4-8 أرقام");return}staff.push({name,pin,role});saveAll();renderAdmin()}
+async function addStaff(){const name=$("stName").value.trim(),pin=$("stPin").value.trim(),role=$("stRole").value.trim();if(!name||!/^[0-9]{4,8}$/.test(pin)){toast("اكتب الاسم ورقم سري 4-8 أرقام");return}staff.push({id:(crypto.randomUUID?crypto.randomUUID():"staff-"+Date.now()),name,pinHash:await hashPin(pin),role});saveAll();renderAdmin();touchAdminState("staff");toast("اتضاف الموظف وبيتزامن ✅")}
 function refreshAdminItemImage(i){const src=itemImg(i);const t=$("admImg"+i.id);if(t){t.src=src;t.style.objectPosition=imgPos(i)}const pv=$("posPrev"+i.id);if(pv){pv.src=src;pv.style.objectPosition=imgPos(i)}}
 function uploadItemImage(id,input){const f=input.files[0];if(!f)return;const img=new Image();img.onload=()=>{const c=document.createElement("canvas");const scale=Math.min(1,800/img.width);c.width=img.width*scale;c.height=img.height*scale;c.getContext("2d").drawImage(img,0,0,c.width,c.height);const url=c.toDataURL("image/jpeg",.72);const i=itemById(id);if(i){i.img=url;i.customImg=true;i.customImgAt=new Date().toISOString();saveAll();renderGrid();refreshAdminItemImage(i);sbSyncMenuSettings(false);toast("اتحفظت الصورة ✅")}URL.revokeObjectURL(img.src)};img.src=URL.createObjectURL(f);input.value=""}
 function removeItemImage(id){if(!confirm("متأكد إنك عايز تحذف صورة الصنف وترجع للصورة الأصلية؟"))return;const i=itemById(id),d=i?(defaultByName(i.name)||defaultById(id)):null;if(i){i.img=d?d.img:"";i.customImg=false;delete i.customImgAt;saveAll();renderGrid();refreshAdminItemImage(i);sbSyncMenuSettings(false);toast("اتحذفت الصورة")}}
 function setImgPos(id,axis,v){const i=itemById(id);if(!i)return;if(axis==="x")i.posX=+v;else i.posY=+v;const img=$("posPrev"+id);if(img)img.style.objectPosition=imgPos(i);const lab=$(axis==="x"?"posX"+id:"posY"+id);if(lab)lab.textContent=v+"%";const t=$("admImg"+id);if(t)t.style.objectPosition=imgPos(i);renderGrid()}
 function saveImgPos(){saveAll();sbSyncMenuSettings(false);toast("اتحفظ موضع الصورة واتزامن ✅")}
 function resetImgPos(id){const i=itemById(id);if(i){i.posX=50;i.posY=50;saveAll();renderGrid();refreshAdminItemImage(i);["X","Y"].forEach(a=>{const r=$("posRange"+a+id);if(r)r.value=50;const l=$("pos"+a+id);if(l)l.textContent="50%"});sbSyncMenuSettings(false)}}
+
+/* مزامنة بيانات الإدارة الخاصة بين التطبيق والموقع (admin_state):
+   موظفون (الرقم السري مهشّم)، تقييمات، وخطوط أساس الزيارات والمخزون.
+   ما بتظهرش للعميل؛ التقييمات المعتمدة بس بتروح للعميل عبر الإعدادات. */
+async function hashPin(pin){try{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("dodo-staff:"+pin));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}catch(e){return ""}}
+let adminStateAt=store.get("adminStateAt",{})||{};
+function adminStateValue(k){
+  if(k==="staff")return staff.map(s=>({id:s.id||"",name:s.name,role:s.role||"",pinHash:s.pinHash||""}));
+  if(k==="reviews")return reviews;
+  if(k==="visitsBaseline")return {value:visitsBaseline};
+  if(k==="inventoryBaselineAt")return {value:inventoryBaselineAt};
+  return null;
+}
+async function touchAdminState(k){
+  adminStateAt[k]=new Date().toISOString();store.set("adminStateAt",adminStateAt);
+  if(k==="staff"){let migrated=false;for(const s of staff){if(s.pin&&!s.pinHash){s.pinHash=await hashPin(s.pin);migrated=true}if(s.pin){delete s.pin;migrated=true}if(!s.id){s.id=crypto.randomUUID?crypto.randomUUID():"staff-"+Date.now()+"-"+Math.random().toString(16).slice(2);migrated=true}}if(migrated)saveAll()}
+  await sb("admin_state?on_conflict=key","POST",{key:k,value:adminStateValue(k),updated_at:adminStateAt[k]},"resolution=merge-duplicates,return=minimal");
+}
+async function sbSyncAdminState(){
+  const rows=await sb("admin_state?select=*");
+  if(!Array.isArray(rows))return false;
+  const remote=Object.fromEntries(rows.map(r=>[r.key,r]));
+  let changed=false;
+  for(const k of ["staff","reviews","visitsBaseline","inventoryBaselineAt"]){
+    const r=remote[k],localAt=adminStateAt[k]||"";
+    const localVal=adminStateValue(k);
+    const localHas=k==="staff"||k==="reviews"?(Array.isArray(localVal)&&localVal.length>0):!!(localVal&&localVal.value);
+    if(r&&(!localAt||String(r.updated_at)>localAt)){
+      if(k==="staff"&&Array.isArray(r.value)){staff=r.value;changed=true}
+      else if(k==="reviews"&&Array.isArray(r.value)){reviews=r.value;changed=true}
+      else if(k==="visitsBaseline"&&r.value){visitsBaseline=+r.value.value||0;store.set("visitsBaseline",visitsBaseline);changed=true}
+      else if(k==="inventoryBaselineAt"&&r.value&&r.value.value){inventoryBaselineAt=r.value.value;store.set("inventoryBaselineAt",inventoryBaselineAt);changed=true}
+      adminStateAt[k]=r.updated_at;store.set("adminStateAt",adminStateAt);
+    }else if(localHas&&(!r||localAt>String(r.updated_at))){
+      await touchAdminState(k);
+    }else if(localHas&&!localAt){
+      await touchAdminState(k);
+    }
+  }
+  if(changed){saveAll();renderReviews();if(adminUnlocked)renderAdmin()}
+  return true;
+}
 /* ===== تكلفة المنتج والربح (داخلي فقط) ===== */
 const fmtMoney=n=>{const v=Math.round((+n||0)*100)/100;return Number.isInteger(v)?String(v):v.toFixed(2).replace(/0+$/,"").replace(/\.$/,"")};
 function costOf(name,cat){const n=normName(name);let v=cat?itemCosts[n+"|"+cat]:undefined;
@@ -2117,7 +2159,7 @@ function importBackup(input){
   f.text().then(t=>{try{const d=JSON.parse(t);const valid=d&&typeof d==="object"&&d.settings&&typeof d.settings==="object"&&Array.isArray(d.items)&&d.items.length&&d.items.every(x=>x&&typeof x.name==="string"&&x.name.trim()&&+x.price>0&&typeof x.category==="string")&&(d.app==="matbakh-dodo"||d.settings.whatsapp||d.settings.zones);if(!valid){toast("الملف ده مش نسخة احتياطية صحيحة لمطبخ دودو");input.value="";return}if(!confirm("استرجاع النسخة هيكتب فوق البيانات الحالية ("+d.items.length+" صنف). متأكد؟")){input.value="";return}
     settings=Object.assign({},DEF_SETTINGS,d.settings||{});delete settings.cash;if(!d.settings||d.settings.zonesVersion!==2){settings.zones=DEF_SETTINGS.zones;settings.zonesVersion=2}items=d.items||items;items.forEach(i=>{const dd=defaultByName(i.name);if(dd)i.id=dd.id;i.img=itemImg(i);i.customImg=freshCustom(i.img,i.customImgAt)});orders=d.orders||[];
     reviews=d.reviews||[];staff=d.staff||[];inventory=d.inventory||{};itemCosts=Object.assign({},itemCosts||{},d.itemCosts||{});manualSales=d.manualSales||[];deletedSaleIds=d.deletedSaleIds||[];if(d.inventoryBaselineAt)inventoryBaselineAt=d.inventoryBaselineAt;visits=d.visits||0;orderSeq=d.orderSeq||0;orderSeqDate=d.orderSeqDate||"";resetOrderSeqIfNewDay();customer=clearedCustomer();store.remove("customer");
-    saveAll();renderHero();renderGrid();renderReviews();renderAdmin();toast("اتسترجعت النسخة ✅");
+    saveAll();renderHero();renderGrid();renderReviews();renderAdmin();sbSyncMenuSettings(true);sbSyncInventorySales();sbSyncCosts();touchAdminState("staff");touchAdminState("reviews");touchAdminState("visitsBaseline");touchAdminState("inventoryBaselineAt");toast("اتسترجعت النسخة وبتتزامن ✅");
   }catch(e){toast("الملف ده مش نسخة صحيحة");input.value=""}});
 }
 $("hLogo").src=LOGO;$("heroLogo").src=LOGO;$("fLogo").src=LOGO;
@@ -2158,7 +2200,7 @@ addEventListener("online",flushPendingVisits);
 (function(){const msgs=["🤲 صلِّ على أشرف الخلق ﷺ","🌿 استغفر الله العظيم وأتوب إليه","✨ سبحان الله وبحمده","💛 اللهم صلِّ وسلم على نبينا محمد","🌙 لا إله إلا الله"];let i=store.get("dhikrIndex",0);if(!Number.isInteger(i)||i<0)i=0;i%=msgs.length;const box=$("reminder"),msg=$("reminderMsg");msg.textContent=msgs[i];store.set("dhikrIndex",(i+1)%msgs.length);const hide=()=>box.classList.remove("show");setTimeout(()=>box.classList.add("show"),450);$("reminderClose").onclick=hide;setTimeout(hide,10000)})();
 applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderCats();renderReviews();renderReorderBar();registerServiceWorker();openAdmin();
 /* Auto-update: if a newer version is published, reload once to fetch it. */
-(function(){const V="20261231b";
+(function(){const V="20261231c";
   if("serviceWorker" in navigator){let reloaded=false;
     navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded)return;reloaded=true;location.reload()});
     navigator.serviceWorker.getRegistration().then(r=>{if(r)r.update()}).catch(()=>{})}

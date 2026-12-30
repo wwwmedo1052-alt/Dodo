@@ -5,12 +5,12 @@
    وخادمًا يرسل الإشعار (انظر PUSH_NOTIFICATIONS.md). هذا الملف وحده لا يرسل شيئًا. */
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
-    try { const c = await caches.open("dodo-v41"); await c.addAll(["./index.html", "./manifest.json", "./manifest-admin.json", "./admin.html", "./logo.svg", "./qr.svg", "./icon.svg"]); } catch (e) {}
+    try { const c = await caches.open("dodo-v42"); await c.addAll(["./index.html", "./manifest.json", "./manifest-admin.json", "./admin.html", "./logo.svg", "./qr.svg", "./icon.svg"]); } catch (e) {}
     await self.skipWaiting();
   })());
 });
 
-const CACHE = "dodo-v41";
+const CACHE = "dodo-v42";
 
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
