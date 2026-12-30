@@ -1007,6 +1007,8 @@ let orders=store.get("orders",[]),staff=store.get("staff",[]);
 let inventory=store.get("inventory",{}),manualSales=store.get("manualSales",[]),deletedSaleIds=store.get("deletedSaleIds",[]);
 /* تكلفة المنتج: بيانات داخلية محلية فقط (لا عمود لها في Supabase، ولا تظهر للعميل) */
 let itemCosts=store.get("itemCosts",{})||{};
+let itemCostAt=store.get("itemCostAt",{})||{}; /* وقت آخر تعديل لكل تكلفة: الأحدث يكسب بين التطبيق والموقع */
+let costDeletes=store.get("costDeletes",{})||{}; /* حذف التكاليف بيتزامن عشان ما ترجعش من جهاز تاني */
 /* حماية التكاليف: نسخة احتياطية محلية تانية، ولو الأساسية فضيت نرجع منها */
 if(!Object.keys(itemCosts).length){const bak=store.get("itemCostsBak",{})||{};if(Object.keys(bak).length){itemCosts=bak;store.set("itemCosts",itemCosts)}}
 let inventoryBaselineAt=store.get("inventoryBaselineAt","");if(!inventoryBaselineAt){inventoryBaselineAt=new Date().toISOString();store.set("inventoryBaselineAt",inventoryBaselineAt)}
@@ -1017,7 +1019,7 @@ function resetOrderSeqIfNewDay(){const today=todayKey();if(orderSeqDate!==today)
 if(!store.get("orderDailyV1",false)){orderSeq=0;orderSeqDate=todayKey();store.set("orderSeq",orderSeq);store.set("orderSeqDate",orderSeqDate);store.set("orderDailyV1",true)}
 resetOrderSeqIfNewDay();
 let cat=CATS[0],filter="all",query="",limit=24,sortMode="default",adminUnlocked=false,adminTimer=null;
-const saveAll=()=>{store.set("itemCosts",itemCosts);if(Object.keys(itemCosts).length)store.set("itemCostsBak",itemCosts);store.set("orders",orders);store.set("settings",settings);store.set("items",items.map(i=>{const d=defaultByName(i.name)||defaultById(i.id);return Object.assign({},i,{img:(d&&i.img===d.img&&!freshCustom(i.img,i.customImgAt))?"":i.img})}));store.set("cart",cart);customer=sanitizeCustomer(customer);store.remove("customer");store.set("reviews",reviews);store.set("staff",staff);store.set("visits",visits);store.set("orderSeq",orderSeq);store.set("orderSeqDate",orderSeqDate);store.set("inventory",inventory);store.set("manualSales",manualSales);store.set("deletedSaleIds",deletedSaleIds)};
+const saveAll=()=>{store.set("itemCosts",itemCosts);store.set("itemCostAt",itemCostAt);store.set("costDeletes",costDeletes);if(Object.keys(itemCosts).length)store.set("itemCostsBak",itemCosts);store.set("orders",orders);store.set("settings",settings);store.set("items",items.map(i=>{const d=defaultByName(i.name)||defaultById(i.id);return Object.assign({},i,{img:(d&&i.img===d.img&&!freshCustom(i.img,i.customImgAt))?"":i.img})}));store.set("cart",cart);customer=sanitizeCustomer(customer);store.remove("customer");store.set("reviews",reviews);store.set("staff",staff);store.set("visits",visits);store.set("orderSeq",orderSeq);store.set("orderSeqDate",orderSeqDate);store.set("inventory",inventory);store.set("manualSales",manualSales);store.set("deletedSaleIds",deletedSaleIds)};
 const itemById=id=>items.find(i=>i.id===id);
 const imgPos=i=>{const x=Math.min(100,Math.max(0,i.posX==null?50:+i.posX)),y=Math.min(100,Math.max(0,i.posY==null?50:+i.posY));return x+"% "+y+"%"};
 const waNum=()=>"20"+String(settings.whatsapp).replace(/\D/g,"").replace(/^0/,"");
@@ -1230,7 +1232,12 @@ function deleteManualSale(id){
 }
 async function sbSyncInventorySales(){
   let ok=true;
-  const rows=Object.entries(inventory).filter(([id,v])=>v&&(v.qty!=null&&v.qty!==""||v.unit||(+v.min||0)>0)).map(([id,v])=>({item_id:+id,qty:(v.qty==null||v.qty==="")?null:Math.max(0,+v.qty||0),min_qty:+v.min||0,unit:(typeof STOCK_UNITS!=="undefined"&&STOCK_UNITS.includes(v.unit))?v.unit:"قطعة",updated_at:v.updatedAt||new Date().toISOString()}));
+  /* ارفع الأحدث بس: رفع كل المخزون المحلي كان بيكتب فوق تعديلات الجهاز التاني */
+  const remoteInv=await sb("inventory_items?select=item_id,updated_at");
+  const remoteInvAt=Array.isArray(remoteInv)?Object.fromEntries(remoteInv.map(r=>[r.item_id,String(r.updated_at||"")])):null;
+  const rows=Object.entries(inventory).filter(([id,v])=>v&&(v.qty!=null&&v.qty!==""||v.unit||(+v.min||0)>0))
+    .filter(([id,v])=>!remoteInvAt||!(id in remoteInvAt)||(v.updatedAt&&v.updatedAt>remoteInvAt[id]))
+    .map(([id,v])=>({item_id:+id,qty:(v.qty==null||v.qty==="")?null:Math.max(0,+v.qty||0),min_qty:+v.min||0,unit:(typeof STOCK_UNITS!=="undefined"&&STOCK_UNITS.includes(v.unit))?v.unit:"قطعة",updated_at:v.updatedAt||new Date().toISOString()}));
   if(rows.length){const r=await sb("inventory_items?on_conflict=item_id","POST",rows,"resolution=merge-duplicates,return=minimal");if(r===null)ok=false}
   const unsynced=manualSales.filter(x=>!x.synced);
   if(unsynced.length){
@@ -2069,6 +2076,7 @@ function adminStateValue(k){
   if(k==="reviews")return reviews;
   if(k==="visitsBaseline")return {value:visitsBaseline};
   if(k==="inventoryBaselineAt")return {value:inventoryBaselineAt};
+  if(k==="costDeletes")return costDeletes;
   return null;
 }
 async function touchAdminState(k){
@@ -2081,6 +2089,21 @@ async function sbSyncAdminState(){
   if(!Array.isArray(rows))return false;
   const remote=Object.fromEntries(rows.map(r=>[r.key,r]));
   let changed=false;
+  /* حذف التكاليف: دمج لكل مفتاح بالأحدث بدل استبدال الكل */
+  const rd=remote.costDeletes;
+  if(rd&&rd.value&&typeof rd.value==="object"){
+    let dChanged=false,lNewer=false;
+    for(const [k,at] of Object.entries(rd.value)){
+      if(!costDeletes[k]||String(at)>costDeletes[k]){costDeletes[k]=String(at);dChanged=true}
+    }
+    for(const [k,at] of Object.entries(costDeletes)){
+      if(!rd.value[k]||at>String(rd.value[k]))lNewer=true;
+    }
+    if(dChanged){store.set("costDeletes",costDeletes);changed=true;sbSyncCosts()}
+    if(lNewer)await touchAdminState("costDeletes");
+  }else if(Object.keys(costDeletes).length){
+    await touchAdminState("costDeletes");
+  }
   for(const k of ["staff","reviews","visitsBaseline","inventoryBaselineAt"]){
     const r=remote[k],localAt=adminStateAt[k]||"";
     const localVal=adminStateValue(k);
@@ -2115,16 +2138,16 @@ let _costTimers={};
 function scheduleCost(id,v){clearTimeout(_costTimers[id]);_costTimers[id]=setTimeout(()=>setCost(id,v),700)}
 function commitCost(id,v){if(_costTimers[id]){clearTimeout(_costTimers[id]);delete _costTimers[id];setCost(id,v)}}
 function setCost(id,v){const i=itemById(id);if(!i)return;const k=normName(i.name)+"|"+(i.category||"");
-  if(v===""||v==null||!Number.isFinite(+v))delete itemCosts[k];else itemCosts[k]=Math.max(0,+v);
+  itemCostAt[k]=new Date().toISOString();
+  if(v===""||v==null||!Number.isFinite(+v)){delete itemCosts[k];costDeletes[k]=itemCostAt[k]}else{itemCosts[k]=Math.max(0,+v);delete costDeletes[k]}
   saveAll();const el=$("profit"+id);if(el)el.innerHTML=profitHtml(i);refreshProfitStats();sbPushCost(k);toast("اتحفظت التكلفة وبتتزامن ✅")}
 /* مزامنة التكاليف بين التطبيق والموقع: جدول item_costs في Supabase،
    ما بيظهرش للعميل في المينيو. الدمج: المحلي والبعيد يتحدوا،
    والمحلي المدخل على الجهاز ده يكسب عند التعارض ويترفع. */
 async function sbPushCost(k){
-  const c=itemCosts[k];
-  if(c==null){await sb("item_costs?cost_key=eq."+encodeURIComponent(k),"DELETE",null,"return=minimal");return}
-  const parts=k.split("|");
-  await sb("item_costs?on_conflict=cost_key","POST",{cost_key:k,item_name:parts[0]||k,category:parts.slice(1).join("|"),cost:+c,updated_at:new Date().toISOString()},"resolution=merge-duplicates,return=minimal");
+  const c=itemCosts[k];const parts=k.split("|");
+  if(c==null){await sb("item_costs?cost_key=eq."+encodeURIComponent(k),"DELETE",null,"return=minimal");touchAdminState("costDeletes");return}
+  await sb("item_costs?on_conflict=cost_key","POST",{cost_key:k,item_name:parts[0]||k,category:parts.slice(1).join("|"),cost:+c,updated_at:itemCostAt[k]||new Date().toISOString()},"resolution=merge-duplicates,return=minimal");
 }
 let _costsSyncing=null;
 async function sbSyncCosts(){
@@ -2132,18 +2155,47 @@ async function sbSyncCosts(){
   _costsSyncing=(async()=>{
     let rows=null;
     for(let attempt=0;attempt<3&&!Array.isArray(rows);attempt++){
-      rows=await sb("item_costs?select=cost_key,cost");
+      rows=await sb("item_costs?select=cost_key,cost,updated_at");
       if(!Array.isArray(rows)&&attempt<2)await new Promise(r=>setTimeout(r,800*(attempt+1)));
     }
     if(!Array.isArray(rows))return false;
-    const remote=Object.fromEntries(rows.map(r=>[r.cost_key,+r.cost]));
+    const remote=Object.fromEntries(rows.map(r=>[r.cost_key,r]));
     let changed=false;
-    rows.forEach(r=>{if(itemCosts[r.cost_key]==null){itemCosts[r.cost_key]=+r.cost;changed=true}});
-    /* ارفع المختلف أو الناقص بس: رفع الكل كل مرة كان بيولّع حدث
-       realtime ينده المزامنة تاني في حلقة لا نهائية تخنق الشبكة */
-    const payload=Object.keys(itemCosts)
-      .filter(k=>remote[k]==null||+remote[k]!==+itemCosts[k])
-      .map(k=>{const parts=k.split("|");return{cost_key:k,item_name:parts[0]||k,category:parts.slice(1).join("|"),cost:+itemCosts[k],updated_at:new Date().toISOString()}});
+    /* الأحدث يكسب: قبل كده المحلي كان بيكسب دايمًا ويرفع قيمته القديمة
+       فوق قيمة الجهاز التاني، فتعديل التطبيق ما يظهرش على الموقع والعكس.
+       التكاليف القديمة من غير وقت تعديل: نسخة التطبيق هي المرجع
+       (محمد سجّل تكاليفه على التطبيق) والمتصفح بياخد اللي في قاعدة البيانات. */
+    const isApp=/DodoApp/.test(navigator.userAgent||"");
+    /* حذف أحدث من أي نسخة يمسح المحلي والبعيد */
+    for(const k of Object.keys(costDeletes)){
+      const r=remote[k];
+      if(costDeletes[k]>(itemCostAt[k]||"")&&(!r||costDeletes[k]>String(r.updated_at||""))){
+        if(itemCosts[k]!=null){delete itemCosts[k];changed=true}
+        itemCostAt[k]=costDeletes[k];
+        if(r){await sb("item_costs?cost_key=eq."+encodeURIComponent(k),"DELETE",null,"return=minimal");delete remote[k]}
+      }
+    }
+    rows.forEach(r=>{
+      const k=r.cost_key,rat=String(r.updated_at||""),lat=itemCostAt[k]||"";
+      if(!remote[k])return;
+      if(lat&&lat>rat)return; /* المحلي أحدث: هيترفع تحت */
+      if(!lat&&isApp&&itemCosts[k]!=null&&+itemCosts[k]!==+r.cost){
+        itemCostAt[k]=new Date().toISOString();changed=true;return;
+      }
+      if(itemCosts[k]==null||+itemCosts[k]!==+r.cost){itemCosts[k]=+r.cost;changed=true}
+      if(itemCostAt[k]!==rat){itemCostAt[k]=rat;changed=true}
+    });
+    const payload=[];
+    Object.keys(itemCosts).forEach(k=>{
+      if(costDeletes[k]&&costDeletes[k]>=(itemCostAt[k]||""))return;
+      const r=remote[k],lat=itemCostAt[k]||"";
+      if(r&&+r.cost===+itemCosts[k])return;
+      if(r&&lat&&lat<=String(r.updated_at||""))return;
+      if(r&&!lat&&!isApp)return;
+      if(!lat)itemCostAt[k]=new Date().toISOString();
+      const parts=k.split("|");
+      payload.push({cost_key:k,item_name:parts[0]||k,category:parts.slice(1).join("|"),cost:+itemCosts[k],updated_at:itemCostAt[k]});
+    });
     for(let i=0;i<payload.length;i+=25){
       let ok=null;
       for(let attempt=0;attempt<3&&ok===null;attempt++){
@@ -2152,7 +2204,7 @@ async function sbSyncCosts(){
       }
       if(ok===null)return false;
     }
-    if(changed){saveAll();if(adminUnlocked)renderAdmin()}
+    if(changed||payload.length){saveAll();if(adminUnlocked)renderAdmin()}
     return true;
   })();
   try{return await _costsSyncing}finally{_costsSyncing=null}
@@ -2242,7 +2294,7 @@ addEventListener("online",flushPendingVisits);
 (function(){const msgs=["🤲 صلِّ على أشرف الخلق ﷺ","🌿 استغفر الله العظيم وأتوب إليه","✨ سبحان الله وبحمده","💛 اللهم صلِّ وسلم على نبينا محمد","🌙 لا إله إلا الله"];let i=store.get("dhikrIndex",0);if(!Number.isInteger(i)||i<0)i=0;i%=msgs.length;const box=$("reminder"),msg=$("reminderMsg");msg.textContent=msgs[i];store.set("dhikrIndex",(i+1)%msgs.length);const hide=()=>box.classList.remove("show");setTimeout(()=>box.classList.add("show"),450);$("reminderClose").onclick=hide;setTimeout(hide,10000)})();
 applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderCats();renderReviews();renderReorderBar();registerServiceWorker();openAdmin();
 /* Auto-update: if a newer version is published, reload once to fetch it. */
-(function(){const V="20261231g";
+(function(){const V="20261231h";
   if("serviceWorker" in navigator){let reloaded=false;
     navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded)return;reloaded=true;location.reload()});
     navigator.serviceWorker.getRegistration().then(r=>{if(r)r.update()}).catch(()=>{})}
