@@ -5,12 +5,12 @@
    وخادمًا يرسل الإشعار (انظر PUSH_NOTIFICATIONS.md). هذا الملف وحده لا يرسل شيئًا. */
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
-    try { const c = await caches.open("dodo-v12"); await c.addAll(["./manifest.json", "./logo.svg", "./qr.svg", "./icon.svg"]); } catch (e) {}
+    try { const c = await caches.open("dodo-v13"); await c.addAll(["./manifest.json", "./logo.svg", "./qr.svg", "./icon.svg"]); } catch (e) {}
     await self.skipWaiting();
   })());
 });
 
-const CACHE = "dodo-v12";
+const CACHE = "dodo-v13";
 const CORE = ["./", "./index.html", "./manifest.json", "./logo.svg", "./qr.svg", "./icon.svg"];
 
 self.addEventListener("activate", (event) => {
@@ -26,6 +26,7 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // صور وSupabase وخطوط: شبكة مباشرة
+  if (url.pathname.endsWith("/version.json")) return; // رقم النسخة من الشبكة دايمًا، ممنوع كاش
   if (req.mode === "navigate" || url.pathname.endsWith("/") || url.pathname.endsWith(".html")) {
     // network-first: ما نحبسش نسخة قديمة أبدًا
     event.respondWith((async () => {
