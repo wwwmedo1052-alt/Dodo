@@ -34,5 +34,6 @@
  "scope": "./",
  "short_name": "مطبخ دودو",
  "start_url": "./",
- "theme_color": "#0e3a1f"
+ "theme_color": "#0e3a1f",
+ "id": "./"
 }
