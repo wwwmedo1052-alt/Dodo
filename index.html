@@ -10,18 +10,18 @@
 <meta property="og:description" content="أكل بيتي طازة بيتحضر بعد طلبك، والتوصيل متاح لكل أماكن سوهاج والمحافظة.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://wwwmedo1052-alt.github.io/Dodo/">
-<meta property="og:image" content="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=1200&q=70">
+<meta property="og:image" content="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=800&q=60">
 <meta property="og:locale" content="ar_EG">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="مطبخ دودو | أكل المطاعم من البيت">
 <meta name="twitter:description" content="أكل بيتي طازة بيتحضر بعد طلبك، والتوصيل متاح لكل أماكن سوهاج والمحافظة.">
-<meta name="twitter:image" content="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=1200&q=70">
+<meta name="twitter:image" content="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=800&q=60">
 <link rel="canonical" href="https://wwwmedo1052-alt.github.io/Dodo/">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="apple-touch-icon" href="logo.svg">
 <link rel="manifest" href="manifest.json">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"Restaurant","name":"مطبخ دودو","slogan":"أكل المطاعم من البيت","url":"https://wwwmedo1052-alt.github.io/Dodo/","image":"https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=1200&q=70","telephone":"+201128453664","priceRange":"جنيه مصري","servesCuisine":["أكل بيتي مصري","مشويات","سندوتشات"],"address":{"@type":"PostalAddress","streetAddress":"الشرق، بحري مستشفى الجامعة عند مشتل زهور الوادي","addressLocality":"سوهاج","addressRegion":"سوهاج","addressCountry":"EG"},"areaServed":{"@type":"City","name":"سوهاج"},"openingHoursSpecification":{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"],"opens":"14:00","closes":"23:00"},"hasMenu":"https://wwwmedo1052-alt.github.io/Dodo/","acceptsReservations":"False"}
+{"@context":"https://schema.org","@type":"Restaurant","name":"مطبخ دودو","slogan":"أكل المطاعم من البيت","url":"https://wwwmedo1052-alt.github.io/Dodo/","image":"https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=800&q=60","telephone":"+201128453664","priceRange":"جنيه مصري","servesCuisine":["أكل بيتي مصري","مشويات","سندوتشات"],"address":{"@type":"PostalAddress","streetAddress":"الشرق، بحري مستشفى الجامعة عند مشتل زهور الوادي","addressLocality":"سوهاج","addressRegion":"سوهاج","addressCountry":"EG"},"areaServed":{"@type":"City","name":"سوهاج"},"openingHoursSpecification":{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"],"opens":"14:00","closes":"23:00"},"hasMenu":"https://wwwmedo1052-alt.github.io/Dodo/","acceptsReservations":"False"}
 </script>
 <link rel="preconnect" href="https://images.unsplash.com">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -297,6 +297,11 @@ body.cart-open .reminder{bottom:calc(168px + env(safe-area-inset-bottom))}
 .hero .bg,.hero .shade,.occ-decor{pointer-events:none!important}
 .hero .in{position:relative;z-index:3}
 .hero .cta .btn{position:relative;z-index:4;touch-action:manipulation;cursor:pointer}
+/* checkout flicker fix: no opacity/blur/transparent-gradient repaint in WebView */
+.overlay{background:rgba(10,30,17,.72)}
+.sheet{animation:upStable .18s ease-out;background:#fffdf6;will-change:transform;contain:paint}
+@keyframes upStable{from{transform:translateY(18px)}to{transform:none}}
+.coConfirmWrap{background:#fdf6df!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 </style>
 
 <style id="ui-polish-v1">
@@ -849,7 +854,7 @@ button,.chip,.card .ph,a{-webkit-tap-highlight-color:transparent;touch-action:ma
 </div></header>
 <div class="wrap">
   <section class="hero">
-    <img class="bg" src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=1200&q=70" alt="" fetchpriority="high">
+    <img class="bg" src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=800&q=60" alt="" fetchpriority="high">
     <div class="shade"></div><div class="occ-decor" aria-hidden="true"><span class="moon">☾</span><span class="chr chr-star">⭐</span><span class="chr chr-dove">🕊️</span><span class="chr chr-palm">🌿</span><span class="lantern" style="inset-inline-start:18px">🏮</span><span class="lantern" style="inset-inline-start:64px;font-size:22px;animation-delay:1.2s">🏮</span><span class="star" style="top:16px;inset-inline-start:42%">✦</span><span class="star" style="top:52px;inset-inline-end:74px;animation-delay:.8s">✦</span><span class="star" style="bottom:18px;inset-inline-start:12%;animation-delay:1.6s">✦</span><span class="ram-string" aria-hidden="true"><i style="inset-inline-start:6%"></i><i style="inset-inline-start:22%;animation-delay:.7s;transform:scale(.8)"></i><i style="inset-inline-start:46%;animation-delay:1.3s"></i><i style="inset-inline-end:22%;animation-delay:.4s;transform:scale(.85)"></i><i style="inset-inline-end:6%;animation-delay:1s"></i></span><svg class="ram-mosque" viewBox="0 0 1000 90" preserveAspectRatio="none" aria-hidden="true"><path fill="#04101f" d="M0 90V62h70V48h18V30l7-16 7 16v18h16v14h90V58c0-26 34-34 52-52 18 18 52 26 52 52v32h120V58c0-26 34-34 52-52 18 18 52 26 52 52v32h120V58c0-26 34-34 52-52 18 18 52 26 52 52v32h90V48h16V30l7-16 7 16v18h18v14h70v28z"/><circle cx="260" cy="4" r="3" fill="#f0d47a"/><circle cx="484" cy="4" r="3" fill="#f0d47a"/><circle cx="708" cy="4" r="3" fill="#f0d47a"/></svg></div>
     <div class="in">
       <div class="top">
@@ -1774,7 +1779,7 @@ addEventListener("online",flushPendingVisits);
 $("reminderClose").onclick=e=>{e.stopPropagation();hide()}})();
 (function(){const tp=new URLSearchParams(location.search).get("themePreview");if(tp&&(tp==="auto"||tp==="none"||OCCASIONS[tp]))store.set("occasionPreview",tp)})();applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderReviews();renderReorderBar();registerServiceWorker();
 /* Auto-update: if a newer version is published, reload once to fetch it. */
-(function(){const V="20261230am";
+(function(){const V="20261230an";
   if("serviceWorker" in navigator){let reloaded=false;
     navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded)return;reloaded=true;location.reload()});
     navigator.serviceWorker.getRegistration().then(r=>{if(r)r.update()}).catch(()=>{})}

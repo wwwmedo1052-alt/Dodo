@@ -5,17 +5,17 @@
    وخادمًا يرسل الإشعار (انظر PUSH_NOTIFICATIONS.md). هذا الملف وحده لا يرسل شيئًا. */
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
-    try { const c = await caches.open("dodo-v33"); await c.addAll(["./index.html", "./manifest.json", "./manifest-admin.json", "./admin.html", "./logo.svg", "./qr.svg", "./icon.svg"]); } catch (e) {}
+    try { const c = await caches.open("dodo-v34"); await c.addAll(["./index.html", "./manifest.json", "./manifest-admin.json", "./admin.html", "./logo.svg", "./qr.svg", "./icon.svg"]); } catch (e) {}
     await self.skipWaiting();
   })());
 });
 
-const CACHE = "dodo-v33";
+const CACHE = "dodo-v34";
 
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)));
+    await Promise.all(keys.filter((k) => k !== CACHE && k !== CACHE + "-assets").map((k) => caches.delete(k)));
     await self.clients.claim();
   })());
 });
@@ -24,7 +24,18 @@ self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return; // صور وSupabase وخطوط: شبكة مباشرة
+  if (url.origin !== self.location.origin) {
+    // توفير بيانات: الصور والخطوط من الكاش أولًا مع تحديث خلفي، Supabase شبكة مباشرة دايمًا
+    if (req.destination === "image" || req.destination === "font" || /\.(?:png|jpe?g|webp|gif|svg|woff2?)(?:\?|$)/i.test(url.pathname + url.search)) {
+      event.respondWith((async () => {
+        const cache = await caches.open(CACHE + "-assets");
+        const hit = await cache.match(req);
+        const net = fetch(req).then((res) => { if (res.ok || res.type === "opaque") cache.put(req, res.clone()); return res; }).catch(() => hit);
+        return hit || net;
+      })());
+    }
+    return;
+  }
   if (url.pathname.endsWith("/version.json")) return; // رقم النسخة من الشبكة دايمًا، ممنوع كاش
   if (req.mode === "navigate" || url.pathname.endsWith("/") || url.pathname.endsWith(".html")) {
     // network-first: ما نحبسش نسخة قديمة أبدًا
