@@ -703,7 +703,11 @@ html{scroll-padding-top:252px}
 /* Mobile visual pass: Rakkas headings + Tajawal body, harmonious palette, no clipped text */
 :root{--green:#174d2a;--dark:#0e3a1f;--gold:#b98a2f;--gold2:#e6c96a;--cream:#f7f1dd;--card:#fffdf6;--ink:#17301f;--muted:#6f5f33;--line:#e3d5b3;--red:#b3261e}
 body{font-family:"Tajawal","Segoe UI",Tahoma,Arial,sans-serif}
-h1,h2,h3,.brand b,.hero .slogan,.sectionHead h2,.sec h2,.sheet h2,.adm-sec h3,#fName,.card h3,.chip,.rev b{font-family:"Rakkas","Tajawal",serif;font-weight:400}
+h1,h2,h3,.brand b,.hero .slogan,.sectionHead h2,.sec h2,.sheet h2,.adm-sec h3,#fName,.card h3,.chip,.rev b{font-family:"Rakkas","Tajawal",serif!important;font-weight:400}
+.hero h1{font-size:36px;line-height:1.5}
+.sectionHead h2,.sec h2{font-size:26px;line-height:1.55}
+.brand b{font-size:23px;line-height:1.5}
+.sheet h2{font-size:26px;line-height:1.55}
 .card h3{font-size:19px;line-height:1.55}
 .chip{font-size:16px;line-height:1.5}
 .card .price,.btn,.sortrow,.cartbar,button,input,select,textarea{font-family:"Tajawal","Segoe UI",Tahoma,Arial,sans-serif}
@@ -1887,7 +1891,7 @@ addEventListener("online",flushPendingVisits);
 (function(){const msgs=["🤲 صلِّ على أشرف الخلق ﷺ","🌿 استغفر الله العظيم وأتوب إليه","✨ سبحان الله وبحمده","💛 اللهم صلِّ وسلم على نبينا محمد","🌙 لا إله إلا الله"];let i=store.get("dhikrIndex",0);if(!Number.isInteger(i)||i<0)i=0;i%=msgs.length;const box=$("reminder"),msg=$("reminderMsg");msg.textContent=msgs[i];store.set("dhikrIndex",(i+1)%msgs.length);const hide=()=>box.classList.remove("show");setTimeout(()=>box.classList.add("show"),450);$("reminderClose").onclick=hide;setTimeout(hide,10000)})();
 applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderCats();renderReviews();renderReorderBar();registerServiceWorker();
 /* Auto-update: if a newer version is published, reload once to fetch it. */
-(function(){const V="20261230k";
+(function(){const V="20261230l";
   if("serviceWorker" in navigator){let reloaded=false;
     navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded)return;reloaded=true;location.reload()});
     navigator.serviceWorker.getRegistration().then(r=>{if(r)r.update()}).catch(()=>{})}
