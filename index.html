@@ -294,6 +294,9 @@ body.cart-open .reminder{bottom:calc(168px + env(safe-area-inset-bottom))}
 .reminder.show{opacity:1;visibility:visible;pointer-events:auto;transform:none}
 .reminder button{width:40px;height:40px;pointer-events:auto}
 @media(max-width:420px){.reminder{white-space:normal;text-align:center}}
+.hero .bg,.hero .shade,.occ-decor{pointer-events:none!important}
+.hero .in{position:relative;z-index:3}
+.hero .cta .btn{position:relative;z-index:4;touch-action:manipulation;cursor:pointer}
 </style>
 
 <style id="ui-polish-v1">
@@ -856,8 +859,8 @@ button,.chip,.card .ph,a{-webkit-tap-highlight-color:transparent;touch-action:ma
       <p>أكل بيتي طازة بيتحضر بعد طلبك، والتوصيل متاح لكل أماكن سوهاج والمحافظة.</p>
       <div class="pills" id="heroPills"></div>
       <div class="cta">
-        <button class="btn gold" onclick="document.getElementById('menu').scrollIntoView({behavior:'smooth'})">🍴 تصفح المنيو</button>
-        <button class="btn white" id="btnOrderNow">🛒 اطلب الآن</button>
+        <button type="button" class="btn gold" id="btnBrowse" onclick="goMenu()">🍴 تصفح المنيو</button>
+        <button type="button" class="btn white" id="btnOrderNow" onclick="orderNow()">🛒 اطلب الآن</button>
       </div>
     </div>
   </section>
@@ -1730,7 +1733,9 @@ function openAdmin(){location.href="admin.html"}
 function renderAdmin(){} /* admin UI lives in admin.html */
 $("hLogo").src=LOGO;$("heroLogo").src=LOGO;$("fLogo").src=LOGO;
 $("btnCart").onclick=openCart;$("btnCartBar").onclick=openCart;
-$("btnOrderNow").onclick=()=>cart.length?openCart():document.getElementById("menu").scrollIntoView({behavior:"smooth"});
+function goMenu(){const m=document.getElementById("menu");if(!m)return;const y=m.getBoundingClientRect().top+window.pageYOffset-70;try{window.scrollTo({top:Math.max(0,y),behavior:"smooth"})}catch(e){window.scrollTo(0,Math.max(0,y))}setTimeout(()=>{if(Math.abs(window.pageYOffset-Math.max(0,y))>80)window.scrollTo(0,Math.max(0,y))},450)}
+function orderNow(){if(typeof cart!=="undefined"&&cart.length&&typeof openCart==="function")openCart();else goMenu()}
+$("btnOrderNow").onclick=orderNow;{const b=$("btnBrowse");if(b)b.onclick=goMenu}
 $("btnReview").onclick=openReview;
 $("btnSettings").onclick=openAdmin;
 if(new URLSearchParams(location.search).get("admin")==="1")location.replace("admin.html");
@@ -1769,7 +1774,7 @@ addEventListener("online",flushPendingVisits);
 $("reminderClose").onclick=e=>{e.stopPropagation();hide()}})();
 (function(){const tp=new URLSearchParams(location.search).get("themePreview");if(tp&&(tp==="auto"||tp==="none"||OCCASIONS[tp]))store.set("occasionPreview",tp)})();applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderReviews();renderReorderBar();registerServiceWorker();
 /* Auto-update: if a newer version is published, reload once to fetch it. */
-(function(){const V="20261230al";
+(function(){const V="20261230am";
   if("serviceWorker" in navigator){let reloaded=false;
     navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded)return;reloaded=true;location.reload()});
     navigator.serviceWorker.getRegistration().then(r=>{if(r)r.update()}).catch(()=>{})}
