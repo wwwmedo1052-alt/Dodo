@@ -926,12 +926,12 @@ const storedSettings=store.get("settings",{});let settings=Object.assign({},DEF_
    3) صورة Supabase للأصناف الجديدة غير المعروفة فقط  4) اللوجو آخر بديل. */
 const IMG_EPOCH=Date.parse("2026-12-30T14:10:00+02:00");
 const normName=s=>String(s||"").trim().replace(/[\u064B-\u0652]/g,"").replace(/[إأآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/\s+/g," ");
-const defaultByName=name=>DEFAULT_ITEMS.find(x=>normName(x.name)===normName(name));
+const defaultByName=(name,cat)=>DEFAULT_ITEMS.find(x=>normName(x.name)===normName(name)&&(!cat||x.category===cat))||DEFAULT_ITEMS.find(x=>normName(x.name)===normName(name));
 const defaultById=id=>DEFAULT_ITEMS.find(x=>x.id===id);
 const freshCustom=(img,at)=>!!(img&&String(img).startsWith("data:")&&at&&Date.parse(at)>IMG_EPOCH);
-function canonicalImg(id,name,remoteImg,customImg,customImgAt){
+function canonicalImg(id,name,remoteImg,customImg,customImgAt,cat){
   if(freshCustom(customImg,customImgAt))return customImg;
-  const d=defaultByName(name)||defaultById(id);
+  const d=defaultByName(name,cat)||defaultById(id);
   if(d)return d.img;
   if(remoteImg&&String(remoteImg).startsWith("data:"))return remoteImg;
   if(remoteImg&&/^https:\/\//.test(remoteImg))return remoteImg;
@@ -939,15 +939,15 @@ function canonicalImg(id,name,remoteImg,customImg,customImgAt){
 }
 /* صورة العرض تُحسب لحظة الرسم دايمًا، مش من حالة items المخزنة:
    مصغرة الإدارة = صورة المينيو بالظبط مهما كان في localStorage أو Supabase. */
-const itemImg=i=>canonicalImg(i.id,i.name,i.img,i.customImg?i.img:null,i.customImgAt);
+const itemImg=i=>canonicalImg(i.id,i.name,i.img,i.customImg?i.img:null,i.customImgAt,i.category);
 let items=store.get("items",null)||JSON.parse(JSON.stringify(DEFAULT_ITEMS));
 if(store.get("imgFixVersion","")!=="4"){items.forEach(i=>{if(!freshCustom(i.img,i.customImgAt)){i.customImg=false;delete i.customImgAt;const d=defaultByName(i.name)||defaultById(i.id);if(d)i.img=d.img}});store.set("imgFixVersion","4");store.set("items",items)}
-items.forEach(i=>{const d=defaultByName(i.name);if(d)i.id=d.id;i.img=canonicalImg(i.id,i.name,i.img,i.customImg?i.img:null,i.customImgAt);i.customImg=freshCustom(i.img,i.customImgAt)});
+items.forEach(i=>{const d=defaultByName(i.name,i.category);if(d)i.id=d.id;i.img=canonicalImg(i.id,i.name,i.img,i.customImg?i.img:null,i.customImgAt);i.customImg=freshCustom(i.img,i.customImgAt)});
 const menuImagesVersion="2026-12-29-sections-v1";if(store.get("menuImagesVersion","")!==menuImagesVersion){items.forEach(i=>{const d=defaultByName(i.name);if(d){i.posX=d.posX;i.posY=d.posY}});store.set("menuImagesVersion",menuImagesVersion)}
 const CAT_FIXES=[[/رز معمر/,"الطواجن والمتبل"],[/بطاطس طبيخ/,"الطواجن والمتبل"],[/سمك مقلي/,"الوجبات"]];
-function fixCategories(list){(list||[]).forEach(i=>{if(i.category==="المشويات"){const f=CAT_FIXES.find(([rx])=>rx.test(i.name||""));if(f)i.category=f[1]}});return list}
+function fixCategories(list){(list||[]).forEach(i=>{if(i.category==="سندوتشات")i.category="سندوتشات فرنساوي"});(list||[]).forEach(i=>{if(i.category==="المشويات"){const f=CAT_FIXES.find(([rx])=>rx.test(i.name||""));if(f)i.category=f[1]}});return list}
 fixCategories(items);
-items.forEach(i=>{if(i.name==="سلطة تونة"){i.category="سلطات";i.price=290}});
+
 const OWNER_PHONES=["01122854073","01128453664"];
 const normPhone=p=>{let d=String(p||"").replace(/\D/g,"");if(d.startsWith("0020"))d=d.slice(2);if(d.startsWith("20")&&d.length===12)d="0"+d.slice(2);return d};
 const isOwnerPhone=p=>OWNER_PHONES.includes(normPhone(p));
@@ -1006,15 +1006,15 @@ async function sbLoad(){
     const oldPos=Object.fromEntries(items.map(i=>[i.id,[i.posX,i.posY]]));
     const oldCustom=Object.fromEntries(items.filter(i=>freshCustom(i.img,i.customImgAt)).map(i=>[normName(i.name),[i.img,i.customImgAt]]));
     items=rows.map((r,idx)=>{
-      const byName=defaultByName(r.name);
+      const byName=defaultByName(r.name,r.category);
       const id=byName?byName.id:((r.sort_order>=1&&r.sort_order<=999)?r.sort_order:1000+idx);
       const customPair=oldCustom[normName(r.name)]||null;const custom=customPair?customPair[0]:null;const customAt=customPair?customPair[1]:null;
-      return {id,name:r.name,price:+r.price,category:r.category,description:r.description||"",available:r.is_available!==false,
+      return {id,name:r.name,price:Math.max(0,+r.price||0),category:r.category,description:r.description||"",available:r.is_available!==false,
         tags:[...(POPULAR.includes(id)?["popular"]:[]),...(NEW.includes(id)?["new"]:[])],
-        img:canonicalImg(id,r.name,r.image_url,custom,customAt),customImg:!!custom,customImgAt:customAt||undefined,
+        img:canonicalImg(id,r.name,r.image_url,custom,customAt,r.category),customImg:!!custom,customImgAt:customAt||undefined,
         posX:(oldPos[id]||[])[0],posY:(oldPos[id]||[])[1]};
     });
-    items.forEach(i=>{if(i.name==="سلطة تونة"){i.category="سلطات";i.price=290}});fixCategories(items);
+    fixCategories(items);
     items=[...new Map(items.map(i=>[i.id,i])).values()].sort((a,b)=>a.id-b.id);
     renderGrid();if(adminUnlocked)renderAdmin();
   }
@@ -1270,7 +1270,7 @@ async function enableOrderAlerts(){
     await showOrderNotification(settings.name,"تنبيهات الطلبات اتفعّلت ✅");
     push=await ensurePushSubscription();
   }
-  if(perm!=="granted")toast("اتفعّل صوت التنبيه، وإذن الإشعارات: "+perm);
+  if(perm!=="granted")toast("اتفعّل صوت التنبيه، وإذن الإشعارات: "+(perm==="denied"?"مرفوض من المتصفح":perm==="unsupported"?"غير مدعوم":"لسه ما اتسمحش"));
   else if(push&&push.ok)toast("اتفعّلت الإشعارات حتى والموقع مقفول ✅");
   else toast("اتفعّلت الإشعارات والموقع مفتوح ✅ — والموقع مقفول محتاج تفعيل خدمة الإرسال");
   pollNewOrders();
@@ -1614,7 +1614,7 @@ function confirmDetail(id){
 }
 let fulfil=customer.fulfil==="pickup"?"pickup":"delivery";
 let zoneIdx=0;
-function zonesList(){const z=String(settings.zones||"").split("\n").map(s=>s.trim()).filter(Boolean).map(s=>{const[a,b]=s.split(":");return{name:(a||"").trim(),fee:+(b||0)}}).filter(z=>z.name);z.push({name:"مكان آخر / مش موجود في القائمة",fee:0,other:true});return z}
+function zonesList(){const z=String(settings.zones||"").split("\n").map(s=>s.trim()).filter(Boolean).map(s=>{const[a,...rest]=s.split(":");const fee=parseFloat(String(rest.join(":")).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[^0-9.]/g,""));return{name:(a||"").trim(),fee:Number.isFinite(fee)?Math.max(0,fee):0}}).filter(z=>z.name);z.push({name:"مكان آخر / مش موجود في القائمة",fee:0,other:true});return z}
 function selectedZone(){const zones=zonesList();return fulfil==="delivery"&&zones.length?zones[Math.min(zoneIdx,zones.length-1)]:null}
 function openZonePicker(){const z=zonesList();const d=document.createElement("div");d.className="zoneSheet";d.id="zoneSheet";d.innerHTML=`<div class="zoneCard"><div class="zoneHead"><span>اختار منطقة التوصيل</span><button class="zoneCheck" onclick="closeZonePicker()" aria-label="إغلاق">✕</button></div><input class="zoneSearch" placeholder="دوّر على منطقتك…" oninput="filterZones(this.value)"><div class="zoneList" id="zoneList">${z.map((x,i)=>`<button class="zoneRow ${i===zoneIdx?"sel":""}" data-name="${esc(x.name)}" onclick="pickZone(${i})"><span>${i===zoneIdx?'<span class="zoneCheck">✓</span> ':""}${esc(x.name)}</span><span class="zoneFee">${x.other?"يتم الاتفاق على الواتساب":x.fee+" جنيه"}</span></button>`).join("")}</div></div>`;d.onclick=e=>{if(e.target===d)closeZonePicker()};document.body.appendChild(d)}
 function closeZonePicker(){const d=$("zoneSheet");if(d)d.remove()}
@@ -1864,7 +1864,7 @@ function renderAdminCore(){
     ${(()=>{const e=store.get("events",{});return `<div class="stat"><b>${+e.search||0}</b><span>بحث (جهازك)</span></div><div class="stat"><b>${+e.addCart||0}</b><span>إضافة سلة (جهازك)</span></div><div class="stat"><b>${+e.checkoutStart||0}</b><span>بدء طلب (جهازك)</span></div><div class="stat"><b>${+e.orderSubmit||0}</b><span>تأكيد طلب (جهازك)</span></div>`})()}
     <div class="stat"><b>${sales}</b><span>مبيعات جنيه (طلبات + يدوي)</span></div>
     <div class="stat"><b>${todays.length} / ${todays.reduce((s,o)=>s+o.total,0)+manualTodayTotal}</b><span>طلبات ومبيعات النهاردة</span></div>
-    <div class="stat"><b>${orders.length?Math.round(sales/orders.length):0}</b><span>متوسط قيمة الطلب</span></div>
+    <div class="stat"><b>${(()=>{const ok=orders.filter(o=>o.status!=="اتلغى");return ok.length?Math.round(ok.reduce((s,o)=>s+(+o.total||0),0)/ok.length):0})()}</b><span>متوسط قيمة الطلب (طلبات بس)</span></div>
     ${profitStatsHtml()}
 </div>
     ${topList.length?`<div style="margin-top:10px;font-size:13px"><b>الأكثر طلبًا:</b> ${topList.map(([n,q])=>esc(n)+" ("+q+")").join("، ")}</div>`:""}
@@ -1908,7 +1908,7 @@ function renderAdminCore(){
   <div class="adm-sec"><h3>⭐ آراء العملاء</h3>
     ${reviews.length?reviews.map((r,i)=>`<div class="adm-item"><div class="grow"><b>${esc(r.name)}</b> ${"★".repeat(r.stars)}<br><span style="font-size:12.5px">${esc(r.text)}</span> ${r.ok?'<span class="status">منشور</span>':'<span class="status">بانتظار الموافقة</span>'}</div>
     ${r.ok?"":`<button class="mini" onclick="reviews[${i}].ok=true;saveAll();renderReviews();renderAdmin()">موافقة</button>`}
-    <button class="mini danger" onclick="reviews.splice(${i},1);saveAll();renderReviews();renderAdmin()">حذف</button></div>`).join(""):'<div class="empty">مفيش آراء</div>'}</div>
+    <button class="mini danger" onclick="reviews.splice(${i},1);saveAll();renderReviews();renderAdmin()">حذف</button></div>`).join(""):'<div class="empty">مفيش آراء جديدة محتاجة موافقة — الآراء المنشورة في المينيو ثابتة، والتقييمات الجديدة بتوصلك واتساب</div>'}</div>
   <div class="adm-sec"><h3>👥 الموظفين</h3>
     ${staff.map((s,i)=>`<div class="adm-item"><div class="grow"><b>${esc(s.name)}</b> — ${esc(s.role||"موظف")}</div><button class="mini danger" onclick="staff.splice(${i},1);saveAll();renderAdmin()">حذف</button></div>`).join("")||'<div class="empty">مفيش موظفين</div>'}
     <div class="row2" style="margin-top:8px"><input class="inp" id="stName" placeholder="الاسم"><input class="inp" id="stPin" placeholder="رقم سري" inputmode="numeric"></div>
@@ -1946,13 +1946,13 @@ function saveImgPos(){saveAll();sbSyncMenuSettings(false);toast("اتحفظ مو
 function resetImgPos(id){const i=itemById(id);if(i){i.posX=50;i.posY=50;saveAll();renderGrid();refreshAdminItemImage(i);["X","Y"].forEach(a=>{const r=$("posRange"+a+id);if(r)r.value=50;const l=$("pos"+a+id);if(l)l.textContent="50%"});sbSyncMenuSettings(false)}}
 /* ===== تكلفة المنتج والربح (داخلي فقط) ===== */
 const fmtMoney=n=>{const v=Math.round((+n||0)*100)/100;return Number.isInteger(v)?String(v):v.toFixed(2).replace(/0+$/,"").replace(/\.$/,"")};
-function costOf(name){const v=itemCosts[normName(name)];return v==null||v===""||!Number.isFinite(+v)?null:+v}
-function profitHtml(i){const c=costOf(i.name);if(c==null)return '<span class="profit" style="color:var(--muted)">الربح: —</span>';
+function costOf(name,cat){const v=itemCosts[normName(name)+"|"+(cat||"")]??itemCosts[normName(name)];return v==null||v===""||!Number.isFinite(+v)?null:+v}
+function profitHtml(i){const c=costOf(i.name,i.category);if(c==null)return '<span class="profit" style="color:var(--muted)">الربح: —</span>';
   const pr=(+i.price||0)-c,pct=+i.price>0?Math.round(pr/+i.price*1000)/10:null;
   return `<span class="profit${pr<0?" neg":""}">الربح: ${fmtMoney(pr)} جنيه${pct==null?"":` (${fmtMoney(pct)}٪ من سعر البيع)`}</span>`}
-function costRowHtml(i){const c=costOf(i.name);
+function costRowHtml(i){const c=costOf(i.name,i.category);
   return `<div class="costRow"><span>تكلفة المنتج</span><input type="number" min="0" step="any" inputmode="decimal" placeholder="—" value="${c==null?"":c}" data-cost-id="${i.id}" onchange="setCost(${i.id},this.value)" aria-label="تكلفة منتج ${esc(i.name)} بالجنيه"><span>جنيه</span><span id="profit${i.id}">${profitHtml(i)}</span></div>`}
-function setCost(id,v){const i=itemById(id);if(!i)return;const k=normName(i.name);
+function setCost(id,v){const i=itemById(id);if(!i)return;const k=normName(i.name)+"|"+(i.category||"");
   if(v===""||v==null||!Number.isFinite(+v))delete itemCosts[k];else itemCosts[k]=Math.max(0,+v);
   saveAll();const el=$("profit"+id);if(el)el.innerHTML=profitHtml(i);refreshProfitStats();toast("اتحفظت التكلفة ✅")}
 function profitCalc(inPeriod){let profit=0;const missing=new Set();
@@ -1968,7 +1968,7 @@ function profitCalc(inPeriod){let profit=0;const missing=new Set();
   return {profit:Math.round(profit*100)/100,missing:[...missing]}}
 function profitStats(){const tk=todayKey(),mk=tk.slice(0,7);
   return {today:profitCalc(d=>dateKeyOf(d)===tk),month:profitCalc(d=>dateKeyOf(d).slice(0,7)===mk),
-    noCost:items.filter(i=>costOf(i.name)==null).length}}
+    noCost:items.filter(i=>costOf(i.name,i.category)==null).length}}
 function profitStatsHtml(){const s=profitStats();
   const miss=[...new Set([...s.today.missing,...s.month.missing])];
   return `<div class="stat"><b id="profitTodayStat" style="color:${s.today.profit<0?"#c0392b":"var(--green)"}">${fmtMoney(s.today.profit)}</b><span>ربح النهاردة جنيه (طلبات + يدوي)</span></div>`
@@ -1983,10 +1983,11 @@ function refreshProfitStats(){const s=profitStats();
 function setPrice(id,v){const i=itemById(id);if(i){i.price=Math.max(0,+v||0);saveAll();renderGrid();const el=$("profit"+id);if(el)el.innerHTML=profitHtml(i);refreshProfitStats();sbSyncMenuSettings(false)}}
 function setAvail(id,v){const i=itemById(id);if(i){i.available=v;saveAll();renderGrid();sbSyncMenuSettings(false)}}
 function addItem(){const name=$("newName").value.trim(),price=+$("newPrice").value,category=$("newCat").value;
-  if(!name||!price){toast("اكتب اسم الصنف وسعره");return}
+  if(!name||!(price>0)){toast("اكتب اسم الصنف وسعر أكبر من صفر");return}
+  if(items.some(i=>normName(i.name)===normName(name)&&i.category===category)){toast("الصنف ده موجود في نفس القسم");return}
   const id=Math.max(0,...items.map(i=>i.id))+1;
-  items.push({id,name,price,category,description:name+" من مطبخ دودو، يتحضر طازة بعد الطلب.",available:true,tags:["new"],img:DEFAULT_ITEMS[id%63].img});
-  saveAll();renderGrid();renderAdmin();toast("اتضاف الصنف ✅")}
+  items.push({id,name,price,category,description:name+" من مطبخ دودو، يتحضر طازة بعد الطلب.",available:true,tags:["new"],img:LOGO});
+  saveAll();renderGrid();renderAdmin();sbSyncMenuSettings(false);toast("اتضاف الصنف وبيتزامن ✅")}
 function exportBackup(){
   const data={settings,items,orders,reviews,staff,visits,orderSeq,orderSeqDate,inventory,manualSales,deletedSaleIds,inventoryBaselineAt,itemCosts};
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
@@ -2038,7 +2039,7 @@ addEventListener("online",flushPendingVisits);
 (function(){const msgs=["🤲 صلِّ على أشرف الخلق ﷺ","🌿 استغفر الله العظيم وأتوب إليه","✨ سبحان الله وبحمده","💛 اللهم صلِّ وسلم على نبينا محمد","🌙 لا إله إلا الله"];let i=store.get("dhikrIndex",0);if(!Number.isInteger(i)||i<0)i=0;i%=msgs.length;const box=$("reminder"),msg=$("reminderMsg");msg.textContent=msgs[i];store.set("dhikrIndex",(i+1)%msgs.length);const hide=()=>box.classList.remove("show");setTimeout(()=>box.classList.add("show"),450);$("reminderClose").onclick=hide;setTimeout(hide,10000)})();
 applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderCats();renderReviews();renderReorderBar();registerServiceWorker();openAdmin();
 /* Auto-update: if a newer version is published, reload once to fetch it. */
-(function(){const V="20261230ad";
+(function(){const V="20261230ae";
   if("serviceWorker" in navigator){let reloaded=false;
     navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded)return;reloaded=true;location.reload()});
     navigator.serviceWorker.getRegistration().then(r=>{if(r)r.update()}).catch(()=>{})}

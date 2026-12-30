@@ -5,13 +5,12 @@
    وخادمًا يرسل الإشعار (انظر PUSH_NOTIFICATIONS.md). هذا الملف وحده لا يرسل شيئًا. */
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
-    try { const c = await caches.open("dodo-v24"); await c.addAll(["./manifest.json", "./manifest-admin.json", "./admin.html", "./logo.svg", "./qr.svg", "./icon.svg"]); } catch (e) {}
+    try { const c = await caches.open("dodo-v25"); await c.addAll(["./index.html", "./manifest.json", "./manifest-admin.json", "./admin.html", "./logo.svg", "./qr.svg", "./icon.svg"]); } catch (e) {}
     await self.skipWaiting();
   })());
 });
 
-const CACHE = "dodo-v24";
-const CORE = ["./", "./index.html", "./admin.html", "./manifest.json", "./manifest-admin.json", "./manifest-admin.json", "./admin.html", "./logo.svg", "./qr.svg", "./icon.svg"];
+const CACHE = "dodo-v25";
 
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
@@ -29,12 +28,11 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.endsWith("/version.json")) return; // رقم النسخة من الشبكة دايمًا، ممنوع كاش
   if (req.mode === "navigate" || url.pathname.endsWith("/") || url.pathname.endsWith(".html")) {
     // network-first: ما نحبسش نسخة قديمة أبدًا
-    const pageKey = url.pathname.endsWith("/admin.html") ? "./admin.html" : "./index.html";
+    const pageKey = url.pathname.endsWith("/admin.html") ? "./admin.html" : url.pathname.endsWith(".html") ? "./" + url.pathname.split("/").pop() : "./index.html";
     event.respondWith((async () => {
       try {
         const fresh = await fetch(req);
-        const cache = await caches.open(CACHE);
-        cache.put(pageKey, fresh.clone());
+        if (fresh.ok) { const cache = await caches.open(CACHE); await cache.put(pageKey, fresh.clone()); }
         return fresh;
       } catch (e) {
         const cache = await caches.open(CACHE);
@@ -90,7 +88,7 @@ self.addEventListener("notificationclick", (event) => {
   event.waitUntil((async () => {
     const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     for (const win of wins) {
-      if (win.url.startsWith(self.registration.scope) && "focus" in win) return win.focus();
+      if (win.url.startsWith(self.registration.scope) && "focus" in win) { if ("navigate" in win && !win.url.includes("admin.html")) { try { await win.navigate(target); } catch (e) {} } return win.focus(); }
     }
     if (self.clients.openWindow) return self.clients.openWindow(target);
   })());
