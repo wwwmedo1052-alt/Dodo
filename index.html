@@ -841,67 +841,6 @@ button,.chip,.card .ph,a{-webkit-tap-highlight-color:transparent;touch-action:ma
 .cats{-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
-<style id="checkout-compact-v2">
-/* checkout-compact-v2: centered compact card, not a full-screen sheet.
-   Solid colors only (no gradient/blur) to avoid WebView color flicker. */
-.overlay:has(>.sheet>.co2){align-items:center;padding:14px}
-.sheet:has(>.co2){width:min(94vw,430px);max-width:430px;max-height:88dvh;border-radius:22px;padding:12px 12px calc(10px + env(safe-area-inset-bottom));background:#fffdf6;border:1.5px solid #e3cf96;box-shadow:0 18px 44px rgba(10,42,22,.35)}
-.co2 .coHead{grid-template-columns:36px 1fr 36px;margin:0 0 8px}
-.co2 .coCircleBtn{width:36px;height:36px;font-size:20px;box-shadow:none}
-.co2 .coCircleBtn svg{width:18px;height:18px}
-.co2 .coBrand{gap:8px}
-.co2 .coBrand img{width:34px;height:34px;border-width:2px;box-shadow:none}
-.co2 .coBrand b{font-family:"El Messiri","Tajawal",serif;font-size:19px;color:#07583a}
-.co2 .coBrand span{display:none}
-.co2 .coWelcome{padding:10px 12px;border-radius:14px;margin-bottom:10px;gap:9px;background:#07583a;border-color:#d9bd72}
-.co2 .coWelcome::before,.co2 .coWelcome::after{display:none}
-.co2 .coAvatar,.co2 .coAvatar img{width:40px;height:40px}
-.co2 .coAvatar i{width:18px;height:18px;font-size:10px}
-.co2 .coWelcomeTxt h3{font-family:"El Messiri","Tajawal",serif;font-size:16px}
-.co2 .coWelcomeTxt p{font-size:12px;line-height:1.5}
-.co2 .coPill{padding:3px 9px;font-size:11px}
-.co2 .coWelcomeSide small{font-size:10.5px;margin-top:3px}
-.co2 .coTitleRow{margin:0 2px 6px}
-.co2 .coTitleRow h2{font-family:"El Messiri","Tajawal",serif;font-size:19px!important;padding-bottom:3px}
-.co2 .steps{gap:5px;margin:0 2px 10px}
-.co2 .steps span{padding:4px 2px;font-size:10.5px}
-.co2 .steps span.on{background:#0a6b43;box-shadow:none}
-.co2 .coCard{padding:10px;margin-bottom:9px;border-radius:14px;box-shadow:none;background:#fff}
-.co2 .coCardHead{margin-bottom:8px}
-.co2 .coHeadCheck{width:24px;height:24px;font-size:13px;box-shadow:none}
-.co2 .coCardHead h3{font-family:"El Messiri","Tajawal",serif;font-size:16px}
-.co2 .coCardHead p{font-size:11px}
-.co2 .coEdit{min-height:34px;padding:5px 10px;font-size:12.5px;border-radius:10px}
-.co2 #cartLines .line{padding:8px;margin-bottom:7px;border-radius:12px}
-.co2 #cartLines .line img{width:44px;height:44px;border-radius:10px}
-.co2 #cartLines .line b{font-size:13.5px}
-.co2 #cartLines .lt{font-size:13.5px}
-.co2 .coField{padding:7px 10px;margin-bottom:8px;border-radius:12px;gap:9px;background:#fff}
-.co2 .coFieldIcon{width:32px;height:32px}
-.co2 .coFieldIcon svg{width:17px;height:17px}
-.co2 .coFieldMain label{font-size:11px}
-.co2 .coFieldMain input,.co2 .coFieldMain textarea{font-size:15px}
-.co2 .coCheck{width:23px;height:23px;font-size:13px}
-.co2 .coTotals{padding:10px 12px;margin-bottom:8px;border-radius:14px;background:#fff8e6}
-.co2 .coTotals .totrow{padding:3px 0;font-size:13.5px}
-.co2 .coTotals .totrow.big{font-size:16px;padding-top:7px;margin-top:5px}
-.co2 .coTotals .totrow.big span:last-child{font-size:20px}
-.co2 .coTrust{display:none}
-.co2 .coConfirmWrap{position:sticky;bottom:0;background:#fffdf6;padding:8px 0 calc(2px + env(safe-area-inset-bottom))}
-.co2 .coConfirm{min-height:52px;padding:8px 12px;border-radius:14px!important;background:#07583a;box-shadow:none}
-.co2 .coConfirm .coConfirmTxt b{font-size:16px}
-.co2 .coConfirm .coConfirmTxt small{font-size:12px}
-.co2 .coConfirm .coGo{width:30px;height:30px;font-size:19px}
-.co2 .coTerms{font-size:11px;margin:7px 0 0}
-.co2 .coBackLink{min-height:34px;font-size:13px;margin-top:4px}
-@media(max-width:430px){
- .co2 .coBrand img{width:34px;height:34px}.co2 .coBrand b{font-size:19px}
- .co2 .coWelcome{grid-template-columns:auto 1fr auto;padding:10px 12px}
- .co2 .coWelcomeSide{grid-column:auto;text-align:center;display:block}
- .co2 .coAvatar,.co2 .coAvatar img{width:40px;height:40px}
- .co2 .coWelcomeTxt h3{font-size:16px}.co2 .coWelcomeTxt p{font-size:12px}
-}
-</style>
 </head>
 <body>
 <div class="reminder" id="reminder" role="status" aria-live="polite"><span class="msg" id="reminderMsg">🤲 صلِّ على أشرف الخلق ﷺ</span><button id="reminderClose" aria-label="إغلاق التذكير">×</button></div>
@@ -1866,7 +1805,7 @@ addEventListener("online",flushPendingVisits);
 $("reminderClose").onclick=e=>{e.stopPropagation();hide()}})();
 (function(){const tp=new URLSearchParams(location.search).get("themePreview");if(tp&&(tp==="auto"||tp==="none"||OCCASIONS[tp]))store.set("occasionPreview",tp)})();applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderReviews();renderReorderBar();registerServiceWorker();
 /* Auto-update: if a newer version is published, reload once to fetch it. */
-(function(){const V="20261231j";
+(function(){const V="20261231i";
   if("serviceWorker" in navigator){let reloaded=false;
     navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded)return;reloaded=true;location.reload()});
     navigator.serviceWorker.getRegistration().then(r=>{if(r)r.update()}).catch(()=>{})}
