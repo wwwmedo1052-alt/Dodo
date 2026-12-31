@@ -841,6 +841,70 @@ button,.chip,.card .ph,a{-webkit-tap-highlight-color:transparent;touch-action:ma
 .cats{-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
+<style id="checkout-clean-v1">
+/* checkout-clean-v1: chosen style "فاتح نظيف" - white bottom card, grip, calm fields, green confirm. CSS only. */
+.sheet:has(>.co2){background:#fff;max-width:440px;max-height:88dvh;border-radius:28px 28px 18px 18px;padding:14px 16px calc(14px + env(safe-area-inset-bottom));box-shadow:0 14px 34px rgba(23,77,42,.18)}
+@media(min-width:700px){.sheet:has(>.co2){border-radius:24px}}
+.co2::before{content:"";display:block;width:52px;height:5px;border-radius:99px;background:#d8d2bd;margin:0 auto 12px}
+.co2 .coHead{grid-template-columns:42px 1fr 42px;margin:0 0 10px}
+.co2 .coCircleBtn{width:40px;height:40px;background:#fff;border:1.5px solid #e2dcc6;color:#174d2a;box-shadow:none;font-size:24px}
+.co2 .coBrand img{width:40px;height:40px;border:1.5px solid #e2dcc6;box-shadow:none}
+.co2 .coBrand b{font-size:20px;color:#174d2a}
+.co2 .coBrand span{font-size:9.5px;letter-spacing:3px;color:#8a8468}
+.co2 .coWelcome{background:#f7f4e8;color:#174d2a;border:1px solid #e2dcc6;border-radius:16px;padding:12px 14px;box-shadow:none;margin-bottom:14px}
+.co2 .coWelcome::before,.co2 .coWelcome::after{display:none}
+.co2 .coAvatar,.co2 .coAvatar img{width:48px;height:48px}
+.co2 .coAvatar img{border:2px solid #fff}
+.co2 .coWelcomeTxt h3{font-size:18px;color:#174d2a}
+.co2 .coWelcomeTxt p{font-size:13px;color:#5c6658}
+.co2 .coWelcomeTxt p b{color:#174d2a}
+.co2 .coPill{border:1px solid #174d2a;background:#fff;color:#174d2a;font-size:12px;padding:4px 10px}
+.co2 .coWelcomeSide small{color:#8a8468}
+.co2 .coTitleRow{margin:0 0 4px}
+.co2 .coTitleRow h2{font-size:22px!important;color:#174d2a!important;padding-bottom:0}
+.co2 .coTitleRow h2::after{display:none}
+.co2 .steps{margin:0 0 14px}
+.co2 .steps span{background:#f7f4e8;color:#8a8468;box-shadow:none}
+.co2 .steps span.on{background:#174d2a;color:#fff;box-shadow:none}
+.co2 .coCard{background:transparent;border:0;border-radius:0;padding:0;margin-bottom:14px;box-shadow:none}
+.co2 .coCardHead{margin-bottom:10px}
+.co2 .coHeadCheck{width:24px;height:24px;background:#174d2a;box-shadow:none;font-size:13px}
+.co2 .coCardHead h3{font-size:16px;color:#174d2a}
+.co2 .coCardHead p{color:#7a7563}
+.co2 .coEdit{background:#fff;border:1.5px solid #e2dcc6;color:#174d2a;min-height:38px;padding:6px 12px;font-size:13px}
+.co2 #cartLines .line{background:#f7f4e8;border:0;border-radius:14px;padding:10px 12px;margin-bottom:8px}
+.co2 #cartLines .line img{width:48px;height:48px;border-radius:12px;border:0}
+.co2 #cartLines .line b{color:#17301f}
+.co2 #cartLines .lt{color:#174d2a}
+.co2 .noteinp{border-color:#e2dcc6;background:#fff}
+.co2 #cartLines select{border-color:#e2dcc6;color:#174d2a}
+.co2 .coField{background:#fff;border:1.5px solid #e2dcc6;border-radius:14px;padding:8px 12px;margin-bottom:9px}
+.co2 .coField:focus-within{border-color:#174d2a;box-shadow:0 0 0 3px rgba(23,77,42,.12)}
+.co2 .coFieldIcon{display:none}
+.co2 .coFieldMain label{font-size:11px;font-weight:800;color:#8a8468}
+.co2 .coFieldMain input,.co2 .coFieldMain textarea{font-size:15px;font-weight:700;color:#17301f}
+.co2 .coFieldMain input::placeholder,.co2 .coFieldMain textarea::placeholder{color:#b3ac93;font-size:14px}
+.co2 .coCheck{background:#174d2a}
+.co2 .coChip{background:#eef5ee;color:#174d2a}
+.co2 .coNotes{border-style:solid;background:#fff}
+.co2 .coTotals{background:transparent;border:0;border-radius:0;padding:4px 2px 8px;margin-bottom:4px}
+.co2 .coTotals .totrow{color:#5c6658}
+.co2 .coTotals .totrow.big{border-top:1px solid #e2dcc6;color:#174d2a;font-size:17px}
+.co2 .coTotals .totrow.big span:last-child{font-size:20px;color:#174d2a}
+.co2 .coTotals .totrow.big small{color:#8a8468}
+.co2 .coTrust{color:#8a8468;padding:2px 2px 8px}
+.co2 .coTrust svg{color:#174d2a}
+.co2 .coConfirmWrap{background:#fff;padding:10px 0 calc(2px + env(safe-area-inset-bottom));backdrop-filter:none}
+.co2 .coConfirm{background:#174d2a;border:0;border-radius:16px!important;min-height:54px;padding:10px 14px;box-shadow:none}
+.co2 .coConfirm .coConfirmTxt b{font-size:16px}
+.co2 .coConfirm .coConfirmTxt b svg{color:#f0d47a;width:18px;height:18px}
+.co2 .coConfirm .coConfirmTxt small{color:#f0d47a;font-size:12px}
+.co2 .coConfirm .coGo{display:none}
+.co2 .coTerms{color:#8a8468}
+.co2 .coTerms b{color:#174d2a}
+.co2 .coBackLink{color:#174d2a}
+@media(max-width:430px){.co2 .coWelcome{grid-template-columns:auto 1fr}.co2 .coWelcomeSide{grid-column:1/-1;text-align:right;display:flex;align-items:center;gap:9px}.co2 .coWelcomeSide small{margin:0}}
+</style>
 </head>
 <body>
 <div class="reminder" id="reminder" role="status" aria-live="polite"><span class="msg" id="reminderMsg">🤲 صلِّ على أشرف الخلق ﷺ</span><button id="reminderClose" aria-label="إغلاق التذكير">×</button></div>
@@ -1805,7 +1869,7 @@ addEventListener("online",flushPendingVisits);
 $("reminderClose").onclick=e=>{e.stopPropagation();hide()}})();
 (function(){const tp=new URLSearchParams(location.search).get("themePreview");if(tp&&(tp==="auto"||tp==="none"||OCCASIONS[tp]))store.set("occasionPreview",tp)})();applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderReviews();renderReorderBar();registerServiceWorker();
 /* Auto-update: if a newer version is published, reload once to fetch it. */
-(function(){const V="20261231i";
+(function(){const V="20261231k";
   if("serviceWorker" in navigator){let reloaded=false;
     navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded)return;reloaded=true;location.reload()});
     navigator.serviceWorker.getRegistration().then(r=>{if(r)r.update()}).catch(()=>{})}
