@@ -1005,7 +1005,9 @@ function canonicalImg(id,name,remoteImg,customImg,customImgAt,cat){
 /* صورة العرض تُحسب لحظة الرسم دايمًا، مش من حالة items المخزنة:
    مصغرة الإدارة = صورة المينيو بالظبط مهما كان في localStorage أو Supabase. */
 const itemImg=i=>canonicalImg(i.id,i.name,i.img,i.customImg?i.img:null,i.customImgAt,i.category);
-let items=store.get("items",null)||JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+/* بصمة الأصناف الظاهرة: لو المزامنة ما غيّرت حاجة ما نعيدش رسم الشبكة فما تومضش الصور */
+const itemsSig=()=>items.map(i=>[i.id,i.name,i.price,i.category,i.available===false?0:1,(i.img||"").length,i.customImgAt||""].join("|")).join(";");
+const hadCachedItems=!!store.get("items",null);let items=store.get("items",null)||JSON.parse(JSON.stringify(DEFAULT_ITEMS));
 if(store.get("imgFixVersion","")!=="4"){items.forEach(i=>{if(!freshCustom(i.img,i.customImgAt)){i.customImg=false;delete i.customImgAt;const d=defaultByName(i.name)||defaultById(i.id);if(d)i.img=d.img}});store.set("imgFixVersion","4");store.set("items",items)}
 items.forEach(i=>{const d=defaultByName(i.name,i.category);if(d)i.id=d.id;i.img=canonicalImg(i.id,i.name,i.img,i.customImg?i.img:null,i.customImgAt);i.customImg=freshCustom(i.img,i.customImgAt)});
 const menuImagesVersion="2026-12-29-sections-v1";if(store.get("menuImagesVersion","")!==menuImagesVersion){items.forEach(i=>{const d=defaultByName(i.name);if(d){i.posX=d.posX;i.posY=d.posY}});store.set("menuImagesVersion",menuImagesVersion)}
@@ -1074,7 +1076,7 @@ async function sbLoad(){
   if(Array.isArray(rows)&&rows.length>=10){
     const oldPos=Object.fromEntries(items.map(i=>[i.id,[i.posX,i.posY]]));
     const oldCustom=Object.fromEntries(items.filter(i=>freshCustom(i.img,i.customImgAt)).map(i=>[normName(i.name),[i.img,i.customImgAt]]));
-    items=rows.map((r,idx)=>{
+    const prevSig=itemsSig();items=rows.map((r,idx)=>{
       const byName=defaultByName(r.name,r.category);
       const id=byName?byName.id:((r.sort_order>=1&&r.sort_order<=999)?r.sort_order:1000+idx);
       const stamped=parseStamped(r.image_url);const defImg=(defaultByName(r.name,r.category)||{}).img||"";
@@ -1090,7 +1092,7 @@ async function sbLoad(){
     });
     fixCategories(items);
     items=[...new Map(items.map(i=>[i.id,i])).values()].sort((a,b)=>a.id-b.id);
-    renderGrid();if(adminUnlocked)renderAdmin();sbCaptureBaseline();
+    const sigChanged=itemsSig()!==prevSig;saveAll();if(sigChanged||!window.__gridDone){renderGrid();if(adminUnlocked)renderAdmin()}sbCaptureBaseline();
   }
 }
 
@@ -1556,7 +1558,7 @@ function imgFallback(el){
 function setCardSpice(id,v,btn){cardSpice[id]=v;const seg=btn&&btn.closest('.spiceSeg');if(!seg)return;seg.querySelectorAll('button').forEach((b,i)=>{const on=(i===1)===(v==='حار');b.className=on?(i===1?'on hot':'on'):'';b.setAttribute('aria-pressed',on)})}
 function spiceSeg(id,cur,dis){return `<div class="spiceLbl">عايزه سبايسي؟</div><div class="spiceSeg" role="group" aria-label="عايزه سبايسي؟"><button type="button" ${dis?"disabled":""} class="${cur!=="حار"?"on":""}" aria-pressed="${cur!=="حار"}" onclick="setCardSpice(${id},'بارد',this)">من غير شطة</button><button type="button" ${dis?"disabled":""} class="${cur==="حار"?"on hot":""}" aria-pressed="${cur==="حار"}" onclick="setCardSpice(${id},'حار',this)">حراق 🌶️</button></div>`}
 function addControl(i,un){const q=cartQty(i.id);if(!q)return `<button class="addbtn" ${un?"disabled":""} onclick="addToCart(${i.id},[],'',1,cardSpice[${i.id}]||'بارد')">${un?"غير متوفر":"أضف +"}</button>`;return `<div class="addstep" role="group" aria-label="الكمية في السلة"><button type="button" class="stepbtn" aria-label="نقص" onclick="stepQty(${i.id},-1)">−</button><b>${q} في السلة</b><button type="button" class="stepbtn" aria-label="زوّد" ${un?"disabled":""} onclick="stepQty(${i.id},1)">+</button></div>`}
-function renderGrid(){
+function renderGrid(){window.__gridDone=true;
   const list=visibleItems(),show=list.slice(0,limit);
   const sh=$("sectionHead");if(sh)sh.innerHTML=`<h2>${esc(query?`نتائج البحث عن «${query}»`:cat)}</h2><span>${list.length} صنف</span>`;
   $("grid").innerHTML=show.map(i=>{const un=i.available===false;return `<article class="card${un?" unavailable":""}"${un?' aria-disabled="true"':""}>
@@ -1869,7 +1871,7 @@ addEventListener("online",flushPendingVisits);
 $("reminderClose").onclick=e=>{e.stopPropagation();hide()}})();
 (function(){const tp=new URLSearchParams(location.search).get("themePreview");if(tp&&(tp==="auto"||tp==="none"||OCCASIONS[tp]))store.set("occasionPreview",tp)})();applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderReviews();renderReorderBar();registerServiceWorker();
 /* Auto-update: if a newer version is published, reload once to fetch it. */
-(function(){const V="20261231k";
+(function(){const V="20270101a";
   if("serviceWorker" in navigator){let reloaded=false;
     navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded)return;reloaded=true;location.reload()});
     navigator.serviceWorker.getRegistration().then(r=>{if(r)r.update()}).catch(()=>{})}
@@ -1989,7 +1991,7 @@ addEventListener("appinstalled",()=>{deferredInstall=null;const b=$("btnInstall"
   addEventListener("online",()=>{connect();scheduleRefresh(30)});
   connect();
 })();
-pollNewOrders();document.addEventListener("visibilitychange",()=>{if(!document.hidden)pollNewOrders()});addEventListener("online",()=>{pollNewOrders();retryPendingOrders()});retryPendingOrders();Promise.race([sbLoad(),new Promise(r=>setTimeout(r,3000))]).then(()=>{renderCats();renderGrid()}).catch(()=>{renderCats();renderGrid()});addEventListener("scroll",()=>{$("toTop").style.display=scrollY>700?"block":"none"},{passive:true});
+pollNewOrders();document.addEventListener("visibilitychange",()=>{if(!document.hidden)pollNewOrders()});addEventListener("online",()=>{pollNewOrders();retryPendingOrders()});retryPendingOrders();/* الصور ثابتة من أول ظهور: زائر راجع يرسم من الكاش النهائي فورًا والمزامنة في الخلفية، وأول زيارة تستنى المزامنة على الهيكل بدل رسم صور افتراضية تتبدل بعد ثواني */if(hadCachedItems){renderCats();renderGrid();sbLoad().then(()=>renderCats()).catch(()=>{})}else{sbLoad().then(()=>{renderCats();renderGrid()}).catch(()=>{renderCats();renderGrid()})}addEventListener("scroll",()=>{$("toTop").style.display=scrollY>700?"block":"none"},{passive:true});
 </script>
 </body>
 </html>
