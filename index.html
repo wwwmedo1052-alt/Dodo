@@ -290,9 +290,10 @@ body.cart-open .reminder{bottom:calc(168px + env(safe-area-inset-bottom))}
 .coHeadCheck.show{opacity:1;transform:none}
 .inv-row.inv-low{background:#fff4e5;border:1px solid #f0c36d;border-radius:12px;padding:8px}
 .inv-badge-low{color:#b26a00;font-size:11px;font-weight:900}
-.reminder{top:auto!important;bottom:calc(92px + env(safe-area-inset-bottom))!important;z-index:120!important;width:fit-content;max-width:calc(100vw - 28px);inset-inline:0;margin-inline:auto;white-space:nowrap;opacity:0;visibility:hidden;pointer-events:none;transform:translateY(16px)}
+.reminder{top:auto!important;bottom:calc(92px + env(safe-area-inset-bottom))!important;padding-inline:18px 56px!important;z-index:120!important;width:fit-content;max-width:calc(100vw - 28px);inset-inline:0;margin-inline:auto;white-space:nowrap;opacity:0;visibility:hidden;pointer-events:none;transform:translateY(16px)}
 .reminder.show{opacity:1;visibility:visible;pointer-events:auto;transform:none}
 .reminder button{width:40px;height:40px;pointer-events:auto}
+body.cart-open .reminder{bottom:calc(176px + env(safe-area-inset-bottom))!important}
 @media(max-width:420px){.reminder{white-space:normal;text-align:center}}
 .hero .bg,.hero .shade,.occ-decor{pointer-events:none!important}
 .hero .in{position:relative;z-index:3}
@@ -1520,7 +1521,7 @@ const sortSel=$("sortSel");if(sortSel)sortSel.addEventListener("change",e=>{sort
 function lineTotal(l){const i=itemById(l.id);if(!i)return 0;let t=i.price*l.qty;(l.extras||[]).forEach(x=>{const e=itemById(x);if(e)t+=e.price*l.qty});return t}
 function cartCount(){return cart.reduce((s,l)=>s+l.qty,0)}
 function cartSubtotal(){return cart.reduce((s,l)=>s+lineTotal(l),0)}
-function renderCartBar(){const n=cartCount();$("cartBadge").textContent=n;const bar=$("cartBar");bar.classList.toggle("show",n>0);bar.setAttribute("aria-hidden",n>0?"false":"true");document.body.classList.toggle("cart-open",n>0);$("cartBarTxt").innerHTML="<small>"+(n===1?"صنف واحد في السلة":n===2?"صنفين في السلة":n+" أصناف في السلة")+"</small><b>الإجمالي "+cartSubtotal()+" جنيه</b>"}
+function renderCartBar(){const n=cartCount();$("cartBadge").textContent=n;const bar=$("cartBar");bar.classList.toggle("show",n>0);bar.setAttribute("aria-hidden",n>0?"false":"true");document.body.classList.toggle("cart-open",n>0);$("cartBarTxt").innerHTML="<small>"+(n===1?"قطعة واحدة في السلة":n===2?"قطعتين في السلة":n+" قطع في السلة")+"</small><b>الإجمالي "+cartSubtotal()+" جنيه</b>"}
 function clearCart(){cart=[];store.set("cart",[]);saveAll();renderGrid();renderCartBar()}
 function addToCart(id,extras=[],note="",qty=1,spice="بارد"){
   const it=itemById(id);if(!it||it.available===false){toast("الصنف ده غير متوفر دلوقتي");return}
@@ -1632,7 +1633,7 @@ function openCart(){
       <button type="button" class="coCircleBtn" onclick="closeSheet()" aria-label="رجوع للمنيو">‹</button>
     </div>
     <div class="coWelcome" id="returningBanner" role="status"></div>
-    <div class="coTitleRow"><h2>إتمام الطلب</h2><span class="coStepTxt" id="coStepTxt">خطوة ٢ من ٣</span></div>
+    <div class="coTitleRow"><h2>إتمام الطلب</h2></div>
     <div class="steps" aria-label="خطوات الطلب"><span id="coStep1" class="on">١ راجع طلبك</span><span id="coStep2">٢ بياناتك</span><span id="coStep3">٣ ابعت واتساب</span></div>
     <section class="coCard"><div class="coCardHead"><div class="ttl"><span class="coHeadCheck" id="chkHeadOrder">✓</span><div><h3>طلبك</h3><p>راجع الأصناف والكمية قبل التأكيد</p></div></div></div><div id="cartLines"></div></section>
     <section class="coCard">
@@ -1661,7 +1662,7 @@ function openCart(){
   ["coName","coPhone","coAddr","coNotes"].forEach(id=>{const el=$(id);if(el){el.addEventListener("input",()=>{const e0=$("coErr");if(e0)e0.style.display="none";el.closest(".coField")?.classList.remove("errField");const ph=normPhone($("coPhone").value);if(isOwnerPhone(ph)){customer=clearedCustomer(customer);store.remove("customer");returningSaved=false;registeredPhone="";registeredName="";autoFilledName="";phoneLookupDone="";if(id==="coPhone"){$("coName").value="";$("coAddr").value=""}updateCheckoutSteps();renderReturningBanner();return}customer.name=$("coName").value.trim();customer.phone=ph;customer.address=$("coAddr").value.trim();if(id==="coName"&&customer.name!==autoFilledName)autoFilledName="";saveCustomerDraft();updateCheckoutSteps()});el.addEventListener("focus",updateCheckoutSteps);if(id==="coPhone"){el.addEventListener("blur",lookupCustomerByPhone);el.addEventListener("input",()=>{renderReturningBanner();lookupCustomerByPhone()})}}});
 }
 function checkoutReady(){const name=$("coName")?.value.trim(),phone=normPhone($("coPhone")?.value||""),addr=$("coAddr")?.value.trim();return !!name&&/^01[0-9]{9}$/.test(phone)&&!!addr}
-function updateCheckoutSteps(){if(!$("coStep1"))return;const stage=checkoutReady()?3:2;[1,2,3].forEach(n=>$("coStep"+n).classList.toggle("on",n<=stage));const st=$("coStepTxt");if(st)st.textContent="خطوة "+(stage===3?"٣":"٢")+" من ٣";
+function updateCheckoutSteps(){if(!$("coStep1"))return;const stage=checkoutReady()?3:2;[1,2,3].forEach(n=>$("coStep"+n).classList.toggle("on",n<=stage));
   const okName=!!$("coName")?.value.trim(),okPhone=/^01[0-9]{9}$/.test(normPhone($("coPhone")?.value||"")),okAddr=!!$("coAddr")?.value.trim();
   $("chkName")?.classList.toggle("show",okName);$("chkPhone")?.classList.toggle("show",okPhone);$("chkAddr")?.classList.toggle("show",okAddr);
   $("coPhoneChip")?.classList.toggle("show",okPhone);
@@ -1684,7 +1685,7 @@ function totals(){
   return{sub,fee:0,total:sub};
 }
 function renderTotals(){const t=totals();const el=$("totals");if(!el)return;
-  el.innerHTML=`<div class="totrow"><span>المجموع الفرعي (${cartCount()} ${cartCount()===1?"صنف":"أصناف"})</span><span>${t.sub} جنيه</span></div>
+  el.innerHTML=`<div class="totrow"><span>المجموع الفرعي (${cartCount()} ${cartCount()===1?"قطعة":"قطع"})</span><span>${t.sub} جنيه</span></div>
   <div class="totrow big"><span>الإجمالي</span><span>${t.total} <small>جنيه</small></span></div>`;
   const ct=$("coConfirmTotal");if(ct)ct.textContent=t.total+" جنيه";
   const bag=$("coBagCount");if(bag)bag.textContent=cartCount();
@@ -1804,7 +1805,7 @@ addEventListener("online",flushPendingVisits);
 $("reminderClose").onclick=e=>{e.stopPropagation();hide()}})();
 (function(){const tp=new URLSearchParams(location.search).get("themePreview");if(tp&&(tp==="auto"||tp==="none"||OCCASIONS[tp]))store.set("occasionPreview",tp)})();applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderReviews();renderReorderBar();registerServiceWorker();
 /* Auto-update: if a newer version is published, reload once to fetch it. */
-(function(){const V="20261231h";
+(function(){const V="20261231i";
   if("serviceWorker" in navigator){let reloaded=false;
     navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded)return;reloaded=true;location.reload()});
     navigator.serviceWorker.getRegistration().then(r=>{if(r)r.update()}).catch(()=>{})}
