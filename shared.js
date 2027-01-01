@@ -119,7 +119,8 @@ const todayKey=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Cairo",year
 function resetOrderSeqIfNewDay(){const today=todayKey();if(orderSeqDate!==today){orderSeq=0;orderSeqDate=today;store.set("orderSeq",orderSeq);store.set("orderSeqDate",orderSeqDate)}}
 if(!store.get("orderDailyV1",false)){orderSeq=0;orderSeqDate=todayKey();store.set("orderSeq",orderSeq);store.set("orderSeqDate",orderSeqDate);store.set("orderDailyV1",true)}
 resetOrderSeqIfNewDay();
-let cat=CATS[0],filter="all",query="",limit=24,sortMode="default";
+const ALL_CAT="الكل";
+let cat=ALL_CAT,filter="all",query="",limit=24,sortMode="default";
 let saveAll=function(){
   store.set("settings",settings);
   store.set("items",items.map(i=>{const d=defaultByName(i.name)||defaultById(i.id);return Object.assign({},i,{img:(d&&i.img===d.img&&!freshCustom(i.img,i.customImgAt))?"":i.img})}));
@@ -352,8 +353,8 @@ function normSearch(s){return String(s||"").toLowerCase().replace(/[\u064B-\u065
 function itemSearchText(i){let t=searchCache.get(i);if(t===undefined){t=normSearch(i.name+" "+i.category+" "+(i.description||""));searchCache.set(i,t)}return t}
 function visibleItems(){
   const words=normSearch(query).split(" ").filter(Boolean);
-  if(!CATS.includes(cat))cat=CATS[0];
-  const list=items.filter(i=>(words.length?words.every(w=>itemSearchText(i).includes(w)):i.category===cat)&&(filter==="all"||i.tags.includes(filter)));
+  if(cat!==ALL_CAT&&!CATS.includes(cat))cat=ALL_CAT;
+  const list=items.filter(i=>(words.length?words.every(w=>itemSearchText(i).includes(w)):(cat===ALL_CAT||i.category===cat))&&(filter==="all"||i.tags.includes(filter)));
   if(sortMode==="price-asc")list.sort((a,b)=>a.price-b.price);
   else if(sortMode==="price-desc")list.sort((a,b)=>b.price-a.price);
   return list;
@@ -361,7 +362,7 @@ function visibleItems(){
 function cartQty(id){return cart.filter(l=>l.id===id).reduce((s,l)=>s+l.qty,0)}
 const CAT_ICONS={"سندوتشات فرنساوي":"🥖","صينية بشاميل":"🍝","الطواجن والمتبل":"🍲","المشويات":"🍢","الكريبات":"🌯","الحلويات":"🍰","سلطات":"🥗","الإضافات":"➕","الوجبات":"🍱"};
 function renderCats(scrollActive=false){
-  $("cats").innerHTML=CATS.map(c=>`<button class="chip ${c===cat?"on":""}" data-cat="${esc(c)}" aria-pressed="${c===cat}"><span class="catIc" aria-hidden="true">${CAT_ICONS[c]||"🍽️"}</span>${esc(c)}</button>`).join("");
+   $("cats").innerHTML=[ALL_CAT,...CATS].map(c=>`<button class="chip ${c===cat?"on":""}" data-cat="${esc(c)}" aria-pressed="${c===cat}"><span class="catIc" aria-hidden="true">${CAT_ICONS[c]||"🍽️"}</span>${esc(c)}</button>`).join("");
   $("filters").innerHTML=FILTERS.map(([k,l])=>`<button class="chip filter ${k===filter?"on":""}" data-filter="${k}" aria-pressed="${k===filter}">${l}</button>`).join("");
   document.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{cat=b.dataset.cat;query="";const si=$("search");if(si)si.value="";const sc=$("searchClear");if(sc)sc.classList.remove("show");limit=24;renderCats(true);renderGrid();const menuEl=$("menu");if(menuEl&&window.scrollY>menuEl.offsetTop+40)menuEl.scrollIntoView({behavior:"smooth",block:"start"})});
   document.querySelectorAll("[data-filter]").forEach(b=>b.onclick=()=>{filter=filter===b.dataset.filter?"all":b.dataset.filter;limit=24;renderCats();renderGrid()});
@@ -398,7 +399,7 @@ $("btnMore").onclick=e=>{const b=e.currentTarget;b.disabled=true;b.textContent="
 const searchInput=$("search"),searchClear=$("searchClear");
 function syncSearchClear(){searchClear.classList.toggle("show",!!searchInput.value)}
 function clearSearch(focus=false){searchInput.value="";query="";limit=24;syncSearchClear();renderGrid();if(focus)searchInput.focus()}
-function resetMenuFilters(){cat=CATS[0];filter="all";sortMode="default";const ss=$("sortSel");if(ss)ss.value="default";searchInput.value="";query="";limit=24;syncSearchClear();renderCats(true);renderGrid()}
+function resetMenuFilters(){cat=ALL_CAT;filter="all";sortMode="default";const ss=$("sortSel");if(ss)ss.value="default";searchInput.value="";query="";limit=24;syncSearchClear();renderCats(true);renderGrid()}
 let searchTimer=null;
 searchInput.addEventListener("input",e=>{syncSearchClear();query=e.target.value.trim();limit=24;
   clearTimeout(searchTimer);searchTimer=setTimeout(renderGrid,110);
@@ -743,7 +744,7 @@ function initCommonPage(){
   if(tp&&(tp==="auto"||tp==="none"||OCCASIONS[tp]))store.set("occasionPreview",tp);
   applyOccasion();setInterval(applyOccasion,30*60*1000);
   renderHero();renderReviews();renderReorderBar();registerServiceWorker();
-  initAutoUpdate("20270101n");
+  initAutoUpdate("20270101o");
   initInstallPrompt();
   addEventListener("scroll",()=>{$("toTop").style.display=scrollY>700?"block":"none"},{passive:true});
 }
