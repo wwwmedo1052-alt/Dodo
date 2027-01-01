@@ -30,8 +30,12 @@ const freshCustom=(img,at)=>!!(img&&String(img).startsWith("data:")&&at&&Date.pa
    مش صورة قديمة، ويتشال قبل العرض. من غير ختم حديث الصورة الأصلية تفضل ثابتة. */
 const stampCustom=(img,at)=>freshCustom(img,at)?img+"#dodoCustomAt="+encodeURIComponent(at):img;
 const parseStamped=img=>{const s=String(img||"");const m=s.match(/#dodoCustomAt=([^#]+)$/);return m?{img:s.slice(0,m.index),at:decodeURIComponent(m[1])}:{img:s,at:null}};
-const trustedImg=img=>{const v=String(img||"").trim();return (/^data:image\//i.test(v)||/^(?:\.\/)?img\/item-\d+\.svg(?:\?[^#]*)?$/.test(v))?v:""};
-const localDefaultImg=(id,name,cat)=>{const d=defaultByName(name,cat)||defaultById(id);const v=d?trustedImg(d.img):"";return v.startsWith("img/")?v:""};
+const trustedImg=img=>{const v=String(img||"").trim();return (/^data:image\//i.test(v)||/^(?:\.\/)?img\/(?:item-\d+|logo)\.svg(?:\?[^#]*)?$/.test(v))?v:""};
+/* لقطة الصور الحالية الموثوقة من Supabase في 20270101q، مستخرجة بنفس البايتات
+   لملفات محلية قابلة للكاش. الصور الخارجية القديمة ليست هنا وتظهر باللوجو. */
+const LOCAL_ITEM_IMAGES={1:"img/item-1.svg?v=20270101q",2:"img/item-2.svg?v=20270101q",3:"img/item-3.svg?v=20270101q",4:"img/item-4.svg?v=20270101q",5:"img/item-5.svg?v=20270101q",6:"img/item-6.svg?v=20270101q",8:"img/item-8.svg?v=20270101q",9:"img/item-9.svg?v=20270101q",10:"img/item-10.svg?v=20270101q",11:"img/item-11.svg?v=20270101q",12:"img/item-12.svg?v=20270101q",13:"img/item-13.svg?v=20270101q",14:"img/item-14.svg?v=20270101q",15:"img/item-15.svg?v=20270101q",16:"img/item-16.svg?v=20270101q",17:"img/item-17.svg?v=20270101q",18:"img/item-18.svg?v=20270101q",19:"img/item-19.svg?v=20270101q",20:"img/item-20.svg?v=20270101q",21:"img/item-21.svg?v=20270101q",22:"img/item-22.svg?v=20270101q",23:"img/item-23.svg?v=20270101q",24:"img/item-24.svg?v=20270101q",25:"img/item-25.svg?v=20270101q",27:"img/item-27.svg?v=20270101q",29:"img/item-29.svg?v=20270101q",30:"img/item-30.svg?v=20270101q",33:"img/item-33.svg?v=20270101q",34:"img/item-34.svg?v=20270101q",35:"img/item-35.svg?v=20270101q",36:"img/item-36.svg?v=20270101q",38:"img/item-38.svg?v=20270101q",39:"img/item-39.svg?v=20270101q",43:"img/item-43.svg?v=20270101q",44:"img/item-44.svg?v=20270101q",45:"img/item-45.svg?v=20270101q",46:"img/item-46.svg?v=20270101q",47:"img/item-47.svg?v=20270101q",50:"img/item-50.svg?v=20270101q",51:"img/item-51.svg?v=20270101q",52:"img/item-52.svg?v=20270101q",53:"img/item-53.svg?v=20270101q",56:"img/item-56.svg?v=20270101q",58:"img/item-58.svg?v=20270101q",59:"img/item-59.svg?v=20270101q",60:"img/item-60.svg?v=20270101q",61:"img/item-61.svg?v=20270101q",62:"img/item-62.svg?v=20270101q",64:"img/item-64.svg?v=20270101q"};
+const IMAGE_SNAPSHOT_VERSION="20270101q";
+const localDefaultImg=(id,name,cat)=>{if(LOCAL_ITEM_IMAGES[id])return LOCAL_ITEM_IMAGES[id];const d=defaultByName(name,cat)||defaultById(id);const v=d?trustedImg(d.img):"";return v.startsWith("img/item-")?v:""};
 function canonicalImg(id,name,remoteImg,customImg,customImgAt,cat){
   if(freshCustom(customImg,customImgAt))return customImg;
   const remote=trustedImg(remoteImg);if(remote)return remote;
@@ -43,7 +47,8 @@ const itemImg=i=>canonicalImg(i.id,i.name,i.img,i.customImg?i.img:null,i.customI
 /* بصمة الأصناف الظاهرة: لو المزامنة ما غيّرت حاجة ما نعيدش رسم الشبكة فما تومضش الصور */
 const itemsSig=()=>items.map(i=>[i.id,i.name,i.price,i.category,i.available===false?0:1,(i.img||"").length+":"+(i.img||"").slice(0,48)+":"+(i.img||"").slice(-48),i.customImgAt||""].join("|")).join(";");
 const hadCachedItems=!!store.get("items",null);let items=store.get("items",null)||JSON.parse(JSON.stringify(DEFAULT_ITEMS));
-let menuFirstLoadDone=false; /* لا رسم لشبكة الأصناف قبل أول رد من Supabase */
+let menuFirstLoadDone=false; /* Skeleton لحد أول رد خفيف من Supabase فقط، لا لحد الصور الثقيلة */
+let menuImagesReady=false,menuImagesLoading=null,menuImagesRetryTimer=null,menuLoadRetryTimer=null;
 if(store.get("imgFixVersion","")!=="5"){items.forEach(i=>{const keepData=String(i.img||"").startsWith("data:image/");i.img=canonicalImg(i.id,i.name,i.img,keepData?i.img:null,i.customImgAt,i.category);i.customImg=keepData;if(!keepData)delete i.customImgAt});store.set("imgFixVersion","5");store.set("items",items)}
 items.forEach(i=>{const d=defaultByName(i.name,i.category);if(d)i.id=d.id;const keepData=String(i.img||"").startsWith("data:image/");i.img=canonicalImg(i.id,i.name,i.img,keepData?i.img:null,i.customImgAt,i.category);i.customImg=keepData&&freshCustom(i.img,i.customImgAt)});
 const menuImagesVersion="2026-12-29-sections-v1";if(store.get("menuImagesVersion","")!==menuImagesVersion){items.forEach(i=>{const d=defaultByName(i.name);if(d){i.posX=d.posX;i.posY=d.posY}});store.set("menuImagesVersion",menuImagesVersion)}
@@ -132,12 +137,12 @@ const imgPos=i=>{const x=Math.min(100,Math.max(0,i.posX==null?50:+i.posX)),y=Mat
 const waNum=()=>"20"+String(settings.whatsapp).replace(/\D/g,"").replace(/^0/,"");
 function toast(m){$("toastTxt").textContent=m;$("toast").style.display="flex";clearTimeout(toast.t);toast.t=setTimeout(()=>$("toast").style.display="none",2400)}
 let sbAuthTokenProvider=null; /* admin.js يركّبه بعد الدخول فقط */
-async function sb(table,method="GET",body,prefer){
+async function sb(table,method="GET",body,prefer,timeoutMs){
   if(!SUPABASE_ANON_KEY)return null;
   if(sbAuthTokenProvider&&!(await sbAuthTokenProvider()))return null
   const authToken=(sbAuthTokenProvider&&sbAuthTokenProvider._token)||SUPABASE_ANON_KEY;
   const bodyStr=body?JSON.stringify(body):undefined;
-  try{const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),method==="GET"?8000:45000);
+  try{const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),timeoutMs||(method==="GET"?15000:45000));
     const r=await fetch(SUPABASE_URL+"/rest/v1/"+table,{method,signal:ctl.signal,
       headers:{apikey:SUPABASE_ANON_KEY,Authorization:"Bearer "+authToken,"Content-Type":"application/json",Prefer:prefer||"return=representation"},
       body:bodyStr});
@@ -145,12 +150,12 @@ async function sb(table,method="GET",body,prefer){
   }catch(e){window.lastSbError=method+" "+table.split("?")[0]+" "+String(e&&e.message||e);return null}
 }
 async function sbLoad(){
-  const [srows,rows]=await Promise.all([sb("settings?select=restaurant_name,whatsapp,phone,address,is_open,zones,offer,hours,opening_hours&id=eq.1&limit=1"),sb("menu_items?select=name,price,category,description,is_available,image_url,sort_order&order=sort_order.asc&limit=1000")]);
+  const [srows,rows]=await Promise.all([sb("settings?select=restaurant_name,whatsapp,phone,address,is_open,zones,offer,hours,opening_hours&id=eq.1&limit=1"),sb("menu_items?select=name,price,category,description,is_available,sort_order&order=sort_order.asc&limit=1000","GET",null,null,15000)]);
   if(Array.isArray(srows)&&srows[0]){const r=srows[0];if(r.restaurant_name)settings.name=/matbakh|dodo/i.test(r.restaurant_name)?"مطبخ دودو":r.restaurant_name;if(r.whatsapp)settings.whatsapp=r.whatsapp;else if(r.phone)settings.whatsapp=r.phone;if(r.address)settings.address=r.address;if(typeof r.is_open==="boolean")settings.sbOpen=r.is_open;
     if(typeof r.zones==="string"&&r.zones.trim()){settings.zones=r.zones;settings.zonesVersion=2}
     if(typeof r.offer==="string")settings.offer=r.offer;
     let hrs=null;try{hrs=typeof r.hours==="string"&&r.hours.trim()?JSON.parse(r.hours):(r.hours&&typeof r.hours==="object"?r.hours:null)}catch(e){hrs=null}
-    if(hrs){if(Number.isFinite(+hrs.open))settings.open=+hrs.open;if(Number.isFinite(+hrs.close))settings.close=+hrs.close;if(typeof hrs.prep==="string"&&hrs.prep)settings.prep=hrs.prep;if(typeof hrs.ramadan==="boolean")settings.ramadan=hrs.ramadan;if(Number.isFinite(+hrs.rOpen))settings.rOpen=+hrs.rOpen;if(Number.isFinite(+hrs.rClose))settings.rClose=+hrs.rClose;if(Number.isFinite(+hrs.minOrder))settings.minOrder=+hrs.minOrder;if(typeof hrs.slogan==="string"&&hrs.slogan)settings.slogan=hrs.slogan;if(typeof hrs.occasion==="string"&&hrs.occasion){settings.occasion=hrs.occasion;store.set("occasionPreview",hrs.occasion)}if(Array.isArray(hrs.approvedReviews)){const pend=(typeof reviews!=="undefined"?reviews.filter(r=>r&&!r.ok):[]);reviews=[...hrs.approvedReviews.map(r=>({name:r.name,stars:r.stars,text:r.text,ok:true})),...pend];if(DODO_ADMIN_PAGE&&window.__dodoAdminUnlocked&&window.__dodoAdminUnlocked())store.set("reviews",reviews);if(typeof renderReviews==="function")renderReviews()}if(typeof applyOccasion==="function")applyOccasion();if(hrs.imgPos&&typeof hrs.imgPos==="object")Object.entries(hrs.imgPos).forEach(([id,v])=>{const i=itemById(+id);if(i&&Array.isArray(v)){i.posX=+v[0];i.posY=+v[1]}})}
+    if(hrs){if(Number.isFinite(+hrs.open))settings.open=+hrs.open;if(Number.isFinite(+hrs.close))settings.close=+hrs.close;if(typeof hrs.prep==="string"&&hrs.prep)settings.prep=hrs.prep;if(typeof hrs.ramadan==="boolean")settings.ramadan=hrs.ramadan;if(Number.isFinite(+hrs.rOpen))settings.rOpen=+hrs.rOpen;if(Number.isFinite(+hrs.rClose))settings.rClose=+hrs.rClose;if(Number.isFinite(+hrs.minOrder))settings.minOrder=+hrs.minOrder;if(typeof hrs.slogan==="string"&&hrs.slogan)settings.slogan=hrs.slogan;if(typeof hrs.imgVersion==="string"&&hrs.imgVersion)settings.imgVersion=hrs.imgVersion;if(typeof hrs.occasion==="string"&&hrs.occasion){settings.occasion=hrs.occasion;store.set("occasionPreview",hrs.occasion)}if(Array.isArray(hrs.approvedReviews)){const pend=(typeof reviews!=="undefined"?reviews.filter(r=>r&&!r.ok):[]);reviews=[...hrs.approvedReviews.map(r=>({name:r.name,stars:r.stars,text:r.text,ok:true})),...pend];if(DODO_ADMIN_PAGE&&window.__dodoAdminUnlocked&&window.__dodoAdminUnlocked())store.set("reviews",reviews);if(typeof renderReviews==="function")renderReviews()}if(typeof applyOccasion==="function")applyOccasion();if(hrs.imgPos&&typeof hrs.imgPos==="object")Object.entries(hrs.imgPos).forEach(([id,v])=>{const i=itemById(+id);if(i&&Array.isArray(v)){i.posX=+v[0];i.posY=+v[1]}})}
     else if(typeof r.opening_hours==="string"){const m=r.opening_hours.match(/(\d{1,2})(?::\d{2})?\s*-\s*(\d{1,2})/);if(m){settings.open=+m[1];settings.close=+m[2]}}
     store.set("settings",settings);renderHero()}
   if(Array.isArray(rows)&&rows.length>=10){
@@ -159,15 +164,13 @@ async function sbLoad(){
     const prevSig=itemsSig();items=rows.map((r,idx)=>{
       const byName=defaultByName(r.name,r.category);
       const id=byName?byName.id:((r.sort_order>=1&&r.sort_order<=999)?r.sort_order:1000+idx);
-      const stamped=parseStamped(r.image_url);const defImg=(defaultByName(r.name,r.category)||{}).img||"";
-      /* صورة data: في قاعدة البيانات مختلفة عن الأصلية = رفع صريح من محمد حتى لو من غير ختم (رفع قبل إصلاح الختم) */
-      const remoteCustom=freshCustom(stamped.img,stamped.at)?[stamped.img,stamped.at]:(stamped.img&&stamped.img.startsWith("data:")&&stamped.img!==defImg?[stamped.img,new Date(IMG_EPOCH+1000).toISOString()]:null);
+      const oldItem=items.find(x=>x.id===id)||items.find(x=>normName(x.name)===normName(r.name));
       const localPair=oldCustom[normName(r.name)]||null;
-      const customPair=(remoteCustom&&(!localPair||Date.parse(remoteCustom[1])>=Date.parse(localPair[1])))?remoteCustom:localPair;
-      const custom=customPair?customPair[0]:null;const customAt=customPair?customPair[1]:null;
+      const custom=localPair?localPair[0]:null;const customAt=localPair?localPair[1]:null;
+      const preservedImg=oldItem&&trustedImg(oldItem.img)&&!String(oldItem.img).startsWith("data:")?oldItem.img:"";
       return {id,name:r.name,price:Math.max(0,+r.price||0),category:r.category,description:r.description||"",available:r.is_available!==false,
         tags:[...(POPULAR.includes(id)?["popular"]:[]),...(NEW.includes(id)?["new"]:[])],
-        img:canonicalImg(id,r.name,stamped.img,custom,customAt,r.category),customImg:!!custom,customImgAt:customAt||undefined,
+        img:canonicalImg(id,r.name,preservedImg,custom,customAt,r.category),customImg:!!custom,customImgAt:customAt||undefined,
         posX:(oldPos[id]||[])[0],posY:(oldPos[id]||[])[1]};
     });
     fixCategories(items);
@@ -175,12 +178,66 @@ async function sbLoad(){
     const sigChanged=itemsSig()!==prevSig;const firstLoad=!menuFirstLoadDone;menuFirstLoadDone=true;saveAll();
     if(sigChanged||firstLoad||!window.__gridDone){renderGrid();if(window.__dodoOnMenuLoaded)window.__dodoOnMenuLoaded()}
     if(window.__dodoCaptureBaseline)window.__dodoCaptureBaseline();
+    ensureMenuImagesLoaded(false);
     return true;
   }
   /* فشل أول تحميل: ارسم النسخة المنظفة فقط (DataURL/محلي/لوجو)، لا صور قديمة. */
   if(!menuFirstLoadDone){menuFirstLoadDone=true;renderGrid();if(window.__dodoOnMenuLoaded)window.__dodoOnMenuLoaded()}
+  clearTimeout(menuLoadRetryTimer);menuLoadRetryTimer=setTimeout(()=>sbLoad().catch(()=>{}),5000);
   return false;
 }
+
+function updateItemImageDom(i){
+  const src=itemImg(i);
+  document.querySelectorAll(`[data-img-id="${i.id}"]`).forEach(el=>{el.dataset.retried="";el.onerror=()=>imgFallback(el);if(el.getAttribute("src")!==src)el.src=src});
+  const adm=$("admImg"+i.id),pv=$("posPrev"+i.id);
+  if(adm&&adm.getAttribute("src")!==src)adm.src=src;
+  if(pv&&pv.getAttribute("src")!==src)pv.src=src;
+}
+async function fetchMenuImagesOnce(){
+  const rows=await sb("menu_items?select=name,category,image_url,sort_order&order=sort_order.asc&limit=1000","GET",null,null,45000);
+  if(!Array.isArray(rows)||rows.length<10)return false;
+  rows.forEach(r=>{
+    const byName=defaultByName(r.name,r.category);
+    const id=byName?byName.id:((r.sort_order>=1&&r.sort_order<=999)?r.sort_order:null);
+    const i=id?itemById(id):items.find(x=>normName(x.name)===normName(r.name));
+    if(!i)return;
+    const stamped=parseStamped(r.image_url);const defImg=localDefaultImg(i.id,r.name,r.category);
+    const remoteCustom=freshCustom(stamped.img,stamped.at)?[stamped.img,stamped.at]:(stamped.img&&stamped.img.startsWith("data:")&&stamped.img!==defImg?[stamped.img,new Date(IMG_EPOCH+1000).toISOString()]:null);
+    const localPair=freshCustom(i.img,i.customImgAt)?[i.img,i.customImgAt]:null;
+    const customPair=(remoteCustom&&(!localPair||Date.parse(remoteCustom[1])>=Date.parse(localPair[1])))?remoteCustom:localPair;
+    i.img=canonicalImg(i.id,r.name,stamped.img,customPair?customPair[0]:null,customPair?customPair[1]:null,r.category);
+    i.customImg=!!customPair;i.customImgAt=customPair?customPair[1]:undefined;
+    updateItemImageDom(i);
+  });
+  menuImagesReady=true;saveAll();
+  if(window.__dodoCaptureBaseline)window.__dodoCaptureBaseline();
+  return true;
+}
+/* العميل لا ينزّل 3.25MB صور DataURL في أول دخول: اللقطة المحلية الحالية تظهر فورًا.
+   التنزيل الكامل يحصل فقط لو علامة صور أحدث من اللقطة، أو في الإدارة قبل أي حفظ
+   حتى لا تُكتب صورة محلية فوق رفع أحدث لم يصل بعد. الفشل يعيد المحاولة تلقائيًا. */
+function ensureMenuImagesLoaded(force=false){
+  const marker=settings.imgVersion||"";
+  const needed=force||DODO_ADMIN_PAGE||(marker&&marker!==IMAGE_SNAPSHOT_VERSION);
+  if(menuImagesReady)return Promise.resolve(true);
+  if(!needed){menuImagesReady=true;return Promise.resolve(true)}
+  if(menuImagesLoading)return menuImagesLoading;
+  menuImagesLoading=(async()=>{
+    for(const delay of [0,800,2000,5000]){
+      if(delay)await new Promise(res=>setTimeout(res,delay));
+      try{if(await fetchMenuImagesOnce())return true}catch(e){}
+    }
+    clearTimeout(menuImagesRetryTimer);
+    menuImagesRetryTimer=setTimeout(()=>{menuImagesLoading=null;ensureMenuImagesLoaded(force)},30000);
+    return false;
+  })();
+  menuImagesLoading.then(ok=>{if(ok)menuImagesLoading=null});
+  return menuImagesLoading;
+}
+window.__dodoEnsureMenuImagesLoaded=ensureMenuImagesLoaded;
+window.__dodoMenuImagesReady=()=>menuImagesReady;
+addEventListener("online",()=>{if(!menuImagesReady)ensureMenuImagesLoaded(DODO_ADMIN_PAGE)});
 
 let syncStatus=store.get("syncStatus","المزامنة مفتوحة — دوس «مزامنة الأصناف والإعدادات دلوقتي»");
 function setSyncStatus(txt){syncStatus=txt;store.set("syncStatus",txt);document.querySelectorAll("[data-sync-status]").forEach(el=>el.textContent=txt);const st=document.getElementById("saveStatus");if(st)st.textContent=txt}if(/اترفضت|مقيدة/.test(syncStatus))syncStatus="المزامنة مفتوحة — دوس «مزامنة الأصناف والإعدادات دلوقتي»";
@@ -391,8 +448,8 @@ function renderGrid(){
   window.__gridDone=true;
   const list=visibleItems(),show=list.slice(0,limit);
   const sh=$("sectionHead");if(sh)sh.innerHTML=`<h2>${esc(query?`نتائج البحث عن «${query}»`:cat)}</h2><span>${list.length} صنف</span>`;
-  $("grid").innerHTML=show.map(i=>{const un=i.available===false;return `<article class="card${un?" unavailable":""}"${un?' aria-disabled="true"':""}>
-    <div class="ph" onclick="openItem(${i.id})"><img src="${esc(itemImg(i))}" data-img-id="${i.id}" alt="${esc(i.name)}" style="object-position:${imgPos(i)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" width="520" height="390" onerror="imgFallback(this)"><span class="badges">${tagHtml(i)}</span>${un?'<span class="unavail">غير متوفر</span>':""}</div>
+  $("grid").innerHTML=show.map((i,idx)=>{const un=i.available===false;return `<article class="card${un?" unavailable":""}"${un?' aria-disabled="true"':""}>
+    <div class="ph" onclick="openItem(${i.id})"><img src="${esc(itemImg(i))}" data-img-id="${i.id}" alt="${esc(i.name)}" style="object-position:${imgPos(i)}" loading="${idx<6?"eager":"lazy"}" fetchpriority="${idx<4?"high":"auto"}" decoding="async" referrerpolicy="no-referrer" width="520" height="390" onerror="imgFallback(this)"><span class="badges">${tagHtml(i)}</span>${un?'<span class="unavail">غير متوفر</span>':""}</div>
     <div class="bd"><span class="cat">${esc(i.category)}</span><h3>${esc(i.name)}</h3>
     <div class="price">${i.price} جنيه</div>
     ${canSpice(i)?spiceSeg(i.id,cardSpice[i.id]||"بارد",un):""}
@@ -752,7 +809,7 @@ function initCommonPage(){
   if(tp&&(tp==="auto"||tp==="none"||OCCASIONS[tp]))store.set("occasionPreview",tp);
   applyOccasion();setInterval(applyOccasion,30*60*1000);
   renderHero();renderReviews();renderReorderBar();registerServiceWorker();
-  initAutoUpdate("20270101p");
+  initAutoUpdate("20270101q");
   initInstallPrompt();
   addEventListener("scroll",()=>{$("toTop").style.display=scrollY>700?"block":"none"},{passive:true});
 }
