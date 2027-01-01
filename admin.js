@@ -243,7 +243,7 @@ async function saveAllEdits(btn){
 
 /* inventory-sales:start */
 let invSyncStatus=store.get("invSyncStatus","مزامنة المخزن والمبيعات لسه ما اتجربتش");
-const dateKeyOf=d=>new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Cairo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(d));
+const _dateKeyFmt=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Cairo",year:"numeric",month:"2-digit",day:"2-digit"});const dateKeyOf=d=>_dateKeyFmt.format(new Date(d));
 /* نقل أي بيعة ليوم محاسبي آخر: التاريخ الأصلي للطلب/البيع ما بيتغيرش،
    والنقل نفسه بيتزامن لكل بيعة لوحدها بالأحدث عشان ما يضيعش أو يتكرر. */
 function saleHash(str){let h=5381;for(let i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))>>>0;return h.toString(16)}
@@ -374,7 +374,9 @@ function deleteManualSale(id){
   saveAll();renderGrid();renderAdmin();sbSyncInventorySales();touchAdminState("saleDateMoves");if(availChanged)sbSyncMenuSettings(false);
   toast("اتحذف البيع ورجعت الكمية للمخزن");
 }
-async function sbSyncInventorySales(){if(!adminUnlocked)return false;
+let _invSyncPromise=null,_invSyncQueued=false;
+async function sbSyncInventorySales(){if(!adminUnlocked)return false;if(_invSyncPromise){_invSyncQueued=true;return _invSyncPromise}_invSyncPromise=(async()=>{let r=await sbSyncInventorySalesNow();while(_invSyncQueued){_invSyncQueued=false;r=await sbSyncInventorySalesNow()}return r})();try{return await _invSyncPromise}finally{_invSyncPromise=null}}
+async function sbSyncInventorySalesNow(){if(!adminUnlocked)return false;
   let ok=true;
   /* ارفع الأحدث بس: رفع كل المخزون المحلي كان بيكتب فوق تعديلات الجهاز التاني */
   const remoteInv=await sb("inventory_items?select=item_id,updated_at");
@@ -398,9 +400,9 @@ async function sbSyncInventorySales(){if(!adminUnlocked)return false;
   store.set("invSyncStatus",invSyncStatus);
   return ok;
 }
-async function sbLoadInventorySales(){if(!adminUnlocked)return false;
+async function sbLoadInventorySales(syncBack=true){if(!adminUnlocked)return false;
   let changed=false;
-  const rows=await sb("inventory_items?select=*");
+  const rows=await sb("inventory_items?select=item_id,qty,min_qty,unit,updated_at&limit=2000");
   if(Array.isArray(rows))rows.forEach(r=>{
     const local=inventory[r.item_id];
     if(!local||!local.updatedAt||(r.updated_at&&r.updated_at>local.updatedAt)){
@@ -408,14 +410,14 @@ async function sbLoadInventorySales(){if(!adminUnlocked)return false;
       const i=itemById(+r.item_id);if(i)stockAvailability(i);
     }
   });
-  const srows=await sb("sales_records?select=*&source=eq.manual&order=created_at.desc&limit=500");
+  const srows=await sb("sales_records?select=id,item_id,item_name,qty,amount,note,created_at&source=eq.manual&order=created_at.desc&limit=500");
   if(Array.isArray(srows))srows.forEach(r=>{
     if(deletedSaleIds.includes(r.id))return;
     if(!manualSales.some(x=>x.id===r.id)){manualSales.push({id:r.id,itemId:r.item_id,name:r.item_name,qty:+r.qty||0,amount:+r.amount||0,note:r.note||"",date:r.created_at,source:"manual",synced:true});changed=true}
   });
-  manualSales.sort((a,b)=>new Date(saleEffectiveDate("manual",b))-new Date(saleEffectiveDate("manual",a)));
+  manualSales.sort((a,b)=>new Date(saleEffectiveDate("manual",b))-new Date(saleEffectiveDate("manual",a)));if(pruneAdminLocal())changed=true;
   if(changed){saveAll();renderGrid()}
-  await sbSyncInventorySales();
+  if(syncBack)await sbSyncInventorySales();
   return changed;
 }
 function salesAdminHtml(){
@@ -552,11 +554,12 @@ async function syncClearedOrdersBefore(){if(!adminUnlocked)return;
     await touchAdminState("clearedOrdersBefore");
   }
 }
+function pruneAdminLocal(){let ch=false;if(orders.length>1000){const keep=orders.slice(0,1000),extra=orders.slice(1000).filter(o=>!o.remoteId);orders=keep.concat(extra);ch=true}if(manualSales.length>1000){const keep=manualSales.slice(0,1000),extra=manualSales.slice(1000).filter(x=>!x.synced);manualSales=keep.concat(extra);ch=true}return ch}
 async function sbLoadOrders(){if(!adminUnlocked)return false;
   if(ordersLoading)return false;ordersLoading=true;
   try{
     await syncClearedOrdersBefore();
-    const rows=await sb("orders?select=*&order=created_at.desc&limit=500");
+    const rows=await sb("orders?select=id,customer_name,customer_phone,customer_address,items,total,status,notes,created_at&order=created_at.desc&limit=500");
     if(!Array.isArray(rows))return false;
     let changed=applyClearedOrders();
     const cleared=new Set(clearedRemoteOrderIds);
@@ -573,7 +576,7 @@ async function sbLoadOrders(){if(!adminUnlocked)return false;
         if(local.status!==nextStatus||local.total!==ro.total||JSON.stringify(local.lines)!==JSON.stringify(ro.lines)){local.status=nextStatus;local.total=ro.total;local.sub=ro.sub;local.lines=ro.lines;changed=true}}
       else{orders.push(ro);changed=true}
     }
-    orders.sort((a,b)=>new Date(b.date)-new Date(a.date));applyOrdersStock();
+    orders.sort((a,b)=>new Date(b.date)-new Date(a.date));if(pruneAdminLocal())changed=true;applyOrdersStock();
     if(changed)store.set("orders",orders);
     return changed;
   }finally{ordersLoading=false}
@@ -584,7 +587,7 @@ async function sbLoadVisits(){if(!adminUnlocked)return visits;
   if(typeof rpc==="number")count=rpc;
   else if(Array.isArray(rpc)&&typeof rpc[0]==="number")count=rpc[0];
   else if(rpc&&typeof rpc==="object"&&typeof rpc.get_visits_count==="number")count=rpc.get_visits_count;
-  if(count==null){const rows=await sb("visits?select=id&limit=10000");if(Array.isArray(rows)&&rows.length)count=rows.length}
+  /* لا fallback بآلاف الصفوف: RPC العدّ فقط، ولو فشل نحتفظ بالمحلي */
   if(count==null)return visits;
   visitsRemote=count;store.set("visitsRemote",count);
   visits=Math.max(0,count-visitsBaseline);store.set("visits",visits);
@@ -595,6 +598,7 @@ function resetVisits(){
   visits=0;saveAll();renderAdmin();touchAdminState("visitsBaseline");
   sbLoadVisits().then(()=>{if(adminUnlocked)renderAdmin()});
 }
+let _pollSig=store.get("pollOrdersSig","");
 async function pollNewOrders(){
   if(!adminUnlocked){clearTimeout(pollTimer);return}
   if(document.hidden){clearTimeout(pollTimer);pollTimer=setTimeout(pollNewOrders,30000);return}
@@ -606,12 +610,15 @@ async function pollNewOrders(){
     const newest=rows[0];
     if(lastRemoteOrderAt&&newest.created_at>lastRemoteOrderAt&&!isClearedOrderDate(newest.created_at))notifyNewOrder({id:newest.id,name:newest.customer_name,total:newest.total});
     if(newest.created_at>lastRemoteOrderAt){lastRemoteOrderAt=newest.created_at;store.set("lastRemoteOrderAt",lastRemoteOrderAt)}
-    if(adminUnlocked)sbLoadOrders().then(c=>{if(c&&adminUnlocked)renderAdmin()});
+    const sig=rows.map(r=>r.id+":"+r.status+":"+r.created_at).join("|");
+    if(sig!==_pollSig){_pollSig=sig;store.set("pollOrdersSig",sig);if(adminUnlocked)sbLoadOrders().then(c=>{if(c&&adminUnlocked)renderAdmin()})}
   }
   clearTimeout(pollTimer);pollTimer=setTimeout(pollNewOrders,30000);
 }
 /* تحديث لحظي للإدارة: طلب جديد أو تكلفة من جهاز تاني يظهروا فورًا
    من غير إعادة تحميل، وده بيصلّح عدم وصول الطلبات للتطبيق المفتوح. */
+let _rtTimers={};
+function admRealtimeSoon(key,fn,delay){clearTimeout(_rtTimers[key]);_rtTimers[key]=setTimeout(()=>{delete _rtTimers[key];if(adminUnlocked)fn()},delay||350)}
 let admWs=null,admWsRetry=0;
 function admRealtime(){
   if(!adminUnlocked||!adminSessionFresh())return;
@@ -620,15 +627,20 @@ function admRealtime(){
   admWs=ws;
   ws.onopen=()=>{admWsRetry=0;ws.send(JSON.stringify({topic:"realtime:admin-live",event:"phx_join",payload:{config:{broadcast:{self:false},presence:{key:""},postgres_changes:[{event:"*",schema:"public",table:"orders"},{event:"*",schema:"public",table:"item_costs"},{event:"*",schema:"public",table:"inventory_items"},{event:"*",schema:"public",table:"sales_records"},{event:"*",schema:"public",table:"admin_state"},{event:"*",schema:"public",table:"menu_items"},{event:"*",schema:"public",table:"settings"}]},access_token:adminSession.access_token},ref:"1"}))};
   ws.onmessage=ev=>{try{const m=JSON.parse(ev.data);if(m.event!=="postgres_changes")return;const d=m.payload&&m.payload.data;if(!d)return;
-    if(d.table==="orders"){const isNew=d.type==="INSERT";sbLoadOrders().then(c=>{if(adminUnlocked&&(c||isNew))renderAdmin();if(isNew&&d.record&&!isClearedOrderDate(d.record.created_at))notifyNewOrder({id:d.record.id,name:d.record.customer_name,total:d.record.total})})}
-    else if(d.table==="item_costs"){sbSyncCosts()}else if(d.table==="inventory_items"||d.table==="sales_records"){sbLoadInventorySales().then(()=>{if(adminUnlocked)renderAdmin()})}else if(d.table==="admin_state"){sbSyncAdminState()}else if(d.table==="menu_items"||d.table==="settings"){sbLoad().then(()=>{if(adminUnlocked)renderAdmin()})}
+    if(d.table==="orders"){const isNew=d.type==="INSERT",rec=d.record;admRealtimeSoon("orders",()=>sbLoadOrders().then(c=>{if(adminUnlocked&&(c||isNew))renderAdmin()}),250);if(isNew&&rec&&!isClearedOrderDate(rec.created_at))notifyNewOrder({id:rec.id,name:rec.customer_name,total:rec.total})}
+    else if(d.table==="item_costs"){admRealtimeSoon("costs",()=>sbSyncCosts(),500)}
+    else if(d.table==="inventory_items"||d.table==="sales_records"){admRealtimeSoon("inv",()=>sbLoadInventorySales(false).then(()=>{if(adminUnlocked)renderAdmin()}),500)}
+    else if(d.table==="admin_state"){admRealtimeSoon("state",()=>sbSyncAdminState(),500)}
+    else if(d.table==="menu_items"||d.table==="settings"){admRealtimeSoon("menu",()=>sbLoad().then(()=>{if(adminUnlocked)renderAdmin()}),500)}
   }catch(e){}};
-  ws.onclose=()=>{admWs=null;if(!adminUnlocked)return;admWsRetry=Math.min(30000,2000*(++admWsRetry));setTimeout(admRealtime,admWsRetry)};
+  ws.onclose=()=>{clearInterval(ws._hb);admWs=null;if(!adminUnlocked)return;admWsRetry=Math.min(30000,2000*(++admWsRetry));setTimeout(admRealtime,admWsRetry)};
   ws.onerror=()=>{try{ws.close()}catch(e){}};
   clearInterval(ws._hb);ws._hb=setInterval(()=>{if(ws.readyState===1)ws.send(JSON.stringify({topic:"phoenix",event:"heartbeat",payload:{},ref:"hb"}))},25000);
 }
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&adminUnlocked){sbLoadOrders().then(c=>{if(c)renderAdmin()});sbSyncCosts()}});
-window.addEventListener("focus",()=>{if(adminUnlocked)sbLoadOrders().then(c=>{if(c)renderAdmin()})});
+let _admFocusAt=0;
+function admFocusRefresh(withCosts){if(!adminUnlocked||document.hidden)return;const now=Date.now();if(now-_admFocusAt<15000)return;_admFocusAt=now;sbLoadOrders().then(c=>{if(c&&adminUnlocked)renderAdmin()});if(withCosts)sbSyncCosts()}
+document.addEventListener("visibilitychange",()=>admFocusRefresh(true));
+window.addEventListener("focus",()=>admFocusRefresh(false));
 function setOccasionPreview(v){
   store.set("occasionPreview",v);settings.occasion=v;saveAll();
   applyOccasion();sbSyncMenuSettings(false);
@@ -849,7 +861,9 @@ function queueStatusUpdate(remoteId,status){
   q=q.filter(x=>x&&x.remoteId!==remoteId);q.push({remoteId,status,at:new Date().toISOString()});
   store.set("pendingStatusUpdates",q.slice(-50));
 }
-async function flushPendingStatusUpdates(){
+let _flushStatusBusy=false;
+async function flushPendingStatusUpdates(){if(_flushStatusBusy)return;_flushStatusBusy=true;try{return await flushPendingStatusUpdatesNow()}finally{_flushStatusBusy=false}}
+async function flushPendingStatusUpdatesNow(){
   if(!adminUnlocked)return;
   const q=store.get("pendingStatusUpdates",[]);if(!Array.isArray(q)||!q.length)return;
   const rev={"جديد":"pending","تجهيز":"preparing","جاهز":"ready","تم التسليم":"completed","ملغي":"cancelled"};
@@ -905,7 +919,7 @@ async function touchAdminState(k){if(!adminUnlocked)return null;
   return await sb("admin_state?on_conflict=key","POST",{key:k,value:adminStateValue(k),updated_at:adminStateAt[k]},"resolution=merge-duplicates,return=minimal");
 }
 async function sbSyncAdminState(){if(!adminUnlocked)return false;
-  const rows=await sb("admin_state?select=*");
+  const rows=await sb("admin_state?select=key,value,updated_at&limit=100");
   if(!Array.isArray(rows))return false;
   const remote=Object.fromEntries(rows.map(r=>[r.key,r]));
   let changed=false;
