@@ -532,7 +532,7 @@ button,.chip,.card .ph,a{-webkit-tap-highlight-color:transparent;touch-action:ma
 .cats{-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
-/* eye-comfort/load-audit 20270101n: calm light menu + practical comfortable admin; identity unchanged */
+/* eye-comfort/load-audit 20270101o: calm light menu + practical comfortable admin; identity unchanged */
 body:not(.adminPage){--cream:#f6f8f1;--card:#fffefa;--ink:#1d3527;--muted:#64705f;--line:#dce5d2;--gold:#b58a35;background:linear-gradient(180deg,#fbfcf7 0,#f6f8f1 340px,#eef3e8 100%);font-size:15px;line-height:1.65}
 body:not(.adminPage) header,body:not(.adminPage) .tools{background:rgba(246,248,241,.97)}
 body:not(.adminPage) .grid{gap:14px!important}
