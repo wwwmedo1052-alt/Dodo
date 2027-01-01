@@ -29,26 +29,31 @@ function admFilterSearch(kind){
 }
 function admClearSearch(kind){const inp=document.getElementById("admSearch-"+kind);if(inp){inp.value="";admFilterSearch(kind);inp.focus()}}
 let orders=[],staff=[],inventory={},manualSales=[],deletedSaleIds=[],saleDateMoves={};
-let itemCosts={},itemCostAt={},costDeletes={};
+let itemCosts={},itemCostAt={},costDeletes={},stockClaims={},staffDeletes={},reviewDeletes={};
 let clearedOrdersBefore="",clearedRemoteOrderIds=[],visitsBaseline=0,visitsRemote=null,inventoryBaselineAt="";
 let adminStateLoaded=false;
 function isClearedOrderDate(d){return !!(clearedOrdersBefore&&d&&String(d)<=clearedOrdersBefore)}
 function applyClearedOrders(){const before=orders.length;orders=orders.filter(o=>!isClearedOrderDate(o.date)&&!(o.remoteId&&clearedRemoteOrderIds.includes(o.remoteId)));if(orders.length!==before)store.set("orders",orders);return orders.length!==before}
+const _safeNum=(v,max)=>{const n=+v;return Number.isFinite(n)?Math.max(0,Math.min(max||10000000,n)):0};
+function sanitizeStoredOrder(o){if(!o||typeof o!=="object")return null;return{...o,remoteId:o.remoteId?String(o.remoteId):undefined,code:String(o.code||"").slice(0,40),num:Math.min(999999,_safeNum(o.num,999999)),date:o.date||new Date().toISOString(),name:String(o.name||"").slice(0,120),phone:String(o.phone||"").replace(/[^0-9+]/g,"").slice(0,20),address:String(o.address||"").slice(0,500),notes:String(o.notes||"").slice(0,2000),lines:(Array.isArray(o.lines)?o.lines:[]).slice(0,100).map(l=>({id:Number.isInteger(+l?.id)?+l.id:null,name:String(l?.name||"صنف").slice(0,120),category:String(l?.category||"").slice(0,80),price:_safeNum(l?.price,1000000),qty:Math.min(999,_safeNum(l?.qty,999)),spice:l?.spice==="حار"?"حار":"بارد",note:String(l?.note||"").slice(0,200),extras:(Array.isArray(l?.extras)?l.extras:[]).slice(0,20).map(x=>String(x).slice(0,120)),extraIds:(Array.isArray(l?.extraIds)?l.extraIds:[]).slice(0,20).map(Number).filter(Number.isInteger),total:_safeNum(l?.total)})),sub:_safeNum(o.sub??o.total),fee:0,total:_safeNum(o.total),status:normalizeStatus(o.status)}}
+function sanitizeManualSale(x){if(!x||typeof x!=="object"||!x.id)return null;return{id:String(x.id).slice(0,80),itemId:Number.isInteger(+x.itemId)?+x.itemId:null,name:String(x.name||"صنف").slice(0,120),qty:Math.min(100000,_safeNum(x.qty,100000)),amount:_safeNum(x.amount),note:String(x.note||"").slice(0,200),date:x.date||new Date().toISOString(),source:"manual",synced:!!x.synced,stockDeductedQty:x.stockDeductedQty==null?undefined:Math.min(100000,_safeNum(x.stockDeductedQty,100000))}}
+function sanitizeReview(r){if(!r||typeof r!=="object")return null;const clean={name:String(r.name||"عميل").slice(0,80),stars:Math.max(0,Math.min(5,Math.round(+r.stars)||0)),text:String(r.text||"").slice(0,500),ok:!!r.ok};clean.id=String(r.id||("rev-"+saleHash(JSON.stringify([clean.name,clean.stars,clean.text])))).slice(0,80);clean.updatedAt=String(r.updatedAt||"").slice(0,40);return clean}
+function sanitizeStaffMember(x){if(!x||typeof x!=="object")return null;return{id:String(x.id||("staff-"+Math.random().toString(16).slice(2))).slice(0,80),name:String(x.name||"").slice(0,80),role:String(x.role||"").slice(0,80),pinHash:String(x.pinHash||"").slice(0,300),updatedAt:String(x.updatedAt||"").slice(0,40)}}
 function loadAdminState(){
   if(adminStateLoaded)return;adminStateLoaded=true;
-  orders=store.get("orders",[]);staff=store.get("staff",[]);
+  orders=(store.get("orders",[])||[]).map(sanitizeStoredOrder).filter(Boolean);staff=(store.get("staff",[])||[]).map(sanitizeStaffMember).filter(Boolean);
   clearedOrdersBefore=store.get("clearedOrdersBefore","")||"";
   clearedRemoteOrderIds=store.get("clearedRemoteOrderIds",[])||[];
-  inventory=store.get("inventory",{});manualSales=store.get("manualSales",[]);
+  inventory=store.get("inventory",{})||{};manualSales=(store.get("manualSales",[])||[]).map(sanitizeManualSale).filter(Boolean);
   deletedSaleIds=store.get("deletedSaleIds",[]);saleDateMoves=store.get("saleDateMoves",{})||{};
   itemCosts=store.get("itemCosts",{})||{};itemCostAt=store.get("itemCostAt",{})||{};
-  costDeletes=store.get("costDeletes",{})||{};
+  costDeletes=store.get("costDeletes",{})||{};stockClaims=store.get("stockClaims",{})||{};staffDeletes=store.get("staffDeletes",{})||{};reviewDeletes=store.get("reviewDeletes",{})||{};
   if(!Object.keys(itemCosts).length){const bak=store.get("itemCostsBak",{})||{};if(Object.keys(bak).length){itemCosts=bak;store.set("itemCosts",itemCosts)}}
   inventoryBaselineAt=store.get("inventoryBaselineAt","");
   if(!inventoryBaselineAt){inventoryBaselineAt=new Date().toISOString();store.set("inventoryBaselineAt",inventoryBaselineAt)}
   visitsRemote=store.get("visitsRemote",null);visitsBaseline=store.get("visitsBaseline",0);
   const allReviews=store.get("reviews",[]);
-  if(Array.isArray(allReviews)&&allReviews.length)reviews=allReviews;
+  if(Array.isArray(allReviews)&&allReviews.length)reviews=allReviews.map(sanitizeReview).filter(Boolean);
   applyClearedOrders();
   const own=store.get("customerOrders",[]);
   if(Array.isArray(own))for(const o of own){
@@ -64,7 +69,7 @@ function saveAllAdmin(){
   if(Object.keys(itemCosts).length)store.set("itemCostsBak",itemCosts);
   store.set("orders",orders);store.set("reviews",reviews);store.set("staff",staff);
   store.set("inventory",inventory);store.set("manualSales",manualSales);
-  store.set("deletedSaleIds",deletedSaleIds);store.set("saleDateMoves",saleDateMoves);
+  store.set("deletedSaleIds",deletedSaleIds);store.set("saleDateMoves",saleDateMoves);store.set("stockClaims",stockClaims);store.set("staffDeletes",staffDeletes);store.set("reviewDeletes",reviewDeletes);
 }
 
 /* بوابة إدارة حقيقية: Supabase Auth لحساب محمد فقط.
@@ -156,16 +161,18 @@ window.__dodoRecordOwnOrder=o=>{
 let sbBaselineItems=null,sbBaselineSettings="";const sbHash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;return h.toString(36)+":"+s.length};try{const bh=store.get("sbBaselineHashes",null);if(bh)sbBaselineItems=new Map(Object.entries(bh).map(([k,v])=>[+k,v]))}catch(e){}
 const sbRowOf=i=>({id:"00000000-0000-4000-8000-"+String(i.id).padStart(12,"0"),name:i.name,description:i.description||"",price:i.price,category:i.category,image_url:stampCustom(itemImg(i),i.customImgAt)||null,is_available:i.available!==false,sort_order:i.id});
 const sbSettingsPayload=()=>({restaurant_name:settings.name,phone:settings.whatsapp,whatsapp:settings.whatsapp,address:settings.address,opening_hours:`${settings.open}:00-${settings.close}:00`,is_open:isOpenNow(),currency:"EGP",zones:settings.zones||"",offer:settings.offer||"",hours:JSON.stringify({open:+settings.open,close:+settings.close,prep:settings.prep||"",ramadan:!!settings.ramadan,rOpen:+settings.rOpen,rClose:+settings.rClose,minOrder:+settings.minOrder||0,slogan:settings.slogan||"",imgVersion:settings.imgVersion||"",imgPos:Object.fromEntries(items.filter(i=>(i.posX==null?50:+i.posX)!==50||(i.posY==null?50:+i.posY)!==50).map(i=>[i.id,[i.posX==null?50:+i.posX,i.posY==null?50:+i.posY]])),occasion:settings.occasion||store.get("occasionPreview","auto"),approvedReviews:(typeof reviews!=="undefined"?reviews.filter(r=>r&&r.ok).map(r=>({name:String(r.name||"عميل"),stars:Math.max(0,Math.min(5,+r.stars||5)),text:String(r.text||"")})) :[])})});
-function sbCaptureBaseline(){if(window.__dodoMenuImagesReady&&!window.__dodoMenuImagesReady())return;sbBaselineItems=new Map(items.map(i=>[i.id,sbHash(JSON.stringify(sbRowOf(i)))]));try{store.set("sbBaselineHashes",Object.fromEntries(sbBaselineItems))}catch(e){}sbBaselineSettings=JSON.stringify(sbSettingsPayload())}
+function sbCaptureBaseline(){const pending=store.get("pendingMenuSync",null);if(pending&&((pending.items&&pending.items.length)||pending.settings))return;if(window.__dodoMenuImagesReady&&!window.__dodoMenuImagesReady())return;sbBaselineItems=new Map(items.map(i=>[i.id,sbHash(JSON.stringify(sbRowOf(i)))]));try{store.set("sbBaselineHashes",Object.fromEntries(sbBaselineItems))}catch(e){}sbBaselineSettings=JSON.stringify(sbSettingsPayload())}
 window.__dodoCaptureBaseline=()=>{if(adminUnlocked)sbCaptureBaseline()};
 const sbUuid=id=>"00000000-0000-4000-8000-"+String(id).padStart(12,"0");
-let sbSyncBusy=false,sbSyncQueued=false;
-async function sbSyncMenuSettings(manual){if(!adminUnlocked)return false;
+let sbSyncBusy=false,sbSyncQueued=false,_sbSyncPromise=null;
+function markPendingMenuSync(){if(!sbBaselineItems&&!sbBaselineSettings)return;const ids=sbBaselineItems?items.filter(i=>sbBaselineItems.get(i.id)!==sbHash(JSON.stringify(sbRowOf(i)))).map(i=>i.id):[];const settingsDirty=!!sbBaselineSettings&&sbBaselineSettings!==JSON.stringify(sbSettingsPayload());const before=store.get("pendingMenuSync",null)||{};const all=[...new Set([...(Array.isArray(before.items)?before.items:[]),...ids])];if(all.length||settingsDirty||before.settings)store.set("pendingMenuSync",{items:all,settings:!!(settingsDirty||before.settings),at:new Date().toISOString()})}
+async function sbSyncMenuSettings(manual){if(!adminUnlocked)return false;markPendingMenuSync();
   if(window.__dodoEnsureMenuImagesLoaded&&!(await window.__dodoEnsureMenuImagesLoaded(true))){setSyncStatus("⚠️ المزامنة واقفة لحد ما صور الأصناف الحالية تحمل، عشان ما نكتبش فوق صورة أحدث — جرّب تاني");if(manual)toast("استنى تحميل الصور الحالية قبل الحفظ");return false}
-  if(sbSyncBusy){sbSyncQueued=true;return true}
+  if(sbSyncBusy){sbSyncQueued=true;return _sbSyncPromise}
   sbSyncBusy=true;
-  try{return await sbSyncMenuSettingsNow(manual)}
-  finally{sbSyncBusy=false;if(sbSyncQueued){sbSyncQueued=false;sbSyncMenuSettings(false)}}
+  _sbSyncPromise=(async()=>{let result=await sbSyncMenuSettingsNow(manual);while(sbSyncQueued){sbSyncQueued=false;result=await sbSyncMenuSettingsNow(false)}return result})();
+  try{return await _sbSyncPromise}
+  finally{sbSyncBusy=false;_sbSyncPromise=null}
 }
 function shrinkDataImage(src){return new Promise(res=>{const img=new Image();img.onload=()=>{try{const c=document.createElement("canvas");const scale=Math.min(1,520/img.width);c.width=Math.max(1,Math.round(img.width*scale));c.height=Math.max(1,Math.round(img.height*scale));c.getContext("2d").drawImage(img,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",.55))}catch(e){res(null)}};img.onerror=()=>res(null);img.src=src})}
 async function sbSyncMenuSettingsNow(manual){
@@ -184,6 +191,9 @@ async function sbSyncMenuSettingsNow(manual){
   if(cur.length)chunks.push(cur);
   const settingsPayload=sbSettingsPayload();
   const settingsChanged=!sbBaselineSettings||sbBaselineSettings!==JSON.stringify(settingsPayload);
+  const pendingBefore=store.get("pendingMenuSync",null)||{};
+  const pendingIds=new Set([...(Array.isArray(pendingBefore.items)?pendingBefore.items:[]),...payload.map(r=>r.sort_order)]);
+  if(pendingIds.size||settingsChanged||pendingBefore.settings)store.set("pendingMenuSync",{items:[...pendingIds],settings:!!(settingsChanged||pendingBefore.settings),at:new Date().toISOString()});
   const failedRows=[];
   const sendChunks=async()=>{
     for(const chunk of chunks){
@@ -211,10 +221,11 @@ async function sbSyncMenuSettingsNow(manual){
   };
   const [a,b]=await Promise.all([
     sendChunks(),
-    settingsChanged?sb("settings?id=eq.1","PATCH",settingsPayload,"return=minimal"):Promise.resolve(true)
+    settingsChanged?sb("settings?id=eq.1","PATCH",settingsPayload,"return=representation").then(r=>Array.isArray(r)&&r.length?true:null):Promise.resolve(true)
   ]);
   if(b!==null)sbBaselineSettings=JSON.stringify(settingsPayload);
   const ok=a!==null&&b!==null&&!failedRows.length;
+  if(ok){const stillDirty=payload.filter(r=>{const cur=itemById(r.sort_order);return cur&&sbHash(JSON.stringify(sbRowOf(cur)))!==sbHash(JSON.stringify(r))}).map(r=>r.sort_order);const settingsStillDirty=JSON.stringify(sbSettingsPayload())!==JSON.stringify(settingsPayload);if(stillDirty.length||settingsStillDirty)store.set("pendingMenuSync",{items:stillDirty,settings:settingsStillDirty,at:new Date().toISOString()});else store.remove("pendingMenuSync")}
   const errTxt=String(window.lastSbError||"");
   const errHint=ok?"":(failedRows.length?(" (ما اتزامنش: "+failedRows.slice(0,5).join("، ")+(failedRows.length>5?" وغيرهم":"")+" — الاتصال ضعيف، جرّب تاني على شبكة أقوى)"):/401|403|permission|policy/i.test(errTxt)?" (السبب: صلاحيات قاعدة البيانات رفضت الحفظ)":" (السبب: الاتصال بقاعدة البيانات قطع أو الشبكة ضعيفة، جرّب تاني)");
   setSyncStatus(ok?("آخر مزامنة ناجحة: "+new Date().toLocaleString("ar-EG")):("المزامنة ما كملتش — التعديل محفوظ على الجهاز، جرّب تاني: "+new Date().toLocaleString("ar-EG")+errHint));
@@ -223,7 +234,7 @@ async function sbSyncMenuSettingsNow(manual){
 }
 async function syncNow(btn){if(btn){btn.disabled=true;btn.textContent="بيزامن…"}syncStatus="المزامنة شغالة…";try{await sbSyncMenuSettings(true);await sbLoadInventorySales();await sbSyncCosts();await sbSyncAdminState();await sbLoadOrders()}catch(e){setSyncStatus("⚠️ المزامنة وقفت — الاتصال قطع، جرّب تاني")}finally{renderAdmin();const b=document.getElementById("syncBtn");if(b){b.disabled=false;b.textContent="مزامنة الأصناف والإعدادات دلوقتي"}}}
 function collectAdminInputs(){
-  if($("sName")){settings.name=$("sName").value.trim()||settings.name;settings.slogan=$("sSlogan").value.trim();settings.whatsapp=$("sWa").value.replace(/\D/g,"").slice(0,15)||settings.whatsapp;settings.address=$("sAddr").value.trim()}
+  if($("sName")){settings.name=$("sName").value.trim()||settings.name;settings.slogan=$("sSlogan").value.trim();settings.whatsapp=isEgyptianMobile($("sWa").value)?normPhone($("sWa").value):settings.whatsapp;settings.address=$("sAddr").value.trim()}
   if($("sOpen")){settings.open=Math.min(23,Math.max(0,+$("sOpen").value||0));settings.close=Math.min(23,Math.max(0,+$("sClose").value||0));settings.prep=$("sPrep").value.trim();settings.ramadan=$("sRamadan").checked;settings.rOpen=Math.min(23,Math.max(0,+$("sROpen").value||0));settings.rClose=Math.min(23,Math.max(0,+$("sRClose").value||0))}
   if($("sOffer")){settings.offer=$("sOffer").value.trim();settings.minOrder=+$("sMin").value||0;settings.zones=$("sZones").value}
   document.querySelectorAll("[data-stock-id]").forEach(inp=>{const id=+inp.dataset.stockId;if(inp.value===""){if(inventory[id]&&inventory[id].qty!=null)delete inventory[id]}else if(!inventory[id]||+inventory[id].qty!==+inp.value)inventory[id]=Object.assign({min:0},inventory[id],{qty:Math.max(0,+inp.value||0),updatedAt:new Date().toISOString()});const i=itemById(id);if(i)stockAvailability(i)});
@@ -330,18 +341,21 @@ function adjustStock(id,d){
   refreshStockBadge(id);refreshStockSummary();scheduleStockSync();
   if(changed)sbSyncMenuSettings(false);
 }
+function orderStockLines(o){const out=[];(o.lines||[]).forEach(l=>{const qty=+l.qty||0;if(l.id!=null)out.push([+l.id,qty]);const extraIds=Array.isArray(l.extraIds)&&l.extraIds.length?l.extraIds:(l.extras||[]).map(n=>{const e=items.find(i=>i.category==="الإضافات"&&i.name===n);return e?e.id:null});extraIds.forEach(id=>{if(id!=null)out.push([+id,qty])})});return out}
 function applyOrderStock(o,dir){
-  dir=dir||1;
+  dir=dir||1;const claimKey=o.remoteId||o.code||"";const claim=claimKey?stockClaims[claimKey]:null;
+  if(dir>0&&claim&&claim.state==="deducted"&&!o.stockApplied){o.stockApplied=true;o.stockDeducted=true;o.stockWasApplied=true;o.stockDeductedMap=claim.map||{};store.set("orders",orders);return false}
   if(dir>0&&o.stockApplied)return false;
-  if(dir<0&&!o.stockDeducted)return false;
+  if(dir<0&&!o.stockDeducted&&!(o.stockDeductedMap&&Object.keys(o.stockDeductedMap).length))return false;
   if(dir>0&&!o.stockWasApplied&&o.date&&o.date<=inventoryBaselineAt){o.stockApplied=true;return false}
   let changed=false,availChanged=false;
-  (o.lines||[]).forEach(l=>{
-    if(l.id==null||!stockTracked(l.id))return;
-    inventory[l.id].qty=Math.max(0,(+inventory[l.id].qty||0)-dir*(+l.qty||0));touchInventory(l.id);changed=true;
-    const i=itemById(l.id);if(i&&stockAvailability(i))availChanged=true;
-  });
-  o.stockApplied=dir>0;o.stockDeducted=dir>0&&changed;if(dir>0)o.stockWasApplied=true;
+  if(dir>0){const map={};orderStockLines(o).forEach(([id,qty])=>{if(!stockTracked(id)||!(qty>0))return;const actual=Math.min(+inventory[id].qty||0,qty);if(actual>0){inventory[id].qty=Math.max(0,(+inventory[id].qty||0)-actual);touchInventory(id);map[id]=(map[id]||0)+actual;changed=true}const i=itemById(id);if(i&&stockAvailability(i))availChanged=true});
+    o.stockDeductedMap=map;o.stockApplied=true;o.stockDeducted=Object.keys(map).length>0;o.stockWasApplied=true;
+    if(claimKey){stockClaims[claimKey]={state:"deducted",map,at:new Date().toISOString()};store.set("stockClaims",stockClaims);touchAdminState("stockClaims")}
+  }else{const map=(o.stockDeductedMap&&Object.keys(o.stockDeductedMap).length)?o.stockDeductedMap:Object.fromEntries(orderStockLines(o));
+    Object.entries(map).forEach(([id,qty])=>{id=+id;qty=+qty||0;if(!stockTracked(id)||!(qty>0))return;inventory[id].qty=(+inventory[id].qty||0)+qty;touchInventory(id);changed=true;const i=itemById(id);if(i&&stockAvailability(i))availChanged=true});
+    o.stockApplied=false;o.stockDeducted=false;o.stockDeductedMap={};
+    if(claimKey){stockClaims[claimKey]={state:"returned",map:{},at:new Date().toISOString()};store.set("stockClaims",stockClaims);touchAdminState("stockClaims")}}
   if(changed){saveAll();renderGrid();sbSyncInventorySales();if(availChanged)sbSyncMenuSettings(false)}
   return changed;
 }
@@ -360,7 +374,7 @@ function recordManualSale(){
   const sale={id:((typeof crypto!=="undefined"&&crypto.randomUUID)?crypto.randomUUID():"sale-"+Date.now()+"-"+Math.random().toString(16).slice(2)),itemId:i.id,name:i.name,qty,amount,note,date:new Date().toISOString(),source:"manual",synced:false};
   manualSales.unshift(sale);
   let availChanged=false;
-  if(stockTracked(i.id)){inventory[i.id].qty=Math.max(0,(+inventory[i.id].qty||0)-qty);touchInventory(i.id);availChanged=stockAvailability(i)}
+  if(stockTracked(i.id)){sale.stockDeductedQty=Math.min(+inventory[i.id].qty||0,qty);inventory[i.id].qty=Math.max(0,(+inventory[i.id].qty||0)-sale.stockDeductedQty);touchInventory(i.id);availChanged=stockAvailability(i)}else sale.stockDeductedQty=0;
   saveAll();renderGrid();renderAdmin({resetForm:true});sbSyncInventorySales();if(availChanged)sbSyncMenuSettings(false);
   toast("اتسجل البيع ✅ "+i.name+" × "+qty+" = "+amount+" جنيه");
 }
@@ -369,8 +383,8 @@ function deleteManualSale(id){
   const idx=manualSales.findIndex(x=>x.id===id);if(idx<0)return;
   const sale=manualSales[idx];manualSales.splice(idx,1);
   let availChanged=false;
-  if(stockTracked(sale.itemId)){inventory[sale.itemId].qty=(+inventory[sale.itemId].qty||0)+(+sale.qty||0);touchInventory(sale.itemId);const i=itemById(sale.itemId);if(i)availChanged=stockAvailability(i)}
-  if(sale.synced&&!deletedSaleIds.includes(id))deletedSaleIds.push(id);
+  const returnQty=sale.stockDeductedQty==null?(+sale.qty||0):(+sale.stockDeductedQty||0);if(returnQty>0&&stockTracked(sale.itemId)){inventory[sale.itemId].qty=(+inventory[sale.itemId].qty||0)+returnQty;touchInventory(sale.itemId);const i=itemById(sale.itemId);if(i)availChanged=stockAvailability(i)}
+  if(!deletedSaleIds.includes(id))deletedSaleIds.push(id);
   saleDateMoves["manual:"+id]={deleted:true,at:new Date().toISOString()};store.set("saleDateMoves",saleDateMoves);
   saveAll();renderGrid();renderAdmin();sbSyncInventorySales();touchAdminState("saleDateMoves");if(availChanged)sbSyncMenuSettings(false);
   toast("اتحذف البيع ورجعت الكمية للمخزن");
@@ -381,9 +395,10 @@ async function sbSyncInventorySalesNow(){if(!adminUnlocked)return false;
   let ok=true;
   /* ارفع الأحدث بس: رفع كل المخزون المحلي كان بيكتب فوق تعديلات الجهاز التاني */
   const remoteInv=await sb("inventory_items?select=item_id,updated_at");
-  const remoteInvAt=Array.isArray(remoteInv)?Object.fromEntries(remoteInv.map(r=>[r.item_id,String(r.updated_at||"")])):null;
+  if(!Array.isArray(remoteInv)){invSyncStatus="⚠️ مزامنة المخزن واقفة لحد ما قراءة المخزون البعيد تنجح، عشان ما نكتبش فوق تعديل أحدث";store.set("invSyncStatus",invSyncStatus);return false}
+  const remoteInvAt=Object.fromEntries(remoteInv.map(r=>[r.item_id,String(r.updated_at||"")]));
   const rows=Object.entries(inventory).filter(([id,v])=>v&&(v.qty!=null&&v.qty!==""||v.unit||(+v.min||0)>0))
-    .filter(([id,v])=>!remoteInvAt||!(id in remoteInvAt)||(v.updatedAt&&v.updatedAt>remoteInvAt[id]))
+    .filter(([id,v])=>!(id in remoteInvAt)||(v.updatedAt&&v.updatedAt>remoteInvAt[id]))
     .map(([id,v])=>({item_id:+id,qty:(v.qty==null||v.qty==="")?null:Math.max(0,+v.qty||0),min_qty:+v.min||0,unit:(typeof STOCK_UNITS!=="undefined"&&STOCK_UNITS.includes(v.unit))?v.unit:"قطعة",updated_at:v.updatedAt||new Date().toISOString()}));
   if(rows.length){const r=await sb("inventory_items?on_conflict=item_id","POST",rows,"resolution=merge-duplicates,return=minimal");if(r===null)ok=false}
   const unsynced=manualSales.filter(x=>!x.synced);
@@ -412,11 +427,21 @@ async function sbLoadInventorySales(syncBack=true){if(!adminUnlocked)return fals
     }
   });
   const srows=await sb("sales_records?select=id,item_id,item_name,qty,amount,note,created_at&source=eq.manual&order=created_at.desc&limit=500");
-  if(Array.isArray(srows))srows.forEach(r=>{
-    if(deletedSaleIds.includes(r.id))return;
-    if(!manualSales.some(x=>x.id===r.id)){manualSales.push({id:r.id,itemId:r.item_id,name:r.item_name,qty:+r.qty||0,amount:+r.amount||0,note:r.note||"",date:r.created_at,source:"manual",synced:true});changed=true}
-  });
-  manualSales.sort((a,b)=>new Date(saleEffectiveDate("manual",b))-new Date(saleEffectiveDate("manual",a)));if(pruneAdminLocal())changed=true;
+  if(Array.isArray(srows)){
+    const remoteIds=new Set(srows.map(r=>String(r.id)));
+    const oldest=srows.length?String(srows[srows.length-1].created_at||""):"";
+    const beforeSales=manualSales.length;
+    manualSales=manualSales.filter(x=>!x.synced||remoteIds.has(String(x.id))||(srows.length>=500&&oldest&&String(x.date)<oldest));
+    if(manualSales.length!==beforeSales)changed=true;
+    srows.forEach(r=>{
+      if(deletedSaleIds.includes(r.id))return;
+      const clean=sanitizeManualSale({id:r.id,itemId:r.item_id,name:r.item_name,qty:r.qty,amount:r.amount,note:r.note,date:r.created_at,synced:true});
+      const local=manualSales.find(x=>x.id===clean.id);
+      if(!local){manualSales.push(clean);changed=true}
+      else if(local.synced&&(local.qty!==clean.qty||local.amount!==clean.amount||local.name!==clean.name)){Object.assign(local,clean,{stockDeductedQty:local.stockDeductedQty});changed=true}
+    });
+  }
+  items.forEach(i=>{if(stockAvailability(i))changed=true});manualSales.sort((a,b)=>new Date(saleEffectiveDate("manual",b))-new Date(saleEffectiveDate("manual",a)));if(pruneAdminLocal())changed=true;
   if(changed){saveAll();renderGrid()}
   if(syncBack)await sbSyncInventorySales();
   return changed;
@@ -436,9 +461,9 @@ function salesAdminHtml(){
     <button class="btn green full" onclick="recordManualSale()">تسجيل البيع</button>
     <div style="font-size:13px;margin-top:10px"><b>مبيعات يدوية النهاردة:</b> ${manualToday.length} بيع — ${manualToday.reduce((s,x)=>s+(+x.amount||0),0)} جنيه</div>
     <h4 style="margin:14px 0 4px;color:var(--dark)">المبيعات اليدوية</h4>
-    ${manualSales.length?manualSales.slice(0,100).map(x=>`<div class="adm-item order-row"><div class="grow"><b>${esc(x.name)}</b> × ${x.qty} — ${x.amount} جنيه<br><span style="color:var(--muted);font-size:11.5px">يوم البيع: ${dayText("manual",x)}${movedText("manual",x)}${x.note?" | "+esc(x.note):""}${x.synced?"":" | لسه ما اتزامنش"}</span></div><button class="mini danger" onclick="deleteManualSale('${x.id}')">حذف</button>${saleMoveHtml("manual",x)}</div>`).join(""):'<div class="empty">لسه مفيش مبيعات يدوية متسجلة</div>'}
+    ${manualSales.length?manualSales.slice(0,100).map(x=>`<div class="adm-item order-row"><div class="grow"><b>${esc(x.name)}</b> × ${+x.qty||0} — ${+x.amount||0} جنيه<br><span style="color:var(--muted);font-size:11.5px">يوم البيع: ${dayText("manual",x)}${movedText("manual",x)}${x.note?" | "+esc(x.note):""}${x.synced?"":" | لسه ما اتزامنش"}</span></div><button class="mini danger" onclick="deleteManualSale(decodeURIComponent('${encodeURIComponent(String(x.id))}'))">حذف</button>${saleMoveHtml("manual",x)}</div>`).join(""):'<div class="empty">لسه مفيش مبيعات يدوية متسجلة</div>'}
     <h4 style="margin:16px 0 4px;color:var(--dark)">مبيعات الطلبات</h4>
-    ${orderSales.length?orderSales.slice(0,100).map(o=>`<div class="adm-item order-row"><div class="grow"><b>طلب ${o.num||""}</b> — ${esc(o.name||"عميل")} — ${o.total} جنيه<br><span style="color:var(--muted);font-size:11.5px">${(o.lines||[]).map(l=>esc(l.name)+" × "+l.qty).join("، ")}<br>يوم البيع: ${dayText("order",o)}${movedText("order",o)} | الحالة: ${esc(o.status||"")}</span></div>${saleMoveHtml("order",o)}</div>`).join(""):'<div class="empty">لسه مفيش مبيعات طلبات</div>'}
+    ${orderSales.length?orderSales.slice(0,100).map(o=>`<div class="adm-item order-row"><div class="grow"><b>طلب ${o.num||""}</b> — ${esc(o.name||"عميل")} — ${o.total} جنيه<br><span style="color:var(--muted);font-size:11.5px">${(o.lines||[]).map(l=>esc(l.name)+" × "+(+l.qty||0)).join("، ")}<br>يوم البيع: ${dayText("order",o)}${movedText("order",o)} | الحالة: ${esc(o.status||"")}</span></div>${saleMoveHtml("order",o)}</div>`).join(""):'<div class="empty">لسه مفيش مبيعات طلبات</div>'}
     <div style="font-size:12px;color:var(--muted);margin-top:8px">${esc(invSyncStatus)}</div></div>`;
 }
 function inventoryAdminHtml(){
@@ -538,12 +563,15 @@ function notifyNewOrder(o){
 }
 let lastRemoteOrderAt=store.get("lastRemoteOrderAt",""),pollTimer=null,ordersLoading=false,_pollBusy=false;
 const REMOTE_STATUS={"pending":"جديد","confirmed":"تجهيز","preparing":"تجهيز","ready":"جاهز","delivering":"جاهز","completed":"تم التسليم","cancelled":"ملغي"};
+const safeNum=(v,max)=>{const n=+v;return Number.isFinite(n)?Math.max(0,Math.min(max||10000000,n)):0};
+function sanitizeOrderLines(lines){return (Array.isArray(lines)?lines:[]).slice(0,100).map(l=>({id:Number.isInteger(+l?.id)?+l.id:null,name:String(l?.name||"صنف").slice(0,120),category:String(l?.category||"").slice(0,80),price:safeNum(l?.price,1000000),qty:Math.max(0,Math.min(999,safeNum(l?.qty,999))),spice:l?.spice==="حار"?"حار":"بارد",note:String(l?.note||"").slice(0,200),extras:(Array.isArray(l?.extras)?l.extras:[]).slice(0,20).map(x=>String(x).slice(0,120)),extraIds:(Array.isArray(l?.extraIds)?l.extraIds:[]).slice(0,20).map(Number).filter(Number.isInteger),total:safeNum(l?.total)}))}
 function remoteOrderToLocal(r){
-  const notes=String(r.notes||"");
+  const notes=String(r.notes||"").slice(0,2000);
   const numM=notes.match(/طلب رقم\s*(\d+)/),zoneM=notes.match(/منطقة التوصيل:\s*([^|]+)/),codeM=notes.match(/كود\s*(D[0-9A-Z-]+)/);
-  return{remoteId:r.id,code:codeM?codeM[1]:"",num:numM?+numM[1]:0,date:r.created_at||new Date().toISOString(),name:r.customer_name||"",phone:r.customer_phone||"",address:r.customer_address||"",
-    fulfil:/استلام/.test(notes)?"pickup":"delivery",zone:zoneM?zoneM[1].trim():"",notes,
-    lines:Array.isArray(r.items)?r.items:[],sub:+r.total||0,fee:0,total:+r.total||0,status:REMOTE_STATUS[r.status]||normalizeStatus(r.status)};
+  const total=safeNum(r.total);
+  return{remoteId:String(r.id||""),code:codeM?codeM[1]:"",num:numM?Math.min(999999,+numM[1]):0,date:r.created_at||new Date().toISOString(),name:String(r.customer_name||"").slice(0,120),phone:String(r.customer_phone||"").replace(/[^0-9+]/g,"").slice(0,20),address:String(r.customer_address||"").slice(0,500),
+    fulfil:/استلام/.test(notes)?"pickup":"delivery",zone:zoneM?zoneM[1].trim().slice(0,80):"",notes,
+    lines:sanitizeOrderLines(r.items),sub:total,fee:0,total,status:REMOTE_STATUS[r.status]||normalizeStatus(r.status)};
 }
 async function syncClearedOrdersBefore(){if(!adminUnlocked)return;
   const rows=await sb("admin_state?select=value,updated_at&key=eq.clearedOrdersBefore");
@@ -570,13 +598,14 @@ async function sbLoadOrders(){if(!adminUnlocked)return false;
       const ro=remoteOrderToLocal(r);
       let local=orders.find(o=>o.remoteId&&o.remoteId===r.id)
         ||orders.find(o=>!o.remoteId&&o.phone===ro.phone&&o.total===ro.total&&(!ro.num||o.num===ro.num)&&Math.abs(new Date(o.date)-new Date(ro.date))<86400000);
-      if(local){if(!local.remoteId){local.remoteId=r.id;changed=true}
-        if(!local.code&&ro.code){local.code=ro.code;changed=true}
-        const pendingSt=(store.get("pendingStatusUpdates",[])||[]).find(x=>x&&x.remoteId===r.id);
+      if(local){const pendingSt=(store.get("pendingStatusUpdates",[])||[]).find(x=>x&&x.remoteId===r.id);
         const nextStatus=pendingSt?normalizeStatus(pendingSt.status):ro.status;
-        if(local.status!==nextStatus||local.total!==ro.total||JSON.stringify(local.lines)!==JSON.stringify(ro.lines)){local.status=nextStatus;local.total=ro.total;local.sub=ro.sub;local.lines=ro.lines;changed=true}}
+        const stockKeep={stockApplied:local.stockApplied,stockDeducted:local.stockDeducted,stockWasApplied:local.stockWasApplied,stockDeductedMap:local.stockDeductedMap};
+        const merged={...local,...ro,status:nextStatus,...stockKeep};
+        if(JSON.stringify(local)!==JSON.stringify(merged)){Object.assign(local,merged);changed=true}}
       else{orders.push(ro);changed=true}
     }
+    if(rows.length){const remoteIds=new Set(rows.map(r=>String(r.id)));const oldest=String(rows[rows.length-1].created_at||"");const beforeOrders=orders.length;orders=orders.filter(o=>!o.remoteId||remoteIds.has(String(o.remoteId))||(rows.length>=500&&oldest&&String(o.date)<oldest));if(orders.length!==beforeOrders)changed=true}
     orders.sort((a,b)=>new Date(b.date)-new Date(a.date));if(pruneAdminLocal())changed=true;applyOrdersStock();
     if(changed)store.set("orders",orders);
     return changed;
@@ -594,10 +623,11 @@ async function sbLoadVisits(){if(!adminUnlocked)return visits;
   visits=Math.max(0,count-visitsBaseline);store.set("visits",visits);
   return visits;
 }
-function resetVisits(){
-  if(visitsRemote!=null){visitsBaseline=visitsRemote;store.set("visitsBaseline",visitsBaseline)}
-  visits=0;saveAll();renderAdmin();touchAdminState("visitsBaseline");
-  sbLoadVisits().then(()=>{if(adminUnlocked)renderAdmin()});
+async function resetVisits(){
+  await sbLoadVisits();
+  if(visitsRemote==null){toast("ما قدرناش نقرأ عدد الزيارات دلوقتي، جرّب تاني");return}
+  visitsBaseline=visitsRemote;store.set("visitsBaseline",visitsBaseline);visits=0;saveAll();renderAdmin();
+  const ok=await touchAdminState("visitsBaseline");toast(ok===null?"اتصفّر العداد على الجهاز، والمزامنة هتكمل لما النت يرجع":"اتصفّر عداد الزيارات ✅");
 }
 let _pollSig=store.get("pollOrdersSig","");
 async function pollNewOrders(){
@@ -634,9 +664,9 @@ function admRealtime(){
     else if(d.table==="admin_state"){admRealtimeSoon("state",()=>sbSyncAdminState(),500)}
     else if(d.table==="menu_items"||d.table==="settings"){admRealtimeSoon("menu",()=>sbLoad().then(()=>{if(adminUnlocked)renderAdmin()}),500)}
   }catch(e){}};
-  ws.onclose=()=>{clearInterval(ws._hb);admWs=null;if(!adminUnlocked)return;admWsRetry=Math.min(30000,2000*(++admWsRetry));setTimeout(admRealtime,admWsRetry)};
+  ws.onclose=()=>{clearInterval(ws._hb);clearInterval(ws._auth);admWs=null;if(!adminUnlocked)return;admWsRetry=Math.min(30000,2000*(++admWsRetry));setTimeout(admRealtime,admWsRetry)};
   ws.onerror=()=>{try{ws.close()}catch(e){}};
-  clearInterval(ws._hb);ws._hb=setInterval(()=>{if(ws.readyState===1)ws.send(JSON.stringify({topic:"phoenix",event:"heartbeat",payload:{},ref:"hb"}))},25000);
+  clearInterval(ws._hb);ws._hb=setInterval(()=>{if(ws.readyState===1)ws.send(JSON.stringify({topic:"phoenix",event:"heartbeat",payload:{},ref:"hb"}))},25000);clearInterval(ws._auth);ws._auth=setInterval(async()=>{if(!adminUnlocked){clearInterval(ws._auth);return}if(!adminSessionFresh()&&await refreshAdminSession()){try{ws.close()}catch(e){}setTimeout(admRealtime,300)}},60000);
 }
 let _admFocusAt=0;
 function admFocusRefresh(withCosts){if(!adminUnlocked||document.hidden)return;const now=Date.now();if(now-_admFocusAt<15000)return;_admFocusAt=now;sbLoadOrders().then(c=>{if(c&&adminUnlocked)renderAdmin()});if(withCosts)sbSyncCosts()}
@@ -678,13 +708,14 @@ function unlockAdmin(){
   const splash=document.getElementById("admSplash");if(splash)splash.classList.add("hide");
   if(!store.get("owner",false)){store.set("owner",true);if(sessionStorage.getItem("dodo_counted")){visits=Math.max(0,visits-1);sessionStorage.removeItem("dodo_counted");saveAll()}}
   armAdminIdleLock();
-  renderAdmin();retryPendingOrders();flushPendingStatusUpdates();admRealtime();pollNewOrders();Promise.all([sbLoadInventorySales().then(()=>sbLoadOrders()),sbLoadVisits(),sbSyncCosts(),sbSyncAdminState()]).then(()=>{if(adminUnlocked)renderAdmin()});
+  renderAdmin();retryPendingOrders();flushPendingStatusUpdates();admRealtime();pollNewOrders();Promise.all([sbLoad().then(()=>{const pending=store.get("pendingMenuSync",null);return pending&&((pending.items&&pending.items.length)||pending.settings)?sbSyncMenuSettings(false):true}),sbSyncAdminState().then(()=>sbLoadInventorySales()).then(()=>sbLoadOrders()),sbLoadVisits(),sbSyncCosts()]).then(()=>{if(adminUnlocked)renderAdmin()});
 }
 const STATUSES=ORDER_STATUSES;
 let _admRenderQueued=false;
 async function lockAdmin(notify=true){
   const token=adminSession&&adminSession.access_token;
   adminUnlocked=false;clearTimeout(adminTimer);clearTimeout(pollTimer);
+  saveAll=saveAllPublic;adminStateLoaded=false;orders=[];staff=[];inventory={};manualSales=[];itemCosts={};itemCostAt={};costDeletes={};stockClaims={};staffDeletes={};reviewDeletes={};reviews=reviews.filter(r=>r&&r.ok);
   if(admWs){try{admWs.close()}catch(e){}admWs=null}
   adminSession=null;try{localStorage.removeItem(ADMIN_SESSION_KEY)}catch(e){}
   const sh=$("sheet");if(sh)sh.innerHTML="";
@@ -758,8 +789,8 @@ function renderAdminCore(){
   const todays=orders.filter(o=>saleEffectiveDay("order",o)===todayKey()&&!isCancelledStatus(o.status));
   const manualTotal=manualSales.reduce((s,x)=>s+(+x.amount||0),0);
   const manualTodayTotal=manualSales.filter(x=>saleEffectiveDay("manual",x)===todayKey()).reduce((s,x)=>s+(+x.amount||0),0);
-  const sales=orders.filter(o=>!isCancelledStatus(o.status)).reduce((s,o)=>s+o.total,0)+manualTotal;
-  const top={};orders.forEach(o=>o.lines.forEach(l=>top[l.name]=(top[l.name]||0)+l.qty));manualSales.forEach(x=>top[x.name]=(top[x.name]||0)+(+x.qty||0));
+  const sales=orders.filter(o=>!isCancelledStatus(o.status)).reduce((s,o)=>s+(+o.total||0),0)+manualTotal;
+  const top={};orders.forEach(o=>o.lines.forEach(l=>top[l.name]=(top[l.name]||0)+(+l.qty||0)));manualSales.forEach(x=>top[x.name]=(top[x.name]||0)+(+x.qty||0));
   const topList=Object.entries(top).sort((a,b)=>b[1]-a[1]).slice(0,5);
   openSheet(`${xBtn}<h2>إعدادات وإدارة المنيو</h2><div class="sub">عدّل براحتك، وبعدين دوس حفظ التعديلات</div>
   <div class="adm-sec adm-savebar" style="position:sticky;top:64px;z-index:5"><button class="btn green full" id="saveAllBtn" type="button" style="font-size:17px;padding:14px" onclick="saveAllEdits(this)">💾 حفظ التعديلات</button>
@@ -769,11 +800,11 @@ function renderAdminCore(){
     <div class="stat"><b>${orders.length}</b><span>طلب</span></div>
     ${(()=>{const e=store.get("events",{});return `<div class="stat"><b>${+e.search||0}</b><span>بحث (جهازك)</span></div><div class="stat"><b>${+e.addCart||0}</b><span>إضافة سلة (جهازك)</span></div><div class="stat"><b>${+e.checkoutStart||0}</b><span>بدء طلب (جهازك)</span></div><div class="stat"><b>${+e.orderSubmit||0}</b><span>تأكيد طلب (جهازك)</span></div>`})()}
     <div class="stat"><b>${sales}</b><span>مبيعات جنيه (طلبات + يدوي)</span></div>
-    <div class="stat"><b>${todays.length} / ${todays.reduce((s,o)=>s+o.total,0)+manualTodayTotal}</b><span>طلبات ومبيعات النهاردة</span></div>
+    <div class="stat"><b>${todays.length} / ${todays.reduce((s,o)=>s+(+o.total||0),0)+manualTodayTotal}</b><span>طلبات ومبيعات النهاردة</span></div>
     <div class="stat"><b>${(()=>{const ok=orders.filter(o=>!isCancelledStatus(o.status));return ok.length?Math.round(ok.reduce((s,o)=>s+(+o.total||0),0)/ok.length):0})()}</b><span>متوسط قيمة الطلب (طلبات بس)</span></div>
     ${profitStatsHtml()}
 </div>
-    ${topList.length?`<div style="margin-top:10px;font-size:13px"><b>الأكثر طلبًا:</b> ${topList.map(([n,q])=>esc(n)+" ("+q+")").join("، ")}</div>`:""}
+    ${topList.length?`<div style="margin-top:10px;font-size:13px"><b>الأكثر طلبًا:</b> ${topList.map(([n,q])=>esc(n)+" ("+(+q||0)+")").join("، ")}</div>`:""}
     <button class="mini" style="margin-top:10px" onclick="resetVisits()">تصفير عداد الزيارات</button></div>
   ${salesAdminHtml()}
   ${inventoryAdminHtml()}
@@ -807,18 +838,18 @@ function renderAdminCore(){
   <div class="adm-sec"><h3>🧾 الطلبات وحالتها</h3>
     <button class="mini danger" style="margin-bottom:10px" onclick="clearOrders()">مسح كل الطلبات المسجلة</button><div style="font-size:12px;color:var(--muted);margin-bottom:8px">إجمالي الطلبات المحملة: ${orders.length}${orders.length>100?" (ظاهر أحدث 100)":""}</div>
     ${orders.length?orders.slice(0,100).map(o=>{const cleanNotes=String(o.notes||"").split("|").map(x=>x.trim()).filter(x=>x&&!/^طلب رقم/.test(x)&&!/^وقت الإرسال/.test(x)&&!/^منطقة التوصيل/.test(x)&&x!=="توصيل"&&x!=="استلام").join(" | ");
-      return `<div class="adm-item order-row"><div class="grow"><b>${o.num||""}</b>${o.code?' <span style="color:var(--green)">'+esc(o.code)+"</span>":""} — ${esc(o.name)} <span dir="ltr">${esc(o.phone)}</span><br><span style="color:var(--muted);font-size:11.5px">${new Date(o.date).toLocaleString("ar-EG",{timeZone:"Africa/Cairo",day:"numeric",month:"long",hour:"numeric",minute:"2-digit"})} | يوم البيع: ${new Date(saleEffectiveDate("order",o)).toLocaleDateString("ar-EG")}${saleMoveEntry("order",o)?" | منقول من "+new Date(o.date).toLocaleDateString("ar-EG"):""}</span><br>
-      <span style="color:var(--muted);font-size:11.5px">${(o.lines||[]).map(l=>esc(l.name)+" × "+l.qty+((l.extras&&l.extras.length)?" (+"+l.extras.map(esc).join("، ")+")":"")+(l.note?" ["+esc(l.note)+"]":"")).join("، ")} | ${o.total} جنيه</span>
+      return `<div class="adm-item order-row"><div class="grow"><b>${+o.num||""}</b>${o.code?' <span style="color:var(--green)">'+esc(o.code)+"</span>":""} — ${esc(o.name)} <span dir="ltr">${esc(o.phone)}</span><br><span style="color:var(--muted);font-size:11.5px">${new Date(o.date).toLocaleString("ar-EG",{timeZone:"Africa/Cairo",day:"numeric",month:"long",hour:"numeric",minute:"2-digit"})} | يوم البيع: ${new Date(saleEffectiveDate("order",o)).toLocaleDateString("ar-EG")}${saleMoveEntry("order",o)?" | منقول من "+new Date(o.date).toLocaleDateString("ar-EG"):""}</span><br>
+      <span style="color:var(--muted);font-size:11.5px">${(o.lines||[]).map(l=>esc(l.name)+" × "+(+l.qty||0)+((l.extras&&l.extras.length)?" (+"+l.extras.map(esc).join("، ")+")":"")+(l.note?" ["+esc(l.note)+"]":"")).join("، ")} | ${o.total} جنيه</span>
       ${o.address?'<br><span style="color:var(--muted);font-size:11.5px">العنوان: '+esc(o.address)+"</span>":""}${cleanNotes?'<br><span style="color:var(--muted);font-size:11.5px">ملاحظات: '+esc(cleanNotes)+"</span>":""}</div>
       <select class="st" data-status-key="${encodeURIComponent(orderKey(o))}" onchange="setStatus('${encodeURIComponent(orderKey(o))}',this.value)" aria-label="حالة الطلب ${esc(o.code||o.num||"")}">${STATUSES.map(st=>`<option ${st===normalizeStatus(o.status)?"selected":""}>${st}</option>`).join("")}</select>
       <a class="mini" target="_blank" rel="noopener" href="${orderWaStatusLink(o)}">واتساب الحالة</a>
       <button class="mini" onclick="copyOrderWaLink('${encodeURIComponent(orderKey(o))}')">نسخ الرابط</button>${saleMoveHtml("order",o)}</div>`}).join(""):'<div class="empty">لسه مفيش طلبات</div>'}</div>
   <div class="adm-sec"><h3>⭐ آراء العملاء</h3>
-    ${reviews.length?reviews.map((r,i)=>`<div class="adm-item"><div class="grow"><b>${esc(r.name)}</b> ${"★".repeat(r.stars)}<br><span style="font-size:12.5px">${esc(r.text)}</span> ${r.ok?'<span class="status">منشور</span>':'<span class="status">بانتظار الموافقة</span>'}</div>
-    ${r.ok?"":`<button class="mini" onclick="reviews[${i}].ok=true;saveAll();renderReviews();renderAdmin();touchAdminState('reviews');sbSyncMenuSettings(false)">موافقة</button>`}
-    <button class="mini danger" onclick="reviews.splice(${i},1);saveAll();renderReviews();renderAdmin();touchAdminState('reviews');sbSyncMenuSettings(false)">حذف</button></div>`).join(""):'<div class="empty">مفيش آراء جديدة محتاجة موافقة — الآراء المنشورة في المينيو ثابتة، والتقييمات الجديدة بتوصلك واتساب</div>'}</div>
+    ${reviews.length?reviews.map((r,i)=>`<div class="adm-item"><div class="grow"><b>${esc(r.name)}</b> ${"★".repeat(Math.max(0,Math.min(5,Math.round(+r.stars)||0)))}<br><span style="font-size:12.5px">${esc(r.text)}</span> ${r.ok?'<span class="status">منشور</span>':'<span class="status">بانتظار الموافقة</span>'}</div>
+    ${r.ok?"":`<button class="mini" onclick="approveReview(${i})">موافقة</button>`}
+    <button class="mini danger" onclick="deleteReview(${i})">حذف</button></div>`).join(""):'<div class="empty">مفيش آراء جديدة محتاجة موافقة — الآراء المنشورة في المينيو ثابتة، والتقييمات الجديدة بتوصلك واتساب</div>'}</div>
   <div class="adm-sec"><h3>👥 الموظفين</h3>
-    ${staff.map((s,i)=>`<div class="adm-item"><div class="grow"><b>${esc(s.name)}</b> — ${esc(s.role||"موظف")}</div><button class="mini danger" onclick="staff.splice(${i},1);saveAll();renderAdmin();touchAdminState('staff')">حذف</button></div>`).join("")||'<div class="empty">مفيش موظفين</div>'}
+    ${staff.map((s,i)=>`<div class="adm-item"><div class="grow"><b>${esc(s.name)}</b> — ${esc(s.role||"موظف")}</div><button class="mini danger" onclick="deleteStaff(${i})">حذف</button></div>`).join("")||'<div class="empty">مفيش موظفين</div>'}
     <div class="row2" style="margin-top:8px"><input class="inp" id="stName" placeholder="الاسم"><input class="inp" id="stPin" type="password" placeholder="رقم سري" inputmode="numeric" autocomplete="new-password"></div>
     <input class="inp" id="stRole" placeholder="الدور (مثال: كاشير)" style="margin-top:8px">
     <button class="btn green full" onclick="addStaff()">إضافة موظف</button></div>
@@ -840,7 +871,7 @@ function renderAdminCore(){
     <button class="mini danger" onclick="lockAdmin()">تسجيل الخروج</button></div></div>`,true);
   openPos.forEach(id=>{const d=document.querySelector('.posBox[data-pos-id="'+id+'"]');if(d)d.open=true});
 }
-function saveSettings(){settings.name=$("sName").value.trim()||settings.name;settings.slogan=$("sSlogan").value.trim();settings.whatsapp=$("sWa").value.replace(/\D/g,"").slice(0,15)||settings.whatsapp;settings.address=$("sAddr").value.trim();saveAll();renderHero();sbSyncMenuSettings(false);toast("اتحفظت البيانات ✅")}
+function saveSettings(){const wa=normPhone($("sWa").value);if(!isEgyptianMobile(wa)){toast("اكتب رقم واتساب مصري صحيح");return}settings.name=$("sName").value.trim().slice(0,80)||settings.name;settings.slogan=$("sSlogan").value.trim().slice(0,120);settings.whatsapp=wa;settings.address=$("sAddr").value.trim().slice(0,300);saveAll();renderHero();sbSyncMenuSettings(false).then(ok=>toast(ok?"اتحفظت البيانات واتزامنت ✅":"اتحفظت البيانات على الجهاز، والمزامنة هتكمل لما النت يرجع"))}
 function saveHours(){settings.open=Math.min(23,Math.max(0,+$("sOpen").value||0));settings.close=Math.min(23,Math.max(0,+$("sClose").value||0));settings.prep=$("sPrep").value.trim();settings.ramadan=$("sRamadan").checked;settings.rOpen=Math.min(23,Math.max(0,+$("sROpen").value||0));settings.rClose=Math.min(23,Math.max(0,+$("sRClose").value||0));saveAll();renderHero();sbSyncMenuSettings(false);toast("اتحفظت المواعيد ✅")}
 function saveOffer(){settings.offer=$("sOffer").value.trim();settings.minOrder=+$("sMin").value||0;settings.zones=$("sZones").value;saveAll();renderHero();sbSyncMenuSettings(false);toast("اتحفظ ✅")}
 function clearOrders(){window.scrollTo({top:0});openSheet(`${xBtn}<h2>مسح الطلبات؟</h2><div class="sub">هيتمسح كل الطلبات المسجلة من الموقع والتطبيق وكل الأجهزة، ومش هترجع تاني. الطلبات الجديدة اللي توصل بعد المسح هتظهر عادي، ورقم الطلب الجاي هيبدأ من 1.</div><button class="btn full" style="background:#b3261e;color:#fff" onclick="doClearOrders()">أيوه، امسح الكل</button><button class="btn full" style="margin-top:8px" onclick="renderAdmin()">لأ، رجوع</button>`)}
@@ -849,7 +880,7 @@ async function doClearOrders(){
   clearedRemoteOrderIds=[...new Set([...clearedRemoteOrderIds,...orders.filter(o=>o.remoteId).map(o=>o.remoteId)])];
   store.set("clearedRemoteOrderIds",clearedRemoteOrderIds);
   orders=[];orderSeq=0;orderSeqDate=todayKey();
-  store.set("pendingRemoteOrders",[]);
+  store.set("pendingRemoteOrders",[]);store.set("pendingStatusUpdates",[]);store.set("customerOrders",[]);store.remove("lastOrder");
   lastRemoteOrderAt=clearedOrdersBefore;store.set("lastRemoteOrderAt",lastRemoteOrderAt);
   saveAll();renderAdmin();toast("اتمسحت الطلبات وبتتزامن ✅");
   const ok=await touchAdminState("clearedOrdersBefore");
@@ -870,7 +901,7 @@ async function flushPendingStatusUpdatesNow(){
   const rev={"جديد":"pending","تجهيز":"preparing","جاهز":"ready","تم التسليم":"completed","ملغي":"cancelled"};
   const left=[];
   for(const u of q){
-    const r=await sb("orders?id=eq."+encodeURIComponent(u.remoteId),"PATCH",{status:rev[normalizeStatus(u.status)]||"pending"},"return=minimal");
+    const r=await sb("orders?id=eq."+encodeURIComponent(u.remoteId),"PATCH",{status:rev[normalizeStatus(u.status)]||"pending"},"return=representation");
     if(r===null)left.push(u);
   }
   store.set("pendingStatusUpdates",left);
@@ -891,9 +922,12 @@ function setStatus(key,st){
     });
   }
 }
-async function addStaff(){const name=$("stName").value.trim(),pin=$("stPin").value.trim(),role=$("stRole").value.trim();if(!name||!/^[0-9]{4,8}$/.test(pin)){toast("اكتب الاسم ورقم سري 4-8 أرقام");return}staff.push({id:(crypto.randomUUID?crypto.randomUUID():"staff-"+Date.now()),name,pinHash:await hashPin(pin),role});saveAll();renderAdmin({resetForm:true});touchAdminState("staff");toast("اتضاف الموظف وبيتزامن ✅")}
+function deleteStaff(i){const x=staff[i];if(!x)return;staff.splice(i,1);if(x.id)staffDeletes[x.id]=new Date().toISOString();saveAll();renderAdmin();touchAdminState("staffDeletes");touchAdminState("staff")}
+function approveReview(i){const r=reviews[i];if(!r)return;r.ok=true;r.updatedAt=new Date().toISOString();saveAll();renderReviews();renderAdmin();touchAdminState("reviews");sbSyncMenuSettings(false)}
+function deleteReview(i){const r=reviews[i];if(!r)return;reviews.splice(i,1);if(r.id)reviewDeletes[r.id]=new Date().toISOString();saveAll();renderReviews();renderAdmin();touchAdminState("reviewDeletes");touchAdminState("reviews");sbSyncMenuSettings(false)}
+async function addStaff(){const name=$("stName").value.trim().slice(0,80),pin=$("stPin").value.trim(),role=$("stRole").value.trim().slice(0,80);if(!name||!/^[0-9]{4,8}$/.test(pin)){toast("اكتب الاسم ورقم سري 4-8 أرقام");return}if(staff.some(x=>normName(x.name)===normName(name))){toast("الموظف ده موجود أصلًا");return}const pinHash=await hashPin(pin);if(!pinHash){toast("ما قدرناش نحفظ الرقم السري بأمان على الجهاز ده");return}staff.push({id:(crypto.randomUUID?crypto.randomUUID():"staff-"+Date.now()),name,pinHash,role,updatedAt:new Date().toISOString()});saveAll();renderAdmin({resetForm:true});const ok=await touchAdminState("staff");toast(ok===null?"اتضاف الموظف على الجهاز، والمزامنة هتكمل لما النت يرجع":"اتضاف الموظف واتزامن ✅")}
 function refreshAdminItemImage(i){const src=itemImg(i);const t=$("admImg"+i.id);if(t){t.src=src;t.style.objectPosition=imgPos(i)}const pv=$("posPrev"+i.id);if(pv){pv.src=src;pv.style.objectPosition=imgPos(i)}}
-function uploadItemImage(id,input){const f=input.files[0];if(!f)return;const img=new Image();img.onload=()=>{const c=document.createElement("canvas");const scale=Math.min(1,520/img.width);c.width=img.width*scale;c.height=img.height*scale;c.getContext("2d").drawImage(img,0,0,c.width,c.height);const url=c.toDataURL("image/jpeg",.55);const i=itemById(id);if(i){i.img=url;i.customImg=true;i.customImgAt=new Date().toISOString();settings.imgVersion=String(Date.now());saveAll();renderGrid();refreshAdminItemImage(i);sbSyncMenuSettings(false);toast("اتحفظت الصورة ✅")}URL.revokeObjectURL(img.src)};img.src=URL.createObjectURL(f);input.value=""}
+function uploadItemImage(id,input){const f=input.files[0];if(!f)return;if(!/^image\//.test(f.type)||f.size>15000000){toast("اختار صورة صحيحة أقل من 15MB");input.value="";return}const img=new Image();img.onerror=()=>{toast("ما قدرناش نقرأ الصورة دي");URL.revokeObjectURL(img.src)};img.onload=()=>{const c=document.createElement("canvas");const scale=Math.min(1,520/img.width);c.width=img.width*scale;c.height=img.height*scale;c.getContext("2d").drawImage(img,0,0,c.width,c.height);const url=c.toDataURL("image/jpeg",.55);const i=itemById(id);if(i){i.img=url;i.customImg=true;i.customImgAt=new Date().toISOString();settings.imgVersion=String(Date.now());saveAll();renderGrid();refreshAdminItemImage(i);sbSyncMenuSettings(false);toast("اتحفظت الصورة ✅")}URL.revokeObjectURL(img.src)};img.src=URL.createObjectURL(f);input.value=""}
 function removeItemImage(id){if(!confirm("متأكد إنك عايز تحذف صورة الصنف وترجع للصورة الأصلية؟"))return;const i=itemById(id),d=i?(defaultByName(i.name)||defaultById(id)):null;if(i){i.img=d?d.img:"";i.customImg=false;delete i.customImgAt;settings.imgVersion=String(Date.now());saveAll();renderGrid();refreshAdminItemImage(i);sbSyncMenuSettings(false);toast("اتحذفت الصورة")}}
 function setImgPos(id,axis,v){const i=itemById(id);if(!i)return;if(axis==="x")i.posX=+v;else i.posY=+v;const img=$("posPrev"+id);if(img)img.style.objectPosition=imgPos(i);const lab=$(axis==="x"?"posX"+id:"posY"+id);if(lab)lab.textContent=v+"%";const t=$("admImg"+id);if(t)t.style.objectPosition=imgPos(i);renderGrid()}
 function saveImgPos(){saveAll();sbSyncMenuSettings(false);toast("اتحفظ موضع الصورة واتزامن ✅")}
@@ -902,24 +936,28 @@ function resetImgPos(id){const i=itemById(id);if(i){i.posX=50;i.posY=50;saveAll(
 /* مزامنة بيانات الإدارة الخاصة بين التطبيق والموقع (admin_state):
    موظفون (الرقم السري مهشّم)، تقييمات، وخطوط أساس الزيارات والمخزون.
    ما بتظهرش للعميل؛ التقييمات المعتمدة بس بتروح للعميل عبر الإعدادات. */
-async function hashPin(pin){try{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("dodo-staff:"+pin));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}catch(e){return ""}}
+async function hashPin(pin){try{if(!crypto.subtle||!crypto.getRandomValues)return "";const salt=crypto.getRandomValues(new Uint8Array(16));const key=await crypto.subtle.importKey("raw",new TextEncoder().encode("dodo-staff:"+pin),"PBKDF2",false,["deriveBits"]);const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations:120000,hash:"SHA-256"},key,256);const hex=a=>[...new Uint8Array(a)].map(x=>x.toString(16).padStart(2,"0")).join("");return "pbkdf2$120000$"+hex(salt)+"$"+hex(bits)}catch(e){return ""}}
+async function wrapLegacyPinHash(old){try{if(!crypto.subtle||!crypto.getRandomValues||!/^[a-f0-9]{64}$/i.test(old||""))return old||"";const salt=crypto.getRandomValues(new Uint8Array(16));const key=await crypto.subtle.importKey("raw",new TextEncoder().encode("dodo-staff-legacy:"+old),"PBKDF2",false,["deriveBits"]);const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations:120000,hash:"SHA-256"},key,256);const hex=a=>[...new Uint8Array(a)].map(x=>x.toString(16).padStart(2,"0")).join("");return "pbkdf2-legacy$120000$"+hex(salt)+"$"+hex(bits)}catch(e){return old||""}}
 let adminStateAt=store.get("adminStateAt",{})||{};
 function adminStateValue(k){
-  if(k==="staff")return staff.map(s=>({id:s.id||"",name:s.name,role:s.role||"",pinHash:s.pinHash||""}));
+  if(k==="staff")return staff.map(s=>({id:s.id||"",name:s.name,role:s.role||"",pinHash:s.pinHash||"",updatedAt:s.updatedAt||""}));
   if(k==="reviews")return reviews;
   if(k==="visitsBaseline")return {value:visitsBaseline};
   if(k==="inventoryBaselineAt")return {value:inventoryBaselineAt};
   if(k==="costDeletes")return costDeletes;
   if(k==="clearedOrdersBefore")return {value:clearedOrdersBefore};
   if(k==="saleDateMoves")return saleDateMoves;
+  if(k==="stockClaims")return stockClaims;
+  if(k==="staffDeletes")return staffDeletes;
+  if(k==="reviewDeletes")return reviewDeletes;
   return null;
 }
 async function touchAdminState(k){if(!adminUnlocked)return null;
   adminStateAt[k]=new Date().toISOString();store.set("adminStateAt",adminStateAt);
-  if(k==="staff"){let migrated=false;for(const s of staff){if(s.pin&&!s.pinHash){s.pinHash=await hashPin(s.pin);migrated=true}if(s.pin){delete s.pin;migrated=true}if(!s.id){s.id=crypto.randomUUID?crypto.randomUUID():"staff-"+Date.now()+"-"+Math.random().toString(16).slice(2);migrated=true}}if(migrated)saveAll()}
+  if(k==="staff"){let migrated=false;for(const s of staff){if(s.pin&&!s.pinHash){s.pinHash=await hashPin(s.pin);migrated=true}if(s.pin){delete s.pin;migrated=true}if(/^[a-f0-9]{64}$/i.test(s.pinHash||"")){s.pinHash=await wrapLegacyPinHash(s.pinHash);migrated=true}if(!s.id){s.id=crypto.randomUUID?crypto.randomUUID():"staff-"+Date.now()+"-"+Math.random().toString(16).slice(2);migrated=true}if(!s.updatedAt){s.updatedAt=new Date().toISOString();migrated=true}}if(migrated)saveAll()}
   return await sb("admin_state?on_conflict=key","POST",{key:k,value:adminStateValue(k),updated_at:adminStateAt[k]},"resolution=merge-duplicates,return=minimal");
 }
-async function sbSyncAdminState(){if(!adminUnlocked)return false;
+async function sbSyncAdminState(){if(!adminUnlocked)return false;let stateOk=true;const touch=async k=>{const r=await touch(k);if(r===null)stateOk=false;return r};
   const rows=await sb("admin_state?select=key,value,updated_at&limit=100");
   if(!Array.isArray(rows))return false;
   const remote=Object.fromEntries(rows.map(r=>[r.key,r]));
@@ -929,9 +967,9 @@ async function sbSyncAdminState(){if(!adminUnlocked)return false;
   if(rc&&rc.value&&rc.value.value){
     const remoteCut=String(rc.value.value);
     if(remoteCut>clearedOrdersBefore){clearedOrdersBefore=remoteCut;store.set("clearedOrdersBefore",clearedOrdersBefore);if(applyClearedOrders())changed=true}
-    else if(clearedOrdersBefore>remoteCut)await touchAdminState("clearedOrdersBefore");
+    else if(clearedOrdersBefore>remoteCut)await touch("clearedOrdersBefore");
   }else if(clearedOrdersBefore){
-    await touchAdminState("clearedOrdersBefore");
+    await touch("clearedOrdersBefore");
   }
   /* حذف التكاليف: دمج لكل مفتاح بالأحدث بدل استبدال الكل */
   const rd=remote.costDeletes;
@@ -944,9 +982,9 @@ async function sbSyncAdminState(){if(!adminUnlocked)return false;
       if(!rd.value[k]||at>String(rd.value[k]))lNewer=true;
     }
     if(dChanged){store.set("costDeletes",costDeletes);changed=true;sbSyncCosts()}
-    if(lNewer)await touchAdminState("costDeletes");
+    if(lNewer)await touch("costDeletes");
   }else if(Object.keys(costDeletes).length){
-    await touchAdminState("costDeletes");
+    await touch("costDeletes");
   }
   /* نقل المبيعات لأيام تانية: دمج كل بيعة لوحدها بالأحدث، فلا نقل يضيع ولا بيعة تتكرر */
   const rm=remote.saleDateMoves;
@@ -962,11 +1000,38 @@ async function sbSyncAdminState(){if(!adminUnlocked)return false;
       if(!r||String(e.at||"")>String(r.at||""))mNewer=true;
     }
     if(mChanged){store.set("saleDateMoves",saleDateMoves);changed=true}
-    if(mNewer)await touchAdminState("saleDateMoves");
+    if(mNewer)await touch("saleDateMoves");
   }else if(Object.keys(saleDateMoves).length){
-    await touchAdminState("saleDateMoves");
+    await touch("saleDateMoves");
   }
-  for(const k of ["staff","reviews","visitsBaseline","inventoryBaselineAt"]){
+  const rsc=remote.stockClaims;
+  if(rsc&&rsc.value&&typeof rsc.value==="object"&&!Array.isArray(rsc.value)){
+    let scChanged=false,scNewer=false;
+    for(const [k,e] of Object.entries(rsc.value)){if(!e||typeof e!=="object")continue;const local=stockClaims[k];if(!local||String(e.at||"")>String(local.at||"")){stockClaims[k]=e;scChanged=true}}
+    for(const [k,e] of Object.entries(stockClaims)){const r=rsc.value[k];if(!r||String(e.at||"")>String(r.at||""))scNewer=true}
+    if(scChanged){store.set("stockClaims",stockClaims);changed=true;orders.forEach(o=>{const key=o.remoteId||o.code||"";const claim=key?stockClaims[key]:null;if(claim&&claim.state==="deducted"&&!o.stockApplied){o.stockApplied=true;o.stockDeducted=true;o.stockWasApplied=true;o.stockDeductedMap=claim.map||{}}});store.set("orders",orders)}
+    if(scNewer)await touch("stockClaims");
+  }else if(Object.keys(stockClaims).length)await touch("stockClaims");
+  for(const [key,listName,sanitizer,deletesName] of [["staff","staff",sanitizeStaffMember,"staffDeletes"],["reviews","reviews",sanitizeReview,"reviewDeletes"]]){
+    const r=remote[key],rd=remote[deletesName];
+    let deletes=deletesName==="staffDeletes"?staffDeletes:reviewDeletes;
+    let dChanged=false,dNewer=false;
+    if(rd&&rd.value&&typeof rd.value==="object"){for(const [id,at] of Object.entries(rd.value)){if(!deletes[id]||String(at)>deletes[id]){deletes[id]=String(at);dChanged=true}}for(const [id,at] of Object.entries(deletes)){if(!rd.value[id]||at>String(rd.value[id]))dNewer=true}}
+    else if(Object.keys(deletes).length)dNewer=true;
+    let list=(listName==="staff"?staff:reviews).map(sanitizer).filter(Boolean);
+    const byId=new Map(list.map(x=>[x.id,x]));let lChanged=false,lNewer=false;
+    if(r&&Array.isArray(r.value)){for(const raw of r.value){const x=sanitizer(raw);if(!x)continue;const local=byId.get(x.id);if(!local||String(x.updatedAt||r.updated_at||"")>String(local.updatedAt||"")){byId.set(x.id,x);lChanged=true}}for(const x of byId.values()){const remoteItem=r.value.find(y=>String(y.id||"")===x.id);if(!remoteItem||String(x.updatedAt||"")>String(remoteItem.updatedAt||""))lNewer=true}}
+    else if(byId.size)lNewer=true;
+    for(const [id,at] of Object.entries(deletes)){const x=byId.get(id);if(x&&String(at)>=String(x.updatedAt||"")){byId.delete(id);lChanged=true}}
+    list=[...byId.values()];
+    if(listName==="staff")staff=list;else reviews=list;
+    if(deletesName==="staffDeletes")staffDeletes=deletes;else reviewDeletes=deletes;
+    if(dChanged||lChanged){changed=true;saveAll()}
+    if(dNewer)await touch(deletesName);
+    if(lNewer)await touch(key);
+    adminStateAt[key]=new Date().toISOString();store.set("adminStateAt",adminStateAt);
+  }
+  for(const k of ["visitsBaseline","inventoryBaselineAt"]){
     const r=remote[k],localAt=adminStateAt[k]||"";
     const localVal=adminStateValue(k);
     const localHas=k==="staff"||k==="reviews"?(Array.isArray(localVal)&&localVal.length>0):!!(localVal&&localVal.value);
@@ -977,13 +1042,13 @@ async function sbSyncAdminState(){if(!adminUnlocked)return false;
       else if(k==="inventoryBaselineAt"&&r.value&&r.value.value){inventoryBaselineAt=r.value.value;store.set("inventoryBaselineAt",inventoryBaselineAt);changed=true}
       adminStateAt[k]=r.updated_at;store.set("adminStateAt",adminStateAt);
     }else if(localHas&&(!r||localAt>String(r.updated_at))){
-      await touchAdminState(k);
+      await touch(k);
     }else if(localHas&&!localAt){
-      await touchAdminState(k);
+      await touch(k);
     }
   }
   if(changed){saveAll();renderReviews();if(adminUnlocked)renderAdmin()}
-  return true;
+  return stateOk;
 }
 /* ===== تكلفة المنتج والربح (داخلي فقط) ===== */
 const fmtMoney=n=>{const v=Math.round((+n||0)*100)/100;return Number.isInteger(v)?String(v):v.toFixed(2).replace(/0+$/,"").replace(/\.$/,"")};
@@ -1002,14 +1067,15 @@ function commitCost(id,v){if(_costTimers[id]){clearTimeout(_costTimers[id]);dele
 function setCost(id,v){const i=itemById(id);if(!i)return;const k=normName(i.name)+"|"+(i.category||"");
   itemCostAt[k]=new Date().toISOString();
   if(v===""||v==null||!Number.isFinite(+v)){delete itemCosts[k];costDeletes[k]=itemCostAt[k]}else{itemCosts[k]=Math.max(0,+v);delete costDeletes[k]}
-  saveAll();const el=$("profit"+id);if(el)el.innerHTML=profitHtml(i);refreshProfitStats();sbPushCost(k);toast("اتحفظت التكلفة وبتتزامن ✅")}
+  saveAll();const el=$("profit"+id);if(el)el.innerHTML=profitHtml(i);refreshProfitStats();sbPushCost(k).then(ok=>toast(ok?"اتحفظت التكلفة واتزامنت ✅":"اتحفظت التكلفة على الجهاز، والمزامنة هتكمل لما النت يرجع"))}
 /* مزامنة التكاليف بين التطبيق والموقع: جدول item_costs في Supabase،
    ما بيظهرش للعميل في المينيو. الدمج: المحلي والبعيد يتحدوا،
    والمحلي المدخل على الجهاز ده يكسب عند التعارض ويترفع. */
-async function sbPushCost(k){if(!adminUnlocked)return;
+async function sbPushCost(k){if(!adminUnlocked)return false;
   const c=itemCosts[k];const parts=k.split("|");
-  if(c==null){await sb("item_costs?cost_key=eq."+encodeURIComponent(k),"DELETE",null,"return=minimal");touchAdminState("costDeletes");return}
-  await sb("item_costs?on_conflict=cost_key","POST",{cost_key:k,item_name:parts[0]||k,category:parts.slice(1).join("|"),cost:+c,updated_at:itemCostAt[k]||new Date().toISOString()},"resolution=merge-duplicates,return=minimal");
+  if(c==null){const r=await sb("item_costs?cost_key=eq."+encodeURIComponent(k),"DELETE",null,"return=representation");const t=await touchAdminState("costDeletes");return r!==null&&t!==null}
+  const r=await sb("item_costs?on_conflict=cost_key","POST",{cost_key:k,item_name:parts[0]||k,category:parts.slice(1).join("|"),cost:+c,updated_at:itemCostAt[k]||new Date().toISOString()},"resolution=merge-duplicates,return=minimal");
+  return r!==null;
 }
 let _costsSyncing=null;
 async function sbSyncCosts(){if(!adminUnlocked)return false;
@@ -1073,8 +1139,8 @@ async function sbSyncCosts(){if(!adminUnlocked)return false;
 }
 function profitCalc(inPeriod){let profit=0,sales=0;const missing=new Set();
   orders.filter(o=>!isCancelledStatus(o.status)&&inPeriod(saleEffectiveDate("order",o))).forEach(o=>{sales++;(o.lines||[]).forEach(l=>{
-    const qty=+l.qty||0,c=costOf(l.name);let extraCost=0,extraMissing=false;
-    (l.extras||[]).forEach(x=>{const ec=costOf(x);if(ec==null){missing.add(x);extraMissing=true}else extraCost+=ec*qty});
+    const qty=+l.qty||0,c=costOf(l.name,l.category);let extraCost=0,extraMissing=false;
+    (l.extras||[]).forEach(x=>{const ec=costOf(x,"الإضافات");if(ec==null){missing.add(x);extraMissing=true}else extraCost+=ec*qty});
     if(c==null){missing.add(l.name);return}
     if(extraMissing)return;
     profit+=(+l.total||(+l.price||0)*qty)-c*qty-extraCost;})});
@@ -1097,36 +1163,70 @@ function refreshProfitStats(){const s=profitStats();
   if(a){a.textContent=fmtMoney(s.today.profit);a.style.color=s.today.profit<0?"#c0392b":"var(--green)"}
   if(b){b.textContent=fmtMoney(s.month.profit);b.style.color=s.month.profit<0?"#c0392b":"var(--green)"}
   if(c)c.textContent=s.noCost}
-function setPrice(id,v){const i=itemById(id);if(i){if(!(+v>0)){toast("السعر لازم يكون أكبر من صفر");renderAdmin();return}i.price=+v;saveAll();renderGrid();const el=$("profit"+id);if(el)el.innerHTML=profitHtml(i);refreshProfitStats();sbSyncMenuSettings(false)}}
-function setAvail(id,v){const i=itemById(id);if(i){i.available=v;saveAll();renderGrid();sbSyncMenuSettings(false)}}
+function setPrice(id,v){const i=itemById(id);if(i){if(!(+v>0)||+v>1000000){toast("السعر لازم يكون أكبر من صفر");renderAdmin();return}i.price=+v;saveAll();renderGrid();const el=$("profit"+id);if(el)el.innerHTML=profitHtml(i);refreshProfitStats();sbSyncMenuSettings(false)}}
+function setAvail(id,v){const i=itemById(id);if(i){i.available=v;i.stockAutoOff=false;saveAll();renderGrid();sbSyncMenuSettings(false)}}
 function setDesc(id,v){const i=itemById(id);if(!i)return;i.description=String(v||"").trim().slice(0,300);saveAll();sbSyncMenuSettings(false);toast("اتحفظ الوصف وبيتزامن ✅")}
 function setCat(id,v){const i=itemById(id);if(!i||!CATS.includes(v))return;i.category=v;fixCategories(items);saveAll();renderGrid();renderAdmin();sbSyncMenuSettings(false);toast("اتنقل الصنف لقسم "+v+" وبيتزامن ✅")}
 async function deleteItem(id){
   const i=itemById(id);if(!i)return;
   if(!confirm("متأكد إنك عايز تحذف صنف «"+i.name+"» نهائيًا من المينيو؟"))return;
-  const r=await sb("menu_items?id=eq."+sbUuid(id),"DELETE",null,"return=minimal");
-  if(r===null){toast("الحذف ما تمش — الاتصال أو الصلاحيات رفضت، الصنف زي ما هو");return}
+  const r=await sb("menu_items?id=eq."+sbUuid(id),"DELETE",null,"return=representation");
+  if(!Array.isArray(r)||!r.length){toast("الحذف ما تمش — الاتصال أو الصلاحيات رفضت، الصنف زي ما هو");return}
   items=items.filter(x=>x.id!==id);cart=cart.filter(l=>l.id!==id);
   if(sbBaselineItems)sbBaselineItems.delete(id);
   saveAll();renderGrid();renderAdmin();toast("اتحذف الصنف من المينيو ✅");
 }
-function addItem(){const name=$("newName").value.trim(),price=+$("newPrice").value,category=$("newCat").value,desc=($("newDesc")?.value||"").trim().slice(0,300);
-  if(!name||!(price>0)){toast("اكتب اسم الصنف وسعر أكبر من صفر");return}
+function addItem(){const name=$("newName").value.trim().slice(0,120),price=+$("newPrice").value,category=$("newCat").value,desc=($("newDesc")?.value||"").trim().slice(0,300);
+  if(!name||!(price>0)||price>1000000||!CATS.includes(category)){toast("اكتب اسم الصنف وسعر صحيح وقسم صحيح");return}
   if(items.some(i=>normName(i.name)===normName(name)&&i.category===category)){toast("الصنف ده موجود في نفس القسم");return}
   const id=Math.max(0,...items.map(i=>i.id))+1;
   items.push({id,name,price,category,description:desc||(name+" من مطبخ دودو، يتحضر طازة بعد الطلب."),available:true,tags:["new"],img:LOGO});
   saveAll();renderGrid();renderAdmin({resetForm:true});sbSyncMenuSettings(false);toast("اتضاف الصنف وبيتزامن ✅")}
 function exportBackup(){
-  const data={app:"matbakh-dodo",backupVersion:1,exportedAt:new Date().toISOString(),settings,items,orders,reviews,staff,visits,orderSeq,orderSeqDate,inventory,manualSales,deletedSaleIds,saleDateMoves,inventoryBaselineAt,itemCosts};
+  const data={app:"matbakh-dodo",backupVersion:2,exportedAt:new Date().toISOString(),settings,items,orders,reviews,staff,staffDeletes,reviewDeletes,visits,visitsBaseline,visitsRemote,orderSeq,orderSeqDate,inventory,manualSales,deletedSaleIds,saleDateMoves,inventoryBaselineAt,itemCosts,itemCostAt,costDeletes,stockClaims,clearedOrdersBefore,clearedRemoteOrderIds,adminStateAt,pendingRemoteOrders:store.get("pendingRemoteOrders",[]),pendingStatusUpdates:store.get("pendingStatusUpdates",[]),pendingMenuSync:store.get("pendingMenuSync",null)};
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
-  a.download="matbakh-dodo-backup.json";a.click();URL.revokeObjectURL(a.href);toast("نزلت النسخة الاحتياطية ✅");
+  a.download="matbakh-dodo-backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast("نزلت النسخة الاحتياطية ✅ — الملف فيه بيانات طلبات، احفظه في مكان آمن");
 }
 function importBackup(input){
   const f=input.files[0];if(!f)return;
-  f.text().then(t=>{try{const d=JSON.parse(t);const valid=d&&typeof d==="object"&&d.settings&&typeof d.settings==="object"&&Array.isArray(d.items)&&d.items.length&&d.items.every(x=>x&&typeof x.name==="string"&&x.name.trim()&&+x.price>0&&typeof x.category==="string")&&(d.app==="matbakh-dodo"||d.settings.whatsapp||d.settings.zones);if(!valid){toast("الملف ده مش نسخة احتياطية صحيحة لمطبخ دودو");input.value="";return}if(!confirm("استرجاع النسخة هيكتب فوق البيانات الحالية ("+d.items.length+" صنف). متأكد؟")){input.value="";return}
-    settings=Object.assign({},DEF_SETTINGS,d.settings||{});delete settings.cash;if(!d.settings||d.settings.zonesVersion!==2){settings.zones=DEF_SETTINGS.zones;settings.zonesVersion=2}items=d.items||items;items.forEach(i=>{const dd=defaultByName(i.name);if(dd)i.id=dd.id;i.img=itemImg(i);i.customImg=freshCustom(i.img,i.customImgAt)});orders=d.orders||[];
-    reviews=d.reviews||[];staff=d.staff||[];inventory=d.inventory||{};itemCosts=Object.assign({},itemCosts||{},d.itemCosts||{});manualSales=d.manualSales||[];deletedSaleIds=d.deletedSaleIds||[];if(d.saleDateMoves&&typeof d.saleDateMoves==="object")for(const [k,e] of Object.entries(d.saleDateMoves)){if(e&&(!saleDateMoves[k]||String(e.at||"")>String(saleDateMoves[k].at||"")))saleDateMoves[k]=e}if(d.inventoryBaselineAt)inventoryBaselineAt=d.inventoryBaselineAt;visits=d.visits||0;orderSeq=d.orderSeq||0;orderSeqDate=d.orderSeqDate||"";resetOrderSeqIfNewDay();customer=clearedCustomer();store.remove("customer");
-    saveAll();renderHero();renderGrid();renderReviews();renderAdmin();sbSyncMenuSettings(true);sbSyncInventorySales();sbSyncCosts();touchAdminState("staff");touchAdminState("reviews");touchAdminState("visitsBaseline");touchAdminState("inventoryBaselineAt");touchAdminState("saleDateMoves");toast("اتسترجعت النسخة وبتتزامن ✅");
+  if(f.size>20000000){toast("ملف النسخة كبير زيادة عن اللازم");input.value="";return}
+  f.text().then(async t=>{try{
+    const d=JSON.parse(t);
+    const isObj=x=>x&&typeof x==="object"&&!Array.isArray(x);
+    const valid=d&&isObj(d)&&d.app==="matbakh-dodo"&&isObj(d.settings)&&Array.isArray(d.items)&&d.items.length&&d.items.every(x=>isObj(x)&&typeof x.name==="string"&&x.name.trim()&&+x.price>0&&typeof x.category==="string")&&(!d.orders||Array.isArray(d.orders))&&(!d.staff||Array.isArray(d.staff))&&(!d.reviews||Array.isArray(d.reviews))&&(!d.manualSales||Array.isArray(d.manualSales))&&(!d.inventory||isObj(d.inventory))&&(!d.itemCosts||isObj(d.itemCosts));
+    if(!valid){toast("الملف ده مش نسخة احتياطية صحيحة لمطبخ دودو");input.value="";return}
+    if(!confirm("استرجاع النسخة هيكتب فوق البيانات الحالية ("+d.items.length+" صنف) ويزامنها. متأكد؟")){input.value="";return}
+    const now=new Date().toISOString();
+    settings=Object.assign({},DEF_SETTINGS,d.settings||{});delete settings.cash;
+    settings.name=String(settings.name||"مطبخ دودو").slice(0,80);settings.slogan=String(settings.slogan||"").slice(0,120);settings.whatsapp=String(settings.whatsapp||"").replace(/\D/g,"").slice(0,15);settings.address=String(settings.address||"").slice(0,300);
+    if(!d.settings||d.settings.zonesVersion!==2){settings.zones=DEF_SETTINGS.zones;settings.zonesVersion=2}
+    const seenItemIds=new Set();
+    items=d.items.map((x,idx)=>{let id=Number.isInteger(+x.id)&&+x.id>0?+x.id:idx+1;if(seenItemIds.has(id))id=1000+idx;seenItemIds.add(id);const item={id,name:String(x.name).trim().slice(0,120),price:Math.min(1000000,+x.price||0),category:String(x.category).slice(0,80),description:String(x.description||"").slice(0,300),available:x.available!==false,tags:Array.isArray(x.tags)?x.tags.filter(t=>["popular","new"].includes(t)):[],img:String(x.img||""),customImg:!!x.customImg,customImgAt:x.customImgAt,posX:x.posX,posY:x.posY,stockAutoOff:!!x.stockAutoOff};item.img=itemImg(item);item.customImg=freshCustom(item.img,item.customImgAt);return item});
+    orders=(d.orders||[]).map(sanitizeStoredOrder).filter(Boolean);
+    reviews=(d.reviews||[]).map(sanitizeReview).filter(Boolean).map(r=>({...r,updatedAt:now}));
+    staff=(d.staff||[]).map(sanitizeStaffMember).filter(Boolean).map(x=>({...x,updatedAt:now}));
+    staffDeletes=isObj(d.staffDeletes)?d.staffDeletes:{};reviewDeletes=isObj(d.reviewDeletes)?d.reviewDeletes:{};
+    inventory=isObj(d.inventory)?Object.fromEntries(Object.entries(d.inventory).map(([id,v])=>[id,{qty:v&&v.qty!=null?Math.max(0,+v.qty||0):null,min:Math.max(0,+v?.min||0),unit:STOCK_UNITS.includes(v?.unit)?v.unit:"قطعة",updatedAt:now}])):{};
+    manualSales=(d.manualSales||[]).map(sanitizeManualSale).filter(Boolean);
+    deletedSaleIds=Array.isArray(d.deletedSaleIds)?d.deletedSaleIds.map(String):[];
+    saleDateMoves=isObj(d.saleDateMoves)?d.saleDateMoves:{};
+    stockClaims=isObj(d.stockClaims)?d.stockClaims:{};
+    itemCosts=isObj(d.itemCosts)?Object.fromEntries(Object.entries(d.itemCosts).filter(([,v])=>Number.isFinite(+v)).map(([k,v])=>[k,Math.max(0,+v)])):{};
+    itemCostAt=Object.fromEntries(Object.keys(itemCosts).map(k=>[k,now]));
+    costDeletes=isObj(d.costDeletes)?d.costDeletes:{};
+    clearedOrdersBefore=String(d.clearedOrdersBefore||"");clearedRemoteOrderIds=Array.isArray(d.clearedRemoteOrderIds)?d.clearedRemoteOrderIds.map(String):[];
+    visitsBaseline=Math.max(0,+d.visitsBaseline||0);visitsRemote=d.visitsRemote==null?null:Math.max(0,+d.visitsRemote||0);
+    inventoryBaselineAt=d.inventoryBaselineAt||now;visits=Math.max(0,+d.visits||0);orderSeq=Math.max(0,+d.orderSeq||0);orderSeqDate=d.orderSeqDate||"";resetOrderSeqIfNewDay();
+    adminStateAt=isObj(d.adminStateAt)?d.adminStateAt:{};
+    store.set("pendingRemoteOrders",Array.isArray(d.pendingRemoteOrders)?d.pendingRemoteOrders.slice(-20):[]);
+    store.set("pendingStatusUpdates",Array.isArray(d.pendingStatusUpdates)?d.pendingStatusUpdates.slice(-50):[]);
+    if(d.pendingMenuSync)store.set("pendingMenuSync",d.pendingMenuSync);else store.remove("pendingMenuSync");
+    store.set("clearedOrdersBefore",clearedOrdersBefore);store.set("clearedRemoteOrderIds",clearedRemoteOrderIds);store.set("visitsBaseline",visitsBaseline);store.set("visitsRemote",visitsRemote);store.set("adminStateAt",adminStateAt);
+    customer=clearedCustomer();store.remove("customer");
+    sbBaselineItems=null;sbBaselineSettings="";
+    saveAll();renderHero();renderGrid();renderReviews();renderAdmin();
+    const results=await Promise.all([sbSyncMenuSettings(false),sbSyncInventorySales(),sbSyncCosts(),touchAdminState("staff"),touchAdminState("staffDeletes"),touchAdminState("reviews"),touchAdminState("reviewDeletes"),touchAdminState("visitsBaseline"),touchAdminState("inventoryBaselineAt"),touchAdminState("saleDateMoves"),touchAdminState("stockClaims"),touchAdminState("clearedOrdersBefore")]);
+    toast(results.every(r=>r!==null&&r!==false)?"اتسترجعت النسخة واتزامنت ✅":"اتسترجعت النسخة على الجهاز، وبعض المزامنة هتكمل لما النت يرجع");
   }catch(e){toast("الملف ده مش نسخة صحيحة");input.value=""}});
 }
 window.__dodoRenderAdmin=renderAdmin;
@@ -1138,7 +1238,7 @@ renderCats();
 openAdmin();
 pollNewOrders();
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)pollNewOrders()});
-addEventListener("online",()=>{pollNewOrders();retryPendingOrders();flushPendingStatusUpdates();toast("رجع النت ✅")});
+addEventListener("online",()=>{pollNewOrders();retryPendingOrders();flushPendingStatusUpdates();if(adminUnlocked){sbSyncMenuSettings(false);sbSyncInventorySales();sbSyncCosts();sbSyncAdminState()}toast("رجع النت ✅")});
 addEventListener("offline",()=>toast("النت قطع — التعديلات هتتحفظ على الجهاز وتتزامن لما يرجع"));
 retryPendingOrders();
 renderGrid();sbLoad().catch(()=>{menuFirstLoadDone=true;renderGrid()})

@@ -304,7 +304,7 @@ body.cart-open .reminder{bottom:calc(176px + env(safe-area-inset-bottom))!import
 .coConfirmWrap{background:#fdf6df!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 </style>
 
-<link rel="stylesheet" href="shared.css?v=20270101q">
+<link rel="stylesheet" href="shared.css?v=20270101r">
 <link rel="preload" as="image" href="img/item-1.svg?v=20270101q" fetchpriority="high">
 <link rel="preload" as="image" href="img/item-2.svg?v=20270101q" fetchpriority="high">
 <link rel="preload" as="image" href="img/item-3.svg?v=20270101q" fetchpriority="high">
@@ -432,7 +432,7 @@ body.cart-open .reminder{bottom:calc(176px + env(safe-area-inset-bottom))!import
 <button id="toTop" aria-label="ارجع لفوق" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button><div class="cartbar" id="cartBar" aria-live="polite"><span id="cartBarTxt"></span><button class="go" id="btnCartBar">إتمام الطلب ←</button></div>
 <div class="overlay" id="overlay"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast"><span id="toastTxt"></span></div>
-<script src="shared.js?v=20270101q" defer></script>
+<script src="shared.js?v=20270101r" defer></script>
 <script>
 window.addEventListener("DOMContentLoaded",()=>{
 function openAdmin(){location.href="admin.html"}
@@ -461,7 +461,7 @@ initCommonPage();
     try{
       await sbLoad();
       renderCats();renderCartBar();
-      if(overlayOpen){if(sheet)sheet.scrollTop=sheetY;if($("totals"))renderTotals();if(typeof updateDetailBtn==="function")updateDetailBtn()}
+      if(overlayOpen){if($("cartLines"))renderCartLines();if(sheet)sheet.scrollTop=sheetY;if($("totals"))renderTotals();if(typeof updateDetailBtn==="function")updateDetailBtn()}
       else if(Math.abs(window.scrollY-y)>2)window.scrollTo(0,y);
     }catch(e){}
     refreshing=false;
@@ -473,23 +473,22 @@ initCommonPage();
     if(data.table==="menu_items"){
       const r=data.record||{},old=data.old_record||{};
       if(data.type==="DELETE"){
-        const byName=old.name?defaultByName(old.name,old.category):null;
-        const id=byName?byName.id:old.sort_order;
-        items=items.filter(i=>i.id!==id);
+        const uuidSort=String(old.id||"").match(/8000-(\d{12})$/);
+        const id=(Number.isInteger(+old.sort_order)&&+old.sort_order>0)?+old.sort_order:(uuidSort?+uuidSort[1]:((old.name?defaultByName(old.name,old.category):null)||{}).id);
+        items=items.filter(i=>i.id!==id);cart=cart.filter(l=>l.id!==id);saveAll();
       }else{
         if(!r.name)return false;
         if(r.image_url&&String(r.image_url).length>900000)return false;
-        const byName=defaultByName(r.name,r.category);
-        const id=byName?byName.id:((r.sort_order>=1&&r.sort_order<=999)?r.sort_order:1000+items.length);
+        const id=(Number.isInteger(+r.sort_order)&&+r.sort_order>=1&&+r.sort_order<=999)?+r.sort_order:(((defaultByName(r.name,r.category)||{}).id)||1000+items.length);
         const stamped=parseStamped(r.image_url);const defImg=(defaultByName(r.name,r.category)||{}).img||"";
         const remoteCustom=freshCustom(stamped.img,stamped.at)?[stamped.img,stamped.at]:(stamped.img&&stamped.img.startsWith("data:")&&stamped.img!==defImg?[stamped.img,new Date(IMG_EPOCH+1000).toISOString()]:null);
         const ex=itemById(id);
         const customPair=remoteCustom||(ex&&freshCustom(ex.img,ex.customImgAt)?[ex.img,ex.customImgAt]:null);
-        const next={id,name:r.name,price:Math.max(0,+r.price||0),category:r.category,description:r.description||"",available:r.is_available!==false,
+        const next={id,name:String(r.name).slice(0,120),price:Math.min(1000000,Math.max(0,+r.price||0)),category:String(r.category||"").slice(0,80),description:String(r.description||"").slice(0,300),available:r.is_available!==false,
           tags:[...(POPULAR.includes(id)?["popular"]:[]),...(NEW.includes(id)?["new"]:[])],
           img:canonicalImg(id,r.name,stamped.img,customPair?customPair[0]:null,customPair?customPair[1]:null,r.category),
           customImg:!!customPair,customImgAt:customPair?customPair[1]:undefined,
-          posX:ex?ex.posX:undefined,posY:ex?ex.posY:undefined};
+          posX:ex?ex.posX:undefined,posY:ex?ex.posY:undefined,stockAutoOff:!!(ex&&ex.stockAutoOff)};
         if(ex)Object.assign(ex,next);else items.push(next);
         fixCategories(items);
         items=[...new Map(items.map(i=>[i.id,i])).values()].sort((a,b)=>a.id-b.id);
@@ -521,7 +520,7 @@ initCommonPage();
       store.set("settings",settings);renderHero();renderGrid();
     }else return false;
     renderCartBar();
-    if(overlayOpen){if(sheet)sheet.scrollTop=sheetY;if($("totals"))renderTotals();if(typeof updateDetailBtn==="function")updateDetailBtn()}
+    if(overlayOpen){if($("cartLines"))renderCartLines();if(sheet)sheet.scrollTop=sheetY;if($("totals"))renderTotals();if(typeof updateDetailBtn==="function")updateDetailBtn()}
     else if(Math.abs(window.scrollY-y)>2)window.scrollTo(0,y);
     return true;
   }
