@@ -2484,15 +2484,16 @@ if(isAdminLink){$("btnSettings").style.display="";openAdmin()}
   el.addEventListener("contextmenu",e=>e.preventDefault());
   el.addEventListener("dragstart",e=>e.preventDefault());
 });
+const isDodoApp=/\bDodoApp\//.test(navigator.userAgent||"");
 async function flushPendingVisits(){
-  if(store.get("owner",false)){store.set("pendingVisits",[]);return}
+  if(store.get("owner",false)||isDodoApp){store.set("pendingVisits",[]);return}
   const q=store.get("pendingVisits",[]);if(!Array.isArray(q)||!q.length)return;
   const left=[];
   for(const payload of q){const ok=await sb("visits","POST",payload,"return=minimal");if(!ok)left.push(payload)}
   store.set("pendingVisits",left);
 }
 (function(){
-  if(store.get("owner",false)){store.set("pendingVisits",[]);return}
+  if(store.get("owner",false)||isDodoApp){store.set("pendingVisits",[]);return}
   if(!sessionStorage.getItem("dodo_counted")){
     sessionStorage.setItem("dodo_counted","1");
     visits++;saveAll();
@@ -2507,7 +2508,7 @@ addEventListener("online",flushPendingVisits);
 (function(){const msgs=["🤲 صلِّ على أشرف الخلق ﷺ","🌿 استغفر الله العظيم وأتوب إليه","✨ سبحان الله وبحمده","💛 اللهم صلِّ وسلم على نبينا محمد","🌙 لا إله إلا الله"];let i=store.get("dhikrIndex",0);if(!Number.isInteger(i)||i<0)i=0;i%=msgs.length;const box=$("reminder"),msg=$("reminderMsg");msg.textContent=msgs[i];store.set("dhikrIndex",(i+1)%msgs.length);const hide=()=>box.classList.remove("show");setTimeout(()=>box.classList.add("show"),450);$("reminderClose").onclick=hide;setTimeout(hide,10000)})();
 applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderCats();renderReviews();renderReorderBar();registerServiceWorker();openAdmin();
 /* Auto-update: if a newer version is published, reload once to fetch it. */
-(function(){const V="20270101e";
+(function(){const V="20270101f";
   if("serviceWorker" in navigator){let reloaded=false;
     navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded)return;reloaded=true;location.reload()});
     navigator.serviceWorker.getRegistration().then(r=>{if(r)r.update()}).catch(()=>{})}

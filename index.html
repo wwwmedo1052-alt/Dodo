@@ -1855,15 +1855,16 @@ if(new URLSearchParams(location.search).get("admin")==="1")location.replace("adm
   },true);
   document.addEventListener("contextmenu",e=>{if(e.target.closest&&e.target.closest("#hLogo,#heroLogo"))e.preventDefault()},true);
 })();
+const isDodoApp=/\bDodoApp\//.test(navigator.userAgent||"");
 async function flushPendingVisits(){
-  if(store.get("owner",false)){store.set("pendingVisits",[]);return}
+  if(store.get("owner",false)||isDodoApp){store.set("pendingVisits",[]);return}
   const q=store.get("pendingVisits",[]);if(!Array.isArray(q)||!q.length)return;
   const left=[];
   for(const payload of q){const ok=await sb("visits","POST",payload,"return=minimal");if(!ok)left.push(payload)}
   store.set("pendingVisits",left);
 }
 (function(){
-  if(store.get("owner",false)){store.set("pendingVisits",[]);return}
+  if(store.get("owner",false)||isDodoApp){store.set("pendingVisits",[]);return}
   if(!sessionStorage.getItem("dodo_counted")){
     sessionStorage.setItem("dodo_counted","1");
     visits++;saveAll();
@@ -1879,7 +1880,7 @@ addEventListener("online",flushPendingVisits);
 $("reminderClose").onclick=e=>{e.stopPropagation();hide()}})();
 (function(){const tp=new URLSearchParams(location.search).get("themePreview");if(tp&&(tp==="auto"||tp==="none"||OCCASIONS[tp]))store.set("occasionPreview",tp)})();applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderReviews();renderReorderBar();registerServiceWorker();
 /* Auto-update: if a newer version is published, reload once to fetch it. */
-(function(){const V="20270101e";
+(function(){const V="20270101f";
   if("serviceWorker" in navigator){let reloaded=false;
     navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded)return;reloaded=true;location.reload()});
     navigator.serviceWorker.getRegistration().then(r=>{if(r)r.update()}).catch(()=>{})}
