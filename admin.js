@@ -433,9 +433,9 @@ function salesAdminHtml(){
     <button class="btn green full" onclick="recordManualSale()">تسجيل البيع</button>
     <div style="font-size:13px;margin-top:10px"><b>مبيعات يدوية النهاردة:</b> ${manualToday.length} بيع — ${manualToday.reduce((s,x)=>s+(+x.amount||0),0)} جنيه</div>
     <h4 style="margin:14px 0 4px;color:var(--dark)">المبيعات اليدوية</h4>
-    ${manualSales.length?manualSales.slice(0,100).map(x=>`<div class="adm-item"><div class="grow"><b>${esc(x.name)}</b> × ${x.qty} — ${x.amount} جنيه<br><span style="color:var(--muted);font-size:11.5px">يوم البيع: ${dayText("manual",x)}${movedText("manual",x)}${x.note?" | "+esc(x.note):""}${x.synced?"":" | لسه ما اتزامنش"}</span></div><button class="mini danger" onclick="deleteManualSale('${x.id}')">حذف</button>${saleMoveHtml("manual",x)}</div>`).join(""):'<div class="empty">لسه مفيش مبيعات يدوية متسجلة</div>'}
+    ${manualSales.length?manualSales.slice(0,100).map(x=>`<div class="adm-item order-row"><div class="grow"><b>${esc(x.name)}</b> × ${x.qty} — ${x.amount} جنيه<br><span style="color:var(--muted);font-size:11.5px">يوم البيع: ${dayText("manual",x)}${movedText("manual",x)}${x.note?" | "+esc(x.note):""}${x.synced?"":" | لسه ما اتزامنش"}</span></div><button class="mini danger" onclick="deleteManualSale('${x.id}')">حذف</button>${saleMoveHtml("manual",x)}</div>`).join(""):'<div class="empty">لسه مفيش مبيعات يدوية متسجلة</div>'}
     <h4 style="margin:16px 0 4px;color:var(--dark)">مبيعات الطلبات</h4>
-    ${orderSales.length?orderSales.slice(0,100).map(o=>`<div class="adm-item"><div class="grow"><b>طلب ${o.num||""}</b> — ${esc(o.name||"عميل")} — ${o.total} جنيه<br><span style="color:var(--muted);font-size:11.5px">${(o.lines||[]).map(l=>esc(l.name)+" × "+l.qty).join("، ")}<br>يوم البيع: ${dayText("order",o)}${movedText("order",o)} | الحالة: ${esc(o.status||"")}</span></div>${saleMoveHtml("order",o)}</div>`).join(""):'<div class="empty">لسه مفيش مبيعات طلبات</div>'}
+    ${orderSales.length?orderSales.slice(0,100).map(o=>`<div class="adm-item order-row"><div class="grow"><b>طلب ${o.num||""}</b> — ${esc(o.name||"عميل")} — ${o.total} جنيه<br><span style="color:var(--muted);font-size:11.5px">${(o.lines||[]).map(l=>esc(l.name)+" × "+l.qty).join("، ")}<br>يوم البيع: ${dayText("order",o)}${movedText("order",o)} | الحالة: ${esc(o.status||"")}</span></div>${saleMoveHtml("order",o)}</div>`).join(""):'<div class="empty">لسه مفيش مبيعات طلبات</div>'}
     <div style="font-size:12px;color:var(--muted);margin-top:8px">${esc(invSyncStatus)}</div></div>`;
 }
 function inventoryAdminHtml(){
@@ -515,12 +515,25 @@ async function enableOrderAlerts(){
   else toast("اتفعّلت الإشعارات والموقع مفتوح ✅ — والموقع مقفول محتاج تفعيل خدمة الإرسال");
   pollNewOrders();
 }
+/* منع تكرار إشعار نفس الطلب: Realtime والاستطلاع وإعادة الفتح والمزامنة
+   ممكن يوصلوا لنفس الطلب أكثر من مرة. المطالبة برقم/كود الطلب تتحفظ
+   على الجهاز قبل التنبيه، فالإشعار يطلع مرة واحدة بس لكل طلب. */
+function claimOrderNotification(o){
+  const key=String((o&&(o.id||o.remoteId||o.code))||"");
+  if(!key)return true;
+  const seen=store.get("notifiedOrders",[]);
+  const list=Array.isArray(seen)?seen:[];
+  if(list.includes(key))return false;
+  list.push(key);store.set("notifiedOrders",list.slice(-200));
+  return true;
+}
 function notifyNewOrder(o){
+  if(!claimOrderNotification(o))return;
   alertSound();
   showOrderNotification("طلب جديد "+(o.num||o.id||""),(o.name||o.customer_name||"عميل")+" — "+(o.total||"")+" جنيه");
   toast("🔔 طلب جديد وصل");
 }
-let lastRemoteOrderAt=store.get("lastRemoteOrderAt",""),pollTimer=null,ordersLoading=false;
+let lastRemoteOrderAt=store.get("lastRemoteOrderAt",""),pollTimer=null,ordersLoading=false,_pollBusy=false;
 const REMOTE_STATUS={"pending":"جديد","confirmed":"تجهيز","preparing":"تجهيز","ready":"جاهز","delivering":"جاهز","completed":"تم التسليم","cancelled":"ملغي"};
 function remoteOrderToLocal(r){
   const notes=String(r.notes||"");
@@ -585,7 +598,10 @@ function resetVisits(){
 async function pollNewOrders(){
   if(!adminUnlocked){clearTimeout(pollTimer);return}
   if(document.hidden){clearTimeout(pollTimer);pollTimer=setTimeout(pollNewOrders,30000);return}
-  const rows=await sb("orders?select=id,customer_name,total,status,created_at&order=created_at.desc&limit=5");
+  if(_pollBusy)return; /* حلقة استطلاع واحدة بس، لا سباق إشعارات */
+  _pollBusy=true;
+  let rows=null;
+  try{rows=await sb("orders?select=id,customer_name,total,status,created_at&order=created_at.desc&limit=5")}finally{_pollBusy=false}
   if(Array.isArray(rows)&&rows.length){
     const newest=rows[0];
     if(lastRemoteOrderAt&&newest.created_at>lastRemoteOrderAt&&!isClearedOrderDate(newest.created_at))notifyNewOrder({id:newest.id,name:newest.customer_name,total:newest.total});
@@ -778,7 +794,7 @@ function renderAdminCore(){
   <div class="adm-sec"><h3>🧾 الطلبات وحالتها</h3>
     <button class="mini danger" style="margin-bottom:10px" onclick="clearOrders()">مسح كل الطلبات المسجلة</button><div style="font-size:12px;color:var(--muted);margin-bottom:8px">إجمالي الطلبات المحملة: ${orders.length}${orders.length>100?" (ظاهر أحدث 100)":""}</div>
     ${orders.length?orders.slice(0,100).map(o=>{const cleanNotes=String(o.notes||"").split("|").map(x=>x.trim()).filter(x=>x&&!/^طلب رقم/.test(x)&&!/^وقت الإرسال/.test(x)&&!/^منطقة التوصيل/.test(x)&&x!=="توصيل"&&x!=="استلام").join(" | ");
-      return `<div class="adm-item"><div class="grow"><b>${o.num||""}</b>${o.code?' <span style="color:var(--green)">'+esc(o.code)+"</span>":""} — ${esc(o.name)} <span dir="ltr">${esc(o.phone)}</span><br><span style="color:var(--muted);font-size:11.5px">${new Date(o.date).toLocaleString("ar-EG",{timeZone:"Africa/Cairo",day:"numeric",month:"long",hour:"numeric",minute:"2-digit"})} | يوم البيع: ${new Date(saleEffectiveDate("order",o)).toLocaleDateString("ar-EG")}${saleMoveEntry("order",o)?" | منقول من "+new Date(o.date).toLocaleDateString("ar-EG"):""}</span><br>
+      return `<div class="adm-item order-row"><div class="grow"><b>${o.num||""}</b>${o.code?' <span style="color:var(--green)">'+esc(o.code)+"</span>":""} — ${esc(o.name)} <span dir="ltr">${esc(o.phone)}</span><br><span style="color:var(--muted);font-size:11.5px">${new Date(o.date).toLocaleString("ar-EG",{timeZone:"Africa/Cairo",day:"numeric",month:"long",hour:"numeric",minute:"2-digit"})} | يوم البيع: ${new Date(saleEffectiveDate("order",o)).toLocaleDateString("ar-EG")}${saleMoveEntry("order",o)?" | منقول من "+new Date(o.date).toLocaleDateString("ar-EG"):""}</span><br>
       <span style="color:var(--muted);font-size:11.5px">${(o.lines||[]).map(l=>esc(l.name)+" × "+l.qty+((l.extras&&l.extras.length)?" (+"+l.extras.map(esc).join("، ")+")":"")+(l.note?" ["+esc(l.note)+"]":"")).join("، ")} | ${o.total} جنيه</span>
       ${o.address?'<br><span style="color:var(--muted);font-size:11.5px">العنوان: '+esc(o.address)+"</span>":""}${cleanNotes?'<br><span style="color:var(--muted);font-size:11.5px">ملاحظات: '+esc(cleanNotes)+"</span>":""}</div>
       <select class="st" data-status-key="${encodeURIComponent(orderKey(o))}" onchange="setStatus('${encodeURIComponent(orderKey(o))}',this.value)" aria-label="حالة الطلب ${esc(o.code||o.num||"")}">${STATUSES.map(st=>`<option ${st===normalizeStatus(o.status)?"selected":""}>${st}</option>`).join("")}</select>

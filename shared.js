@@ -732,7 +732,7 @@ function initCommonPage(){
   if(tp&&(tp==="auto"||tp==="none"||OCCASIONS[tp]))store.set("occasionPreview",tp);
   applyOccasion();setInterval(applyOccasion,30*60*1000);
   renderHero();renderReviews();renderReorderBar();registerServiceWorker();
-  initAutoUpdate("20270101k");
+  initAutoUpdate("20270101l");
   initInstallPrompt();
   addEventListener("scroll",()=>{$("toTop").style.display=scrollY>700?"block":"none"},{passive:true});
 }

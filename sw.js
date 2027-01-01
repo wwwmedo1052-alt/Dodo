@@ -6,12 +6,12 @@
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     /* precache خفيف للعميل بس؛ صفحة الإدارة تتكاش عند أول فتح لها (network-first) */
-    try { const c = await caches.open("dodo-v60"); await c.addAll(["./index.html", "./shared.js?v=20270101k", "./shared.css?v=20270101k", "./manifest.json", "./logo.svg", "./icon.svg"]); } catch (e) {}
+    try { const c = await caches.open("dodo-v61"); await c.addAll(["./index.html", "./shared.js?v=20270101l", "./shared.css?v=20270101l", "./manifest.json", "./logo.svg", "./icon.svg"]); } catch (e) {}
     await self.skipWaiting();
   })());
 });
 
-const CACHE = "dodo-v60";
+const CACHE = "dodo-v61";
 
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
@@ -87,7 +87,7 @@ function notificationFromPayload(raw) {
     options: {
       body: data.body || "وصل طلب جديد، افتح المنيو لمراجعته.",
       tag: data.tag || "dodo-new-order",
-      renotify: true,
+      renotify: false /* نفس tag لا يعيد التنبيه */,
       dir: "rtl",
       lang: "ar",
       data: { url: data.url || "./?admin=1" }
