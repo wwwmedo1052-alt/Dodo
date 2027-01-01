@@ -6,12 +6,12 @@
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     /* precache خفيف للعميل بس؛ صفحة الإدارة تتكاش عند أول فتح لها (network-first) */
-    try { const c = await caches.open("dodo-v61"); await c.addAll(["./index.html", "./shared.js?v=20270101l", "./shared.css?v=20270101l", "./manifest.json", "./logo.svg", "./icon.svg"]); } catch (e) {}
+    try { const c = await caches.open("dodo-v62"); await c.addAll(["./index.html", "./shared.js?v=20270101m", "./shared.css?v=20270101m", "./manifest.json", "./logo.svg", "./icon.svg"]); } catch (e) {}
     await self.skipWaiting();
   })());
 });
 
-const CACHE = "dodo-v61";
+const CACHE = "dodo-v62";
 
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
