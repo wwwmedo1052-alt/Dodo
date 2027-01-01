@@ -886,7 +886,7 @@ function admClearSearch(kind){const inp=document.getElementById("admSearch-"+kin
 </script>
 </head>
 <body class="adminPage">
-<div id="admSplash" role="dialog" aria-label="تسجيل دخول الإدارة"><div class="splashIn"><div class="splashStar">✦</div><h1>صلِّ على النبي ﷺ</h1><p>إدارة مطبخ دودو — أكل المطاعم من البيت</p><form class="admLogin" id="admLoginForm" onsubmit="return adminLogin(event)"><label for="admEmail">الإيميل</label><input id="admEmail" name="email" type="email" autocomplete="username" inputmode="email" dir="ltr" required placeholder="name@example.com"><label for="admPassword">كلمة السر</label><input id="admPassword" name="password" type="password" autocomplete="current-password" dir="ltr" required><p id="admLoginMsg" role="status" aria-live="polite"></p><button type="submit" id="admLoginBtn">دخول الإدارة</button></form></div></div>
+<div id="admSplash" role="dialog" aria-label="تسجيل دخول الإدارة"><div class="splashIn"><div class="splashStar">✦</div><h1>صلِّ على النبي ﷺ</h1><p>إدارة مطبخ دودو — أكل المطاعم من البيت</p><form class="admLogin" id="admLoginForm" onsubmit="return adminLogin(event)"><label for="admUsername">اسم المستخدم</label><input id="admUsername" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" dir="ltr" required placeholder="mohamed"><label for="admPassword">الرقم السري</label><input id="admPassword" name="password" type="password" autocomplete="current-password" dir="ltr" required><p id="admLoginMsg" role="status" aria-live="polite"></p><button type="submit" id="admLoginBtn">دخول الإدارة</button></form></div></div>
 
 <div class="reminder" id="reminder" role="status" aria-live="polite"><span class="msg" id="reminderMsg">🤲 صلِّ على أشرف الخلق ﷺ</span><button id="reminderClose" aria-label="إغلاق التذكير">×</button></div>
 
@@ -1046,6 +1046,8 @@ function toast(m){$("toastTxt").textContent=m;$("toast").style.display="flex";cl
    قبل الدخول لا تُحمّل بيانات حساسة ولا تظهر التبويبات؛ وبعد الدخول
    كل طلبات الإدارة تحمل access_token الجلسة بدل المفتاح العام وحده. */
 const ADMIN_USER_ID="0fb66804-f953-4069-9994-15f0b502c979";
+const ADMIN_USERNAME="mohamed";
+const ADMIN_EMAIL="www.amly1052@gmail.com";
 const ADMIN_SESSION_KEY="dodo_admin_session";
 let adminSession=null,adminSessionRefreshing=null;
 function saveAdminSession(session){
@@ -1086,16 +1088,17 @@ async function refreshAdminSession(){
 function setAdminLoginMsg(msg){const el=document.getElementById("admLoginMsg");if(el)el.textContent=msg||""}
 async function adminLogin(ev){
   if(ev)ev.preventDefault();
-  const email=String(document.getElementById("admEmail")?.value||"").trim();
+  const username=String(document.getElementById("admUsername")?.value||"").trim().toLowerCase();
   const password=String(document.getElementById("admPassword")?.value||"");
   const btn=document.getElementById("admLoginBtn");
-  if(!email||!password){setAdminLoginMsg("اكتب الإيميل وكلمة السر الأول.");return false}
+  if(!username||!password){setAdminLoginMsg("اكتب اسم المستخدم والرقم السري الأول.");return false}
+  if(username!==ADMIN_USERNAME){setAdminLoginMsg("اسم المستخدم أو الرقم السري غلط. راجعهم وجرّب تاني.");return false}
   if(btn){btn.disabled=true;btn.textContent="بيسجل الدخول…"}
   setAdminLoginMsg("");
   try{
-    const r=await authRequest("token?grant_type=password",{email,password});
+    const r=await authRequest("token?grant_type=password",{email:ADMIN_EMAIL,password});
     if(!r.ok||!r.data||!r.data.access_token){
-      setAdminLoginMsg(r.status===400||r.status===401?"الإيميل أو كلمة السر غلط. راجعهم وجرّب تاني.":"ما قدرناش نسجل الدخول دلوقتي. جرّب تاني بعد شوية.");
+      setAdminLoginMsg(r.status===400||r.status===401?"اسم المستخدم أو الرقم السري غلط. راجعهم وجرّب تاني.":"ما قدرناش نسجل الدخول دلوقتي. جرّب تاني بعد شوية.");
       return false;
     }
     if(!saveAdminSession(r.data)){
@@ -2504,7 +2507,7 @@ addEventListener("online",flushPendingVisits);
 (function(){const msgs=["🤲 صلِّ على أشرف الخلق ﷺ","🌿 استغفر الله العظيم وأتوب إليه","✨ سبحان الله وبحمده","💛 اللهم صلِّ وسلم على نبينا محمد","🌙 لا إله إلا الله"];let i=store.get("dhikrIndex",0);if(!Number.isInteger(i)||i<0)i=0;i%=msgs.length;const box=$("reminder"),msg=$("reminderMsg");msg.textContent=msgs[i];store.set("dhikrIndex",(i+1)%msgs.length);const hide=()=>box.classList.remove("show");setTimeout(()=>box.classList.add("show"),450);$("reminderClose").onclick=hide;setTimeout(hide,10000)})();
 applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderCats();renderReviews();renderReorderBar();registerServiceWorker();openAdmin();
 /* Auto-update: if a newer version is published, reload once to fetch it. */
-(function(){const V="20270101d";
+(function(){const V="20270101e";
   if("serviceWorker" in navigator){let reloaded=false;
     navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded)return;reloaded=true;location.reload()});
     navigator.serviceWorker.getRegistration().then(r=>{if(r)r.update()}).catch(()=>{})}
