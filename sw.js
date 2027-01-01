@@ -6,17 +6,18 @@
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     /* precache خفيف للعميل بس؛ صفحة الإدارة تتكاش عند أول فتح لها (network-first) */
-    try { const c = await caches.open("dodo-v65"); await c.addAll(["./index.html", "./shared.js?v=20270101p", "./shared.css?v=20270101p", "./manifest.json", "./logo.svg", "./icon.svg"]); } catch (e) {}
+    try { const c = await caches.open("dodo-v66"); await c.addAll(["./index.html", "./shared.js?v=20270101q", "./shared.css?v=20270101q", "./manifest.json", "./logo.svg", "./icon.svg"]); } catch (e) {}
     await self.skipWaiting();
   })());
 });
 
-const CACHE = "dodo-v65";
+const CACHE = "dodo-v66";
+const ASSET_CACHE = "dodo-assets-v1"; /* صور محلية مرقمة بالنسخة تبقى عبر تحديثات الصفحة */
 
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter((k) => k !== CACHE && k !== CACHE + "-assets").map((k) => caches.delete(k)));
+    await Promise.all(keys.filter((k) => k !== CACHE && k !== ASSET_CACHE && k !== CACHE + "-assets").map((k) => caches.delete(k)));
     await self.clients.claim();
   })());
 });
@@ -29,7 +30,7 @@ self.addEventListener("fetch", (event) => {
     // الخطوط فقط من الكاش؛ صور المينيو الخارجية القديمة لا تُخزَّن أبدًا، وSupabase شبكة مباشرة
     if (req.destination === "font" || /\.woff2?(?:\?|$)/i.test(url.pathname + url.search)) {
       event.respondWith((async () => {
-        const cache = await caches.open(CACHE + "-assets");
+        const cache = await caches.open(ASSET_CACHE);
         const hit = await cache.match(req);
         if (hit) return hit; /* cache-first بلا إعادة تحقق كل مرة: توفير بيانات وبطارية */
         const res = await fetch(req);
@@ -62,13 +63,13 @@ self.addEventListener("fetch", (event) => {
   /* صور المينيو المستقلة img/ في كاش الأصول بسقف، تتخزن مرة وتتشارك بين المينيو والإدارة */
   const isImg = url.pathname.includes("/img/");
   event.respondWith((async () => {
-    const cache = await caches.open(isImg ? CACHE + "-assets" : CACHE);
+    const cache = await caches.open(isImg ? ASSET_CACHE : CACHE);
     const hit = await cache.match(req);
     if (hit) return hit; /* أصول مُصدّرة وصور ثابتة: لا شبكة عند كل فتح */
     const res = await fetch(req);
     if (res.ok) {
       await cache.put(req, res.clone());
-      if (isImg) { const keys = await cache.keys(); if (keys.length > 40) await Promise.all(keys.slice(0, keys.length - 40).map((k) => cache.delete(k))); }
+      if (isImg) { const keys = await cache.keys(); if (keys.length > 90) await Promise.all(keys.slice(0, keys.length - 90).map((k) => cache.delete(k))); }
     }
     return res;
   })());
