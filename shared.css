@@ -531,3 +531,59 @@ button,.chip,.card .ph,a{-webkit-tap-highlight-color:transparent;touch-action:ma
 /* category strip: cheap horizontal scroll */
 .cats{-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* eye-comfort 20270101m: calm light menu + practical comfortable admin; identity unchanged */
+body:not(.adminPage){--cream:#f6f8f1;--card:#fffefa;--ink:#1d3527;--muted:#64705f;--line:#dce5d2;--gold:#b58a35;background:linear-gradient(180deg,#fbfcf7 0,#f6f8f1 340px,#eef3e8 100%);font-size:15px;line-height:1.65}
+body:not(.adminPage) header,body:not(.adminPage) .tools{background:rgba(246,248,241,.97)}
+body:not(.adminPage) .grid{gap:14px!important}
+body:not(.adminPage) .card{border-color:#e1e9d8!important;border-radius:22px!important;box-shadow:0 4px 16px rgba(29,53,39,.06)!important}
+body:not(.adminPage) .card .bd{padding:15px!important;gap:7px}
+body:not(.adminPage) .card h3{font-size:16px;line-height:1.55}
+body:not(.adminPage) .card .desc{font-size:13px;line-height:1.7;color:#5f6d5e}
+body:not(.adminPage) .card .price{background:#eef5e8;border-color:#d8e6cf;font-size:17px;padding:5px 14px}
+body:not(.adminPage) .chip{min-height:46px;padding:10px 17px;font-size:14px}
+body:not(.adminPage) .search{min-height:52px}
+body:not(.adminPage) .addbtn,body:not(.adminPage) .addstep{min-height:52px;font-size:15px}
+body:not(.adminPage) .spiceSeg button{min-height:44px!important;font-size:13px!important}
+body:not(.adminPage) .sectionHead{margin-top:18px}
+body:not(.adminPage) .sheet{padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
+body:not(.adminPage) .inp,body:not(.adminPage) select.inp,body:not(.adminPage) textarea.inp{min-height:50px}
+body.adminPage{--cream:#f4f6f3;--card:#fff;--ink:#203128;--muted:#5f6d63;--line:#d8e0d8;background:#f4f6f3;font-size:15px;line-height:1.65}
+body.adminPage .sheet{padding:16px 16px calc(24px + env(safe-area-inset-bottom))}
+body.adminPage .admTabs{background:#f4f6f3;gap:8px;padding:12px 2px}
+body.adminPage .admTabs button{min-height:48px;padding:11px 18px;font-size:14.5px}
+body.adminPage .adm-sec{background:#fff;border-color:#d8e0d8;border-radius:18px;padding:18px;margin-bottom:14px;box-shadow:0 3px 12px rgba(32,49,40,.05)}
+body.adminPage .adm-sec h3{font-size:18px;margin-bottom:12px}
+body.adminPage .stats{gap:12px}
+body.adminPage .stat{background:#f7faf6;border:1px solid #dfe8df;border-radius:15px;padding:15px}
+body.adminPage .stat b{font-size:21px}
+body.adminPage .stat span{font-size:12.5px}
+body.adminPage .adm-item{padding:12px 0;font-size:14px;line-height:1.65}
+body.adminPage .mini{min-height:44px;padding:10px 14px;font-size:13.5px;border-radius:12px}
+body.adminPage .inp,body.adminPage select.inp,body.adminPage textarea.inp{min-height:48px}
+body.adminPage .order-row{gap:10px}
+body.adminPage .order-row .grow{line-height:1.8}
+@media(max-width:640px){
+ body:not(.adminPage){font-size:14.5px}
+ body:not(.adminPage) .grid{gap:12px!important}
+ body:not(.adminPage) .card .bd{padding:13px!important}
+ body.adminPage .sheet{padding-inline:12px}
+ body.adminPage .adm-sec{padding:15px}
+}
+/* compact checkout: comfortable window, not full screen */
+body:not(.adminPage) .sheet:has(>.co2){width:calc(100vw - 24px);max-width:420px;max-height:min(78dvh,680px);margin-bottom:12px;border-radius:24px;padding:12px 12px calc(12px + env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain}
+body:not(.adminPage) .co2{padding-bottom:88px}
+body:not(.adminPage) .co2 .coWelcome{padding:10px 12px;margin-bottom:10px;border-radius:15px}
+body:not(.adminPage) .co2 .coAvatar,body:not(.adminPage) .co2 .coAvatar img{width:42px;height:42px}
+body:not(.adminPage) .co2 .coWelcomeTxt h3{font-size:17px}
+body:not(.adminPage) .co2 .coWelcomeTxt p{font-size:12.5px;line-height:1.55}
+body:not(.adminPage) .co2 .steps{margin-bottom:10px}
+body:not(.adminPage) .co2 .coCard{padding:11px;margin-bottom:9px;border-radius:16px}
+body:not(.adminPage) .co2 .coCardHead{margin-bottom:8px}
+body:not(.adminPage) .co2 .coField{padding:8px 10px;margin-bottom:8px}
+body:not(.adminPage) .coConfirmWrap{padding:8px 0 calc(2px + env(safe-area-inset-bottom))}
+body:not(.adminPage) .coConfirm{min-height:52px;padding:8px 12px;border-radius:16px!important}
+body:not(.adminPage) .coConfirm .coConfirmTxt b{font-size:15px}
+body:not(.adminPage) .coConfirm .coConfirmTxt small{font-size:11.5px}
+body:not(.adminPage) .coConfirm .coGo{width:28px;height:28px;font-size:18px}
+@media(max-height:700px){body:not(.adminPage) .sheet:has(>.co2){max-height:84dvh;margin-bottom:8px}}
