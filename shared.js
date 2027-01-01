@@ -74,7 +74,7 @@ function sanitizeCartLines(lines){
     const prev=byKey.get(line.key);
     if(prev)prev.qty=clampQty(prev.qty+line.qty);else byKey.set(line.key,line);
   }
-  return [...byKey.values()];
+  return [...byKey.values()].slice(0,100); /* سقف سطور السلة ضد payload/DOM ضخم */
 }
 const ORDER_STATUSES=["جديد","تجهيز","جاهز","تم التسليم","ملغي"];
 function normalizeStatus(s){
@@ -111,7 +111,7 @@ function renderReturningBanner(){const el=$("returningBanner");if(!el)return;con
   else if(registeredPhone&&ph===registeredPhone&&registeredName)el.innerHTML=wrap("أهلاً بيك تاني يا "+esc(registeredName.split(" ")[0])+" 👋","اسمك ظهر من طلبك اللي فات، كمّل عنوانك واطلب على طول","✓ متسجل عندنا","♡ شكرًا لثقتك فينا");
   else if(registeredPhone&&ph===registeredPhone)el.innerHTML=wrap("رقمك متسجل عندنا ✅","كمّل بياناتك واطلب على طول","✓ متسجل عندنا","♡ شكرًا لثقتك فينا");
   else el.innerHTML=wrap("أهلاً بيك 👋","اكتب بياناتك مرة واحدة، وهتتحفظ لطلبك الجاي","✓ طلبك في خطوة واحدة","♡ أكل المطاعم من البيت");}
-async function lookupCustomerByPhone(){const ph=normPhone($("coPhone")?.value||"");if(isOwnerPhone(ph)){registeredPhone="";registeredName="";phoneLookupDone="";renderReturningBanner();return}if(!/^01[0-9]{9}$/.test(ph)){if(registeredPhone){registeredPhone="";registeredName="";phoneLookupDone=""}if(autoFilledName&&$("coName")?.value===autoFilledName){$("coName").value="";customer.name="";autoFilledName=""}renderReturningBanner();return}if(phoneLookupDone===ph){renderReturningBanner();return}const lkN=+(sessionStorage.getItem("dodoPhoneLookups")||0);if(lkN>=5){renderReturningBanner();return}sessionStorage.setItem("dodoPhoneLookups",String(lkN+1));phoneLookupDone=ph;let foundName="";try{const rpc=await sb("rpc/customer_name_by_phone","POST",{p_phone:ph});if(typeof rpc==="string")foundName=rpc.trim();else if(Array.isArray(rpc)&&rpc[0])foundName=String(rpc[0].name||rpc[0].customer_name||"").trim();else if(rpc&&typeof rpc==="object")foundName=String(rpc.name||"").trim();}catch(e){}if(normPhone($("coPhone")?.value||"")!==ph)return;if(foundName&&!isOwnerPhone(ph)){registeredPhone=ph;registeredName=foundName;const nameEl=$("coName");if(nameEl){nameEl.value=foundName;customer.name=foundName;autoFilledName=foundName}}else{if(registeredPhone===ph){registeredPhone="";registeredName=""}if(autoFilledName&&$("coName")?.value===autoFilledName){$("coName").value="";customer.name="";autoFilledName=""}}renderReturningBanner();updateCheckoutSteps()}
+async function lookupCustomerByPhone(){const ph=normPhone($("coPhone")?.value||"");if(isOwnerPhone(ph)){registeredPhone="";registeredName="";phoneLookupDone="";renderReturningBanner();return}if(!/^01[0-9]{9}$/.test(ph)){if(registeredPhone){registeredPhone="";registeredName="";phoneLookupDone=""}if(autoFilledName&&$("coName")?.value===autoFilledName){$("coName").value="";customer.name="";autoFilledName=""}renderReturningBanner();return}if(phoneLookupDone===ph){renderReturningBanner();return}const nowL=Date.now();if(window.__phoneLookupAt&&nowL-window.__phoneLookupAt<600){clearTimeout(window.__phoneLookupTimer);window.__phoneLookupTimer=setTimeout(lookupCustomerByPhone,650);return}window.__phoneLookupAt=nowL;const lkN=+(sessionStorage.getItem("dodoPhoneLookups")||0);if(lkN>=5){renderReturningBanner();return}sessionStorage.setItem("dodoPhoneLookups",String(lkN+1));phoneLookupDone=ph;let foundName="";try{const rpc=await sb("rpc/customer_name_by_phone","POST",{p_phone:ph});if(typeof rpc==="string")foundName=rpc.trim();else if(Array.isArray(rpc)&&rpc[0])foundName=String(rpc[0].name||rpc[0].customer_name||"").trim();else if(rpc&&typeof rpc==="object")foundName=String(rpc.name||"").trim();}catch(e){}if(normPhone($("coPhone")?.value||"")!==ph)return;if(foundName&&!isOwnerPhone(ph)){registeredPhone=ph;registeredName=foundName;const nameEl=$("coName");if(nameEl){nameEl.value=foundName;customer.name=foundName;autoFilledName=foundName}}else{if(registeredPhone===ph){registeredPhone="";registeredName=""}if(autoFilledName&&$("coName")?.value===autoFilledName){$("coName").value="";customer.name="";autoFilledName=""}}renderReturningBanner();updateCheckoutSteps()}
 function restoreZoneIdx(){const z=zonesList();const i=z.findIndex(x=>x.name===customer.zone);zoneIdx=i>=0?i:0;return zoneIdx}
 let reviews=(store.get("reviews",[])||[]).filter(r=>r&&r.ok); /* العميل يرى المعتمدة فقط؛ المعلّقة تُحمَّل في admin.js بعد الدخول */
 let visits=store.get("visits",0),orderSeq=store.get("orderSeq",0),orderSeqDate=store.get("orderSeqDate","");
@@ -144,7 +144,7 @@ async function sb(table,method="GET",body,prefer){
   }catch(e){window.lastSbError=method+" "+table.split("?")[0]+" "+String(e&&e.message||e);return null}
 }
 async function sbLoad(){
-  const [srows,rows]=await Promise.all([sb("settings?select=*&id=eq.1"),sb("menu_items?select=*&order=sort_order.asc")]);
+  const [srows,rows]=await Promise.all([sb("settings?select=restaurant_name,whatsapp,phone,address,is_open,zones,offer,hours,opening_hours&id=eq.1&limit=1"),sb("menu_items?select=name,price,category,description,is_available,image_url,sort_order&order=sort_order.asc&limit=1000")]);
   if(Array.isArray(srows)&&srows[0]){const r=srows[0];if(r.restaurant_name)settings.name=/matbakh|dodo/i.test(r.restaurant_name)?"مطبخ دودو":r.restaurant_name;if(r.whatsapp)settings.whatsapp=r.whatsapp;else if(r.phone)settings.whatsapp=r.phone;if(r.address)settings.address=r.address;if(typeof r.is_open==="boolean")settings.sbOpen=r.is_open;
     if(typeof r.zones==="string"&&r.zones.trim()){settings.zones=r.zones;settings.zonesVersion=2}
     if(typeof r.offer==="string")settings.offer=r.offer;
@@ -183,7 +183,10 @@ async function registerServiceWorker(){
   if(!("serviceWorker" in navigator)||!(location.protocol==="https:"||location.hostname==="localhost"))return null;
   try{swReg=await navigator.serviceWorker.register("sw.js");return swReg}catch(e){return null}
 }
+let _retryOrdersBusy=false;
 async function retryPendingOrders(){
+  if(_retryOrdersBusy)return;_retryOrdersBusy=true;
+  try{
   const q0=store.get("pendingRemoteOrders",[]);if(!Array.isArray(q0)||!q0.length)return;
   const seen=new Set(),q=q0.filter(p=>{if(!p)return false;if(p.id){if(seen.has(p.id))return false;seen.add(p.id)}return true});
   const left=[];
@@ -191,7 +194,10 @@ async function retryPendingOrders(){
     const rows=await sb("orders","POST",payload,"return=minimal");
     if(rows!==true&&!/\b409\b/.test(String(window.lastSbError||"")))left.push(payload);
   }
-  store.set("pendingRemoteOrders",left);
+  const cur=store.get("pendingRemoteOrders",[]),seenIds=new Set(q.map(x=>x&&x.id).filter(Boolean));
+  const added=Array.isArray(cur)?cur.filter(x=>x&&(!x.id||!seenIds.has(x.id))):[];
+  store.set("pendingRemoteOrders",left.concat(added).slice(-20));
+  }finally{_retryOrdersBusy=false}
 }
 function isOpenNow(){const{o,c}=hours();const h=new Date().getHours();return c>o?(h>=o&&h<c):(h>=o||h<c)}
 function hours(){return settings.ramadan?{o:+settings.rOpen,c:+settings.rClose}:{o:+settings.open,c:+settings.close}}
@@ -388,7 +394,7 @@ function renderGrid(){window.__gridDone=true;
   $("btnMore").style.display=list.length>limit?"block":"none";
   renderCartBar();
 }
-$("btnMore").onclick=e=>{const b=e.currentTarget;b.disabled=true;b.textContent="جاري التحميل…";$("grid").setAttribute("aria-busy","true");setTimeout(()=>{limit+=24;renderGrid();b.disabled=false;b.textContent="عرض المزيد"},120)};
+$("btnMore").onclick=e=>{const b=e.currentTarget;b.disabled=true;b.textContent="جاري التحميل…";$("grid").setAttribute("aria-busy","true");setTimeout(()=>{limit=Math.min(240,limit+24);renderGrid();b.disabled=false;b.textContent="عرض المزيد"},120)};
 const searchInput=$("search"),searchClear=$("searchClear");
 function syncSearchClear(){searchClear.classList.toggle("show",!!searchInput.value)}
 function clearSearch(focus=false){searchInput.value="";query="";limit=24;syncSearchClear();renderGrid();if(focus)searchInput.focus()}
@@ -653,8 +659,8 @@ function submitOrder(){
   }finally{orderSubmitting=false}
 }
 function renderReviews(){
-  const ok=reviews.filter(r=>r.ok);
-  $("reviews").innerHTML=ok.length?ok.map(r=>`<div class="rev"><span class="stars">${"★".repeat(r.stars)}${"☆".repeat(5-r.stars)}</span> <b>${esc(r.name)}</b><div class="revfull">${esc(r.text)}</div></div>`).join(""):'';
+  const ok=reviews.filter(r=>r&&r.ok).slice(0,50);
+  $("reviews").innerHTML=ok.length?ok.map(r=>`<div class="rev"><span class="stars">${"★".repeat(Math.max(0,Math.min(5,Math.round(+r.stars)||0)))}${"☆".repeat(5-Math.max(0,Math.min(5,Math.round(+r.stars)||0)))}</span> <b>${esc(r.name)}</b><div class="revfull">${esc(r.text)}</div></div>`).join(""):'';
 }
 let reviewStars=5;
 function setReviewStars(n){reviewStars=n;document.querySelectorAll(".starPick button").forEach((b,i)=>b.classList.toggle("on",i<n))}
@@ -678,12 +684,17 @@ function submitReview(){
   window.open("https://wa.me/"+waNum()+"?text="+encodeURIComponent(msg),"_blank");
 }
 const isDodoApp=/\bDodoApp\//.test(navigator.userAgent||"");
+let _flushVisitsBusy=false;
 async function flushPendingVisits(){
+  if(_flushVisitsBusy)return;_flushVisitsBusy=true;
+  try{
   if(store.get("owner",false)||isDodoApp){store.set("pendingVisits",[]);return}
-  const q=store.get("pendingVisits",[]);if(!Array.isArray(q)||!q.length)return;
-  const left=[];
+  const q0=store.get("pendingVisits",[]);if(!Array.isArray(q0)||!q0.length)return;
+  const q=q0.slice(-20),left=[];
   for(const payload of q){const ok=await sb("visits","POST",payload,"return=minimal");if(!ok)left.push(payload)}
-  store.set("pendingVisits",left);
+  const cur=store.get("pendingVisits",[]),added=Array.isArray(cur)?cur.slice(q0.length):[];
+  store.set("pendingVisits",left.concat(added).slice(-20));
+  }finally{_flushVisitsBusy=false}
 }
 function countVisitOnce(){
   if(store.get("owner",false)||isDodoApp){store.set("pendingVisits",[]);return}
@@ -692,7 +703,7 @@ function countVisitOnce(){
     visits++;saveAll();
     const q=store.get("pendingVisits",[]);
     q.push({page:location.pathname+(location.search||""),referrer:document.referrer||"",user_agent:navigator.userAgent});
-    store.set("pendingVisits",q);
+    store.set("pendingVisits",q.slice(-20));
   }
   flushPendingVisits();
 }
@@ -732,7 +743,7 @@ function initCommonPage(){
   if(tp&&(tp==="auto"||tp==="none"||OCCASIONS[tp]))store.set("occasionPreview",tp);
   applyOccasion();setInterval(applyOccasion,30*60*1000);
   renderHero();renderReviews();renderReorderBar();registerServiceWorker();
-  initAutoUpdate("20270101l");
+  initAutoUpdate("20270101n");
   initInstallPrompt();
   addEventListener("scroll",()=>{$("toTop").style.display=scrollY>700?"block":"none"},{passive:true});
 }
