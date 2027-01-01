@@ -6,12 +6,12 @@
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     /* precache خفيف للعميل بس؛ صفحة الإدارة تتكاش عند أول فتح لها (network-first) */
-    try { const c = await caches.open("dodo-v58"); await c.addAll(["./index.html", "./manifest.json", "./logo.svg", "./icon.svg"]); } catch (e) {}
+    try { const c = await caches.open("dodo-v59"); await c.addAll(["./index.html", "./manifest.json", "./logo.svg", "./icon.svg"]); } catch (e) {}
     await self.skipWaiting();
   })());
 });
 
-const CACHE = "dodo-v58";
+const CACHE = "dodo-v59";
 
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
@@ -61,10 +61,18 @@ self.addEventListener("fetch", (event) => {
     })());
     return;
   }
+  /* صور المينيو المستقلة img/ في كاش الأصول بسقف، تتخزن مرة وتتشارك بين المينيو والإدارة */
+  const isImg = url.pathname.includes("/img/");
   event.respondWith((async () => {
-    const cache = await caches.open(CACHE);
+    const cache = await caches.open(isImg ? CACHE + "-assets" : CACHE);
     const hit = await cache.match(req);
-    const net = fetch(req).then((res) => { if (res.ok) cache.put(req, res.clone()); return res; }).catch(() => hit);
+    const net = fetch(req).then(async (res) => {
+      if (res.ok) {
+        await cache.put(req, res.clone());
+        if (isImg) { const keys = await cache.keys(); if (keys.length > 40) await Promise.all(keys.slice(0, keys.length - 40).map((k) => cache.delete(k))); }
+      }
+      return res;
+    }).catch(() => hit);
     return hit || net;
   })());
 });
