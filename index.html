@@ -1033,6 +1033,13 @@ function renderReturningBanner(){const el=$("returningBanner");if(!el)return;con
 async function lookupCustomerByPhone(){const ph=normPhone($("coPhone")?.value||"");if(isOwnerPhone(ph)){registeredPhone="";registeredName="";phoneLookupDone="";renderReturningBanner();return}if(!/^01[0-9]{9}$/.test(ph)){if(registeredPhone){registeredPhone="";registeredName="";phoneLookupDone=""}if(autoFilledName&&$("coName")?.value===autoFilledName){$("coName").value="";customer.name="";autoFilledName=""}renderReturningBanner();return}if(phoneLookupDone===ph){renderReturningBanner();return}phoneLookupDone=ph;let foundName="";try{const rpc=await sb("rpc/customer_name_by_phone","POST",{p_phone:ph});if(typeof rpc==="string")foundName=rpc.trim();else if(Array.isArray(rpc)&&rpc[0])foundName=String(rpc[0].name||rpc[0].customer_name||"").trim();else if(rpc&&typeof rpc==="object")foundName=String(rpc.name||"").trim();if(!foundName){const rows=await sb("customers?select=name&phone=eq."+encodeURIComponent(ph)+"&limit=1");if(Array.isArray(rows)&&rows[0])foundName=String(rows[0].name||"").trim()}}catch(e){}if(normPhone($("coPhone")?.value||"")!==ph)return;if(foundName&&!isOwnerPhone(ph)){registeredPhone=ph;registeredName=foundName;const nameEl=$("coName");if(nameEl){nameEl.value=foundName;customer.name=foundName;autoFilledName=foundName}}else{if(registeredPhone===ph){registeredPhone="";registeredName=""}if(autoFilledName&&$("coName")?.value===autoFilledName){$("coName").value="";customer.name="";autoFilledName=""}}renderReturningBanner();updateCheckoutSteps()}
 function restoreZoneIdx(){const z=zonesList();const i=z.findIndex(x=>x.name===customer.zone);zoneIdx=i>=0?i:0;return zoneIdx}
 let orders=store.get("orders",[]),staff=store.get("staff",[]);
+/* مسح الطلبات: علامة قطع بتاريخ المسح بتتزامن بين الموقع والتطبيق،
+   فالمحذوف ما يرجعش من نسخة محلية أو جهاز تاني. الطلبات الجديدة بعد التاريخ ده بس هي اللي تظهر. */
+let clearedOrdersBefore=store.get("clearedOrdersBefore","")||"";
+let clearedRemoteOrderIds=store.get("clearedRemoteOrderIds",[])||[];
+function isClearedOrderDate(d){return !!(clearedOrdersBefore&&d&&String(d)<=clearedOrdersBefore)}
+function applyClearedOrders(){const before=orders.length;orders=orders.filter(o=>!isClearedOrderDate(o.date)&&!(o.remoteId&&clearedRemoteOrderIds.includes(o.remoteId)));if(orders.length!==before)store.set("orders",orders);return orders.length!==before}
+applyClearedOrders();
 let inventory=store.get("inventory",{}),manualSales=store.get("manualSales",[]),deletedSaleIds=store.get("deletedSaleIds",[]);
 let inventoryBaselineAt=store.get("inventoryBaselineAt","");if(!inventoryBaselineAt){inventoryBaselineAt=new Date().toISOString();store.set("inventoryBaselineAt",inventoryBaselineAt)}
 let reviews=store.get("reviews",[]);
@@ -1322,10 +1329,11 @@ async function sbLoadOrders(){
   try{
     const rows=await sb("orders?select=*&order=created_at.desc&limit=100");
     if(!Array.isArray(rows))return false;
-    let changed=false;
-    const cleared=new Set(store.get("clearedRemoteOrderIds",[]));
+    let changed=applyClearedOrders();
+    const cleared=new Set(clearedRemoteOrderIds);
     for(const r of rows){
-      if(cleared.has(r.id))continue;
+      const sentM=String(r.notes||"").match(/وقت الإرسال:\s*([^|]+)/);
+      if(cleared.has(r.id)||isClearedOrderDate(r.created_at)||(sentM&&isClearedOrderDate(sentM[1].trim())))continue;
       const ro=remoteOrderToLocal(r);
       let local=orders.find(o=>o.remoteId&&o.remoteId===r.id)
         ||orders.find(o=>!o.remoteId&&o.phone===ro.phone&&o.total===ro.total&&(!ro.num||o.num===ro.num)&&Math.abs(new Date(o.date)-new Date(ro.date))<86400000);
@@ -1360,7 +1368,7 @@ async function pollNewOrders(){
   const rows=await sb("orders?select=id,customer_name,total,status,created_at&order=created_at.desc&limit=5");
   if(Array.isArray(rows)&&rows.length){
     const newest=rows[0];
-    if(lastRemoteOrderAt&&newest.created_at>lastRemoteOrderAt)notifyNewOrder({id:newest.id,name:newest.customer_name,total:newest.total});
+    if(lastRemoteOrderAt&&newest.created_at>lastRemoteOrderAt&&!isClearedOrderDate(newest.created_at))notifyNewOrder({id:newest.id,name:newest.customer_name,total:newest.total});
     if(newest.created_at>lastRemoteOrderAt){lastRemoteOrderAt=newest.created_at;store.set("lastRemoteOrderAt",lastRemoteOrderAt)}
     if(adminUnlocked)sbLoadOrders().then(c=>{if(c&&adminUnlocked)renderAdmin()});
   }
@@ -1778,7 +1786,7 @@ function submitOrder(){
     customer:{name,phone,address:addr,zone:"",fulfil:"delivery"},
     lines:order.lines.map(l=>({id:l.id,name:l.name,qty:l.qty,spice:l.spice,note:l.note,extras:l.extras,total:l.total}))});
   bumpEvent("orderSubmit");
-  const remotePayload={customer_name:name,customer_phone:phone,customer_address:addr,items:order.lines,total:t.total,status:"pending",notes:[notes,"طلب رقم "+num+" كود "+orderCode].filter(Boolean).join(" | ")};
+  const remotePayload={customer_name:name,customer_phone:phone,customer_address:addr,items:order.lines,total:t.total,status:"pending",notes:[notes,"طلب رقم "+num+" كود "+orderCode,"وقت الإرسال: "+order.date].filter(Boolean).join(" | ")};
   sb("orders","POST",remotePayload).then(rows=>{
     if(Array.isArray(rows)&&rows[0]&&rows[0].id){order.remoteId=rows[0].id;store.set("orders",orders)}
     else{const q=store.get("pendingRemoteOrders",[]);q.push(remotePayload);store.set("pendingRemoteOrders",q)}
@@ -1871,7 +1879,7 @@ addEventListener("online",flushPendingVisits);
 $("reminderClose").onclick=e=>{e.stopPropagation();hide()}})();
 (function(){const tp=new URLSearchParams(location.search).get("themePreview");if(tp&&(tp==="auto"||tp==="none"||OCCASIONS[tp]))store.set("occasionPreview",tp)})();applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderReviews();renderReorderBar();registerServiceWorker();
 /* Auto-update: if a newer version is published, reload once to fetch it. */
-(function(){const V="20270101a";
+(function(){const V="20270101b";
   if("serviceWorker" in navigator){let reloaded=false;
     navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded)return;reloaded=true;location.reload()});
     navigator.serviceWorker.getRegistration().then(r=>{if(r)r.update()}).catch(()=>{})}

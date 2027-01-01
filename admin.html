@@ -1006,6 +1006,13 @@ function renderReturningBanner(){const el=$("returningBanner");if(!el)return;con
 async function lookupCustomerByPhone(){const ph=normPhone($("coPhone")?.value||"");if(isOwnerPhone(ph)){registeredPhone="";registeredName="";phoneLookupDone="";renderReturningBanner();return}if(!/^01[0-9]{9}$/.test(ph)){if(registeredPhone){registeredPhone="";registeredName="";phoneLookupDone=""}if(autoFilledName&&$("coName")?.value===autoFilledName){$("coName").value="";customer.name="";autoFilledName=""}renderReturningBanner();return}if(phoneLookupDone===ph){renderReturningBanner();return}phoneLookupDone=ph;let foundName="";try{const rpc=await sb("rpc/customer_name_by_phone","POST",{p_phone:ph});if(typeof rpc==="string")foundName=rpc.trim();else if(Array.isArray(rpc)&&rpc[0])foundName=String(rpc[0].name||rpc[0].customer_name||"").trim();else if(rpc&&typeof rpc==="object")foundName=String(rpc.name||"").trim();if(!foundName){const rows=await sb("customers?select=name&phone=eq."+encodeURIComponent(ph)+"&limit=1");if(Array.isArray(rows)&&rows[0])foundName=String(rows[0].name||"").trim()}}catch(e){}if(normPhone($("coPhone")?.value||"")!==ph)return;if(foundName&&!isOwnerPhone(ph)){registeredPhone=ph;registeredName=foundName;const nameEl=$("coName");if(nameEl){nameEl.value=foundName;customer.name=foundName;autoFilledName=foundName}}else{if(registeredPhone===ph){registeredPhone="";registeredName=""}if(autoFilledName&&$("coName")?.value===autoFilledName){$("coName").value="";customer.name="";autoFilledName=""}}renderReturningBanner();updateCheckoutSteps()}
 function restoreZoneIdx(){const z=zonesList();const i=z.findIndex(x=>x.name===customer.zone);zoneIdx=i>=0?i:0;return zoneIdx}
 let orders=store.get("orders",[]),staff=store.get("staff",[]);
+/* مسح الطلبات: علامة قطع بتاريخ المسح بتتزامن بين الموقع والتطبيق،
+   فالمحذوف ما يرجعش من نسخة محلية أو جهاز تاني. الطلبات الجديدة بعد التاريخ ده بس هي اللي تظهر. */
+let clearedOrdersBefore=store.get("clearedOrdersBefore","")||"";
+let clearedRemoteOrderIds=store.get("clearedRemoteOrderIds",[])||[];
+function isClearedOrderDate(d){return !!(clearedOrdersBefore&&d&&String(d)<=clearedOrdersBefore)}
+function applyClearedOrders(){const before=orders.length;orders=orders.filter(o=>!isClearedOrderDate(o.date)&&!(o.remoteId&&clearedRemoteOrderIds.includes(o.remoteId)));if(orders.length!==before)store.set("orders",orders);return orders.length!==before}
+applyClearedOrders();
 let inventory=store.get("inventory",{}),manualSales=store.get("manualSales",[]),deletedSaleIds=store.get("deletedSaleIds",[]);
 /* تكلفة المنتج: بيانات داخلية محلية فقط (لا عمود لها في Supabase، ولا تظهر للعميل) */
 let itemCosts=store.get("itemCosts",{})||{};
@@ -1388,15 +1395,27 @@ function remoteOrderToLocal(r){
     fulfil:/استلام/.test(notes)?"pickup":"delivery",zone:zoneM?zoneM[1].trim():"",notes,
     lines:Array.isArray(r.items)?r.items:[],sub:+r.total||0,fee:0,total:+r.total||0,status:REMOTE_STATUS[r.status]||"استلمنا"};
 }
+async function syncClearedOrdersBefore(){
+  const rows=await sb("admin_state?select=value,updated_at&key=eq.clearedOrdersBefore");
+  if(Array.isArray(rows)&&rows[0]&&rows[0].value&&rows[0].value.value){
+    const remote=String(rows[0].value.value);
+    if(remote>clearedOrdersBefore){clearedOrdersBefore=remote;store.set("clearedOrdersBefore",clearedOrdersBefore);applyClearedOrders()}
+    else if(clearedOrdersBefore>remote)await touchAdminState("clearedOrdersBefore");
+  }else if(Array.isArray(rows)&&clearedOrdersBefore){
+    await touchAdminState("clearedOrdersBefore");
+  }
+}
 async function sbLoadOrders(){
   if(ordersLoading)return false;ordersLoading=true;
   try{
+    await syncClearedOrdersBefore();
     const rows=await sb("orders?select=*&order=created_at.desc&limit=100");
     if(!Array.isArray(rows))return false;
-    let changed=false;
-    const cleared=new Set(store.get("clearedRemoteOrderIds",[]));
+    let changed=applyClearedOrders();
+    const cleared=new Set(clearedRemoteOrderIds);
     for(const r of rows){
-      if(cleared.has(r.id))continue;
+      const sentM=String(r.notes||"").match(/وقت الإرسال:\s*([^|]+)/);
+      if(cleared.has(r.id)||isClearedOrderDate(r.created_at)||(sentM&&isClearedOrderDate(sentM[1].trim())))continue;
       const ro=remoteOrderToLocal(r);
       let local=orders.find(o=>o.remoteId&&o.remoteId===r.id)
         ||orders.find(o=>!o.remoteId&&o.phone===ro.phone&&o.total===ro.total&&(!ro.num||o.num===ro.num)&&Math.abs(new Date(o.date)-new Date(ro.date))<86400000);
@@ -1432,7 +1451,7 @@ async function pollNewOrders(){
   const rows=await sb("orders?select=id,customer_name,total,status,created_at&order=created_at.desc&limit=5");
   if(Array.isArray(rows)&&rows.length){
     const newest=rows[0];
-    if(lastRemoteOrderAt&&newest.created_at>lastRemoteOrderAt)notifyNewOrder({id:newest.id,name:newest.customer_name,total:newest.total});
+    if(lastRemoteOrderAt&&newest.created_at>lastRemoteOrderAt&&!isClearedOrderDate(newest.created_at))notifyNewOrder({id:newest.id,name:newest.customer_name,total:newest.total});
     if(newest.created_at>lastRemoteOrderAt){lastRemoteOrderAt=newest.created_at;store.set("lastRemoteOrderAt",lastRemoteOrderAt)}
     if(adminUnlocked)sbLoadOrders().then(c=>{if(c&&adminUnlocked)renderAdmin()});
   }
@@ -1447,7 +1466,7 @@ function admRealtime(){
   admWs=ws;
   ws.onopen=()=>{admWsRetry=0;ws.send(JSON.stringify({topic:"realtime:admin-live",event:"phx_join",payload:{config:{broadcast:{self:false},presence:{key:""},postgres_changes:[{event:"*",schema:"public",table:"orders"},{event:"*",schema:"public",table:"item_costs"},{event:"*",schema:"public",table:"inventory_items"},{event:"*",schema:"public",table:"sales_records"},{event:"*",schema:"public",table:"admin_state"},{event:"*",schema:"public",table:"menu_items"},{event:"*",schema:"public",table:"settings"}]},access_token:SUPABASE_ANON_KEY},ref:"1"}))};
   ws.onmessage=ev=>{try{const m=JSON.parse(ev.data);if(m.event!=="postgres_changes")return;const d=m.payload&&m.payload.data;if(!d)return;
-    if(d.table==="orders"){const isNew=d.type==="INSERT";sbLoadOrders().then(c=>{if(adminUnlocked&&(c||isNew))renderAdmin();if(isNew&&d.record)notifyNewOrder({id:d.record.id,name:d.record.customer_name,total:d.record.total})})}
+    if(d.table==="orders"){const isNew=d.type==="INSERT";sbLoadOrders().then(c=>{if(adminUnlocked&&(c||isNew))renderAdmin();if(isNew&&d.record&&!isClearedOrderDate(d.record.created_at))notifyNewOrder({id:d.record.id,name:d.record.customer_name,total:d.record.total})})}
     else if(d.table==="item_costs"){sbSyncCosts()}else if(d.table==="inventory_items"||d.table==="sales_records"){sbLoadInventorySales().then(()=>{if(adminUnlocked)renderAdmin()})}else if(d.table==="admin_state"){sbSyncAdminState()}else if(d.table==="menu_items"||d.table==="settings"){sbLoad().then(()=>{if(adminUnlocked)renderAdmin()})}
   }catch(e){}};
   ws.onclose=()=>{admWs=null;admWsRetry=Math.min(30000,2000*(++admWsRetry));setTimeout(admRealtime,admWsRetry)};
@@ -1895,7 +1914,7 @@ function submitOrder(){
     customer:{name,phone,address:addr,zone:zone?zone.name:"",fulfil},
     lines:order.lines.map(l=>({id:l.id,name:l.name,qty:l.qty,spice:l.spice,note:l.note,extras:l.extras,total:l.total}))});
   bumpEvent("orderSubmit");
-  const remotePayload={customer_name:name,customer_phone:phone,customer_address:addr,items:order.lines,total:t.total,status:"pending",notes:[notes,fulfil==="delivery"?"توصيل":"استلام",zone?("منطقة التوصيل: "+zone.name):"","طلب رقم "+num+" كود "+orderCode].filter(Boolean).join(" | ")};
+  const remotePayload={customer_name:name,customer_phone:phone,customer_address:addr,items:order.lines,total:t.total,status:"pending",notes:[notes,fulfil==="delivery"?"توصيل":"استلام",zone?("منطقة التوصيل: "+zone.name):"","طلب رقم "+num+" كود "+orderCode,"وقت الإرسال: "+order.date].filter(Boolean).join(" | ")};
   sb("orders","POST",remotePayload).then(rows=>{
     if(Array.isArray(rows)&&rows[0]&&rows[0].id){order.remoteId=rows[0].id;store.set("orders",orders)}
     else{const q=store.get("pendingRemoteOrders",[]);q.push(remotePayload);store.set("pendingRemoteOrders",q)}
@@ -2056,7 +2075,18 @@ function renderAdminCore(){
 function saveSettings(){settings.name=$("sName").value.trim()||settings.name;settings.slogan=$("sSlogan").value.trim();settings.whatsapp=$("sWa").value.trim();settings.address=$("sAddr").value.trim();saveAll();renderHero();sbSyncMenuSettings(false);toast("اتحفظت البيانات ✅")}
 function saveHours(){settings.open=+$("sOpen").value;settings.close=+$("sClose").value;settings.prep=$("sPrep").value.trim();settings.ramadan=$("sRamadan").checked;settings.rOpen=+$("sROpen").value;settings.rClose=+$("sRClose").value;saveAll();renderHero();sbSyncMenuSettings(false);toast("اتحفظت المواعيد ✅")}
 function saveOffer(){settings.offer=$("sOffer").value.trim();settings.minOrder=+$("sMin").value||0;settings.zones=$("sZones").value;saveAll();renderHero();sbSyncMenuSettings(false);toast("اتحفظ ✅")}
-function clearOrders(){openSheet(`${xBtn}<h2>مسح الطلبات؟</h2><div class="sub">هيتمسح كل الطلبات المسجلة على الجهاز ده، ورقم الطلب الجاي هيبدأ من 1.</div><button class="btn full" style="background:#b3261e;color:#fff" onclick="store.set('clearedRemoteOrderIds',orders.filter(o=>o.remoteId).map(o=>o.remoteId));orders=[];orderSeq=0;orderSeqDate=todayKey();saveAll();renderAdmin();toast('اتمسحت الطلبات ✅')">أيوه، امسح الكل</button><button class="btn full" style="margin-top:8px" onclick="renderAdmin()">لأ، رجوع</button>`)}
+function clearOrders(){openSheet(`${xBtn}<h2>مسح الطلبات؟</h2><div class="sub">هيتمسح كل الطلبات المسجلة من الموقع والتطبيق وكل الأجهزة، ومش هترجع تاني. الطلبات الجديدة اللي توصل بعد المسح هتظهر عادي، ورقم الطلب الجاي هيبدأ من 1.</div><button class="btn full" style="background:#b3261e;color:#fff" onclick="doClearOrders()">أيوه، امسح الكل</button><button class="btn full" style="margin-top:8px" onclick="renderAdmin()">لأ، رجوع</button>`)}
+async function doClearOrders(){
+  clearedOrdersBefore=new Date().toISOString();store.set("clearedOrdersBefore",clearedOrdersBefore);
+  clearedRemoteOrderIds=[...new Set([...clearedRemoteOrderIds,...orders.filter(o=>o.remoteId).map(o=>o.remoteId)])];
+  store.set("clearedRemoteOrderIds",clearedRemoteOrderIds);
+  orders=[];orderSeq=0;orderSeqDate=todayKey();
+  store.set("pendingRemoteOrders",[]);
+  lastRemoteOrderAt=clearedOrdersBefore;store.set("lastRemoteOrderAt",lastRemoteOrderAt);
+  saveAll();renderAdmin();toast("اتمسحت الطلبات وبتتزامن ✅");
+  const ok=await touchAdminState("clearedOrdersBefore");
+  if(ok===null)toast("اتمسحت على الجهاز ده، والمزامنة هتكمل لما النت يرجع");
+}
 function setStatus(num,s){const o=orders.find(x=>x.num===num);if(o){const prev=o.status;o.status=s;if(s==="اتلغى"&&prev!=="اتلغى")applyOrderStock(o,-1);else if(prev==="اتلغى"&&s!=="اتلغى")applyOrderStock(o,1);saveAll();toast("حالة الطلب "+num+": "+s);
   if(o.remoteId){const rev={"استلمنا":"pending","بيتحضر":"preparing","خرج للتوصيل":"delivering","وصل":"completed","اتلغى":"cancelled"};
     sb("orders?id=eq."+encodeURIComponent(o.remoteId),"PATCH",{status:rev[s]||"pending"},"return=minimal")}}}
@@ -2079,18 +2109,28 @@ function adminStateValue(k){
   if(k==="visitsBaseline")return {value:visitsBaseline};
   if(k==="inventoryBaselineAt")return {value:inventoryBaselineAt};
   if(k==="costDeletes")return costDeletes;
+  if(k==="clearedOrdersBefore")return {value:clearedOrdersBefore};
   return null;
 }
 async function touchAdminState(k){
   adminStateAt[k]=new Date().toISOString();store.set("adminStateAt",adminStateAt);
   if(k==="staff"){let migrated=false;for(const s of staff){if(s.pin&&!s.pinHash){s.pinHash=await hashPin(s.pin);migrated=true}if(s.pin){delete s.pin;migrated=true}if(!s.id){s.id=crypto.randomUUID?crypto.randomUUID():"staff-"+Date.now()+"-"+Math.random().toString(16).slice(2);migrated=true}}if(migrated)saveAll()}
-  await sb("admin_state?on_conflict=key","POST",{key:k,value:adminStateValue(k),updated_at:adminStateAt[k]},"resolution=merge-duplicates,return=minimal");
+  return await sb("admin_state?on_conflict=key","POST",{key:k,value:adminStateValue(k),updated_at:adminStateAt[k]},"resolution=merge-duplicates,return=minimal");
 }
 async function sbSyncAdminState(){
   const rows=await sb("admin_state?select=*");
   if(!Array.isArray(rows))return false;
   const remote=Object.fromEntries(rows.map(r=>[r.key,r]));
   let changed=false;
+  /* علامة مسح الطلبات: الأحدث يكسب، والمحذوف يتشال من الجهاز ده فورًا */
+  const rc=remote.clearedOrdersBefore;
+  if(rc&&rc.value&&rc.value.value){
+    const remoteCut=String(rc.value.value);
+    if(remoteCut>clearedOrdersBefore){clearedOrdersBefore=remoteCut;store.set("clearedOrdersBefore",clearedOrdersBefore);if(applyClearedOrders())changed=true}
+    else if(clearedOrdersBefore>remoteCut)await touchAdminState("clearedOrdersBefore");
+  }else if(clearedOrdersBefore){
+    await touchAdminState("clearedOrdersBefore");
+  }
   /* حذف التكاليف: دمج لكل مفتاح بالأحدث بدل استبدال الكل */
   const rd=remote.costDeletes;
   if(rd&&rd.value&&typeof rd.value==="object"){
@@ -2296,7 +2336,7 @@ addEventListener("online",flushPendingVisits);
 (function(){const msgs=["🤲 صلِّ على أشرف الخلق ﷺ","🌿 استغفر الله العظيم وأتوب إليه","✨ سبحان الله وبحمده","💛 اللهم صلِّ وسلم على نبينا محمد","🌙 لا إله إلا الله"];let i=store.get("dhikrIndex",0);if(!Number.isInteger(i)||i<0)i=0;i%=msgs.length;const box=$("reminder"),msg=$("reminderMsg");msg.textContent=msgs[i];store.set("dhikrIndex",(i+1)%msgs.length);const hide=()=>box.classList.remove("show");setTimeout(()=>box.classList.add("show"),450);$("reminderClose").onclick=hide;setTimeout(hide,10000)})();
 applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderCats();renderReviews();renderReorderBar();registerServiceWorker();openAdmin();
 /* Auto-update: if a newer version is published, reload once to fetch it. */
-(function(){const V="20270101a";
+(function(){const V="20270101b";
   if("serviceWorker" in navigator){let reloaded=false;
     navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded)return;reloaded=true;location.reload()});
     navigator.serviceWorker.getRegistration().then(r=>{if(r)r.update()}).catch(()=>{})}
