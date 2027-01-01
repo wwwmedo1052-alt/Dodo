@@ -1324,7 +1324,7 @@ function remoteOrderToLocal(r){
     fulfil:/استلام/.test(notes)?"pickup":"delivery",zone:zoneM?zoneM[1].trim():"",notes,
     lines:Array.isArray(r.items)?r.items:[],sub:+r.total||0,fee:0,total:+r.total||0,status:REMOTE_STATUS[r.status]||"استلمنا"};
 }
-async function sbLoadOrders(){
+async function sbLoadOrders(){return false; /* صفحة العميل لا تحمّل طلبات الإدارة */
   if(ordersLoading)return false;ordersLoading=true;
   try{
     const rows=await sb("orders?select=*&order=created_at.desc&limit=100");
@@ -1362,7 +1362,7 @@ function resetVisits(){
   visits=0;saveAll();renderAdmin();
   sbLoadVisits().then(()=>{if(adminUnlocked)renderAdmin()});
 }
-async function pollNewOrders(){
+async function pollNewOrders(){return; /* تنبيهات الطلبات من صفحة الإدارة فقط */
   if(!store.get("orderAlerts",false))return;
   if(document.hidden){clearTimeout(pollTimer);pollTimer=setTimeout(pollNewOrders,45000);return}
   const rows=await sb("orders?select=id,customer_name,total,status,created_at&order=created_at.desc&limit=5");
@@ -1879,7 +1879,7 @@ addEventListener("online",flushPendingVisits);
 $("reminderClose").onclick=e=>{e.stopPropagation();hide()}})();
 (function(){const tp=new URLSearchParams(location.search).get("themePreview");if(tp&&(tp==="auto"||tp==="none"||OCCASIONS[tp]))store.set("occasionPreview",tp)})();applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderReviews();renderReorderBar();registerServiceWorker();
 /* Auto-update: if a newer version is published, reload once to fetch it. */
-(function(){const V="20270101c";
+(function(){const V="20270101d";
   if("serviceWorker" in navigator){let reloaded=false;
     navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded)return;reloaded=true;location.reload()});
     navigator.serviceWorker.getRegistration().then(r=>{if(r)r.update()}).catch(()=>{})}
