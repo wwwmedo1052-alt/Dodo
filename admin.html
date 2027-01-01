@@ -158,8 +158,8 @@ textarea.inp{resize:vertical;min-height:64px}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 .mini{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;font-weight:700;font-size:12.5px;color:var(--dark);min-height:38px}
 .mini.danger{color:var(--red);border-color:#f0c9c6}
-.adm-item{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:13px}
-.adm-item .grow{flex:1;min-width:0}
+.adm-item{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:13px}
+.adm-item .grow{flex:1;min-width:0}.saleMove{flex:1 1 100%;display:flex;align-items:end;gap:8px;background:var(--cream);border:1px solid var(--line);border-radius:12px;padding:8px}.saleMove label{flex:1;display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:800;color:var(--muted)}.saleMove input[type=date]{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:#fff;padding:8px 10px;font:inherit;color:var(--ink)}.saleMove .mini{min-height:44px;white-space:nowrap}
 .costRow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px;font-size:12px;color:var(--muted);font-weight:700}.costRow input{width:72px!important;padding:6px 7px!important}.costRow .profit{font-weight:900;color:var(--green)}.costRow .profit.neg{color:#c0392b}.priceBox{display:flex;flex-direction:column;gap:2px;font-size:10.5px;color:var(--muted);font-weight:800;text-align:center}.adm-item input[type=number]{width:78px;border:1px solid var(--line);border-radius:9px;padding:7px 8px;font-size:13px}.posBox{margin-top:6px}.posBox summary{cursor:pointer;font-size:12px;font-weight:800;color:var(--green)}.posPrev{height:120px;border-radius:12px;overflow:hidden;margin:8px 0;border:2px solid var(--gold)}.posPrev img{width:100%;height:100%;object-fit:cover}.posRow{display:flex;align-items:center;gap:8px;font-size:12px}.posRow input{flex:1;accent-color:var(--green)}
 .switch{position:relative;width:44px;height:25px;flex:none}
 .switch input{opacity:0;width:100%;height:100%;position:absolute;margin:0;cursor:pointer;z-index:2}
@@ -862,7 +862,7 @@ function admApplyTab(){
     sec.style.display=(tab===admTab)?"":"none";
   });
 }
-function admSetTab(t){admTab=t;admApplyTab();window.scrollTo({top:0});if((t==="orders"||t==="sales")&&typeof sbLoadOrders==="function")sbLoadOrders().then(c=>{if(c&&adminUnlocked)renderAdmin()})}
+function admSetTab(t){admTab=t;admApplyTab();window.scrollTo({top:0});if((t==="orders"||t==="sales")&&typeof sbLoadOrders==="function")Promise.all([sbLoadOrders(),sbSyncAdminState(),sbLoadInventorySales()]).then(()=>{if(adminUnlocked)renderAdmin()})}
 function admSearchHtml(kind,ph){return '<div class="admSearch"><span aria-hidden="true">🔍</span><input type="search" id="admSearch-'+kind+'" placeholder="'+ph+'" aria-label="'+ph+'" autocomplete="off" oninput="admFilterSearch(\''+kind+'\')"><button type="button" class="admSearchClear" id="admSearchClear-'+kind+'" aria-label="مسح البحث" style="display:none" onclick="admClearSearch(\''+kind+'\')">×</button></div><div class="admSearchCount" id="admSearchCount-'+kind+'"></div>'}
 function admFilterSearch(kind){
   const inp=document.getElementById("admSearch-"+kind);if(!inp)return;
@@ -1013,7 +1013,7 @@ let clearedRemoteOrderIds=store.get("clearedRemoteOrderIds",[])||[];
 function isClearedOrderDate(d){return !!(clearedOrdersBefore&&d&&String(d)<=clearedOrdersBefore)}
 function applyClearedOrders(){const before=orders.length;orders=orders.filter(o=>!isClearedOrderDate(o.date)&&!(o.remoteId&&clearedRemoteOrderIds.includes(o.remoteId)));if(orders.length!==before)store.set("orders",orders);return orders.length!==before}
 applyClearedOrders();
-let inventory=store.get("inventory",{}),manualSales=store.get("manualSales",[]),deletedSaleIds=store.get("deletedSaleIds",[]);
+let inventory=store.get("inventory",{}),manualSales=store.get("manualSales",[]),deletedSaleIds=store.get("deletedSaleIds",[]),saleDateMoves=store.get("saleDateMoves",{})||{};
 /* تكلفة المنتج: بيانات داخلية محلية فقط (لا عمود لها في Supabase، ولا تظهر للعميل) */
 let itemCosts=store.get("itemCosts",{})||{};
 let itemCostAt=store.get("itemCostAt",{})||{}; /* وقت آخر تعديل لكل تكلفة: الأحدث يكسب بين التطبيق والموقع */
@@ -1028,7 +1028,7 @@ function resetOrderSeqIfNewDay(){const today=todayKey();if(orderSeqDate!==today)
 if(!store.get("orderDailyV1",false)){orderSeq=0;orderSeqDate=todayKey();store.set("orderSeq",orderSeq);store.set("orderSeqDate",orderSeqDate);store.set("orderDailyV1",true)}
 resetOrderSeqIfNewDay();
 let cat=CATS[0],filter="all",query="",limit=24,sortMode="default",adminUnlocked=false,adminTimer=null;
-const saveAll=()=>{store.set("itemCosts",itemCosts);store.set("itemCostAt",itemCostAt);store.set("costDeletes",costDeletes);if(Object.keys(itemCosts).length)store.set("itemCostsBak",itemCosts);store.set("orders",orders);store.set("settings",settings);store.set("items",items.map(i=>{const d=defaultByName(i.name)||defaultById(i.id);return Object.assign({},i,{img:(d&&i.img===d.img&&!freshCustom(i.img,i.customImgAt))?"":i.img})}));store.set("cart",cart);customer=sanitizeCustomer(customer);store.remove("customer");store.set("reviews",reviews);store.set("staff",staff);store.set("visits",visits);store.set("orderSeq",orderSeq);store.set("orderSeqDate",orderSeqDate);store.set("inventory",inventory);store.set("manualSales",manualSales);store.set("deletedSaleIds",deletedSaleIds)};
+const saveAll=()=>{store.set("itemCosts",itemCosts);store.set("itemCostAt",itemCostAt);store.set("costDeletes",costDeletes);if(Object.keys(itemCosts).length)store.set("itemCostsBak",itemCosts);store.set("orders",orders);store.set("settings",settings);store.set("items",items.map(i=>{const d=defaultByName(i.name)||defaultById(i.id);return Object.assign({},i,{img:(d&&i.img===d.img&&!freshCustom(i.img,i.customImgAt))?"":i.img})}));store.set("cart",cart);customer=sanitizeCustomer(customer);store.remove("customer");store.set("reviews",reviews);store.set("staff",staff);store.set("visits",visits);store.set("orderSeq",orderSeq);store.set("orderSeqDate",orderSeqDate);store.set("inventory",inventory);store.set("manualSales",manualSales);store.set("deletedSaleIds",deletedSaleIds);store.set("saleDateMoves",saleDateMoves)};
 const itemById=id=>items.find(i=>i.id===id);
 const imgPos=i=>{const x=Math.min(100,Math.max(0,i.posX==null?50:+i.posX)),y=Math.min(100,Math.max(0,i.posY==null?50:+i.posY));return x+"% "+y+"%"};
 const waNum=()=>"20"+String(settings.whatsapp).replace(/\D/g,"").replace(/^0/,"");
@@ -1170,6 +1170,48 @@ async function saveAllEdits(btn){
 /* inventory-sales:start */
 let invSyncStatus=store.get("invSyncStatus","مزامنة المخزن والمبيعات لسه ما اتجربتش");
 const dateKeyOf=d=>new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Cairo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(d));
+/* نقل أي بيعة ليوم محاسبي آخر: التاريخ الأصلي للطلب/البيع ما بيتغيرش،
+   والنقل نفسه بيتزامن لكل بيعة لوحدها بالأحدث عشان ما يضيعش أو يتكرر. */
+function saleHash(str){let h=5381;for(let i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))>>>0;return h.toString(16)}
+function orderSaleFingerprint(o){return saleHash(JSON.stringify([o.num||0,o.phone||"",o.total||0,o.date||"",o.lines||[]]))}
+function saleMoveKey(kind,obj){return kind==="manual"?"manual:"+obj.id:"order:"+(obj.remoteId||("local-"+orderSaleFingerprint(obj)))}
+function saleMoveEntry(kind,obj){
+  const direct=saleDateMoves[saleMoveKey(kind,obj)];
+  if(direct&&!direct.deleted&&direct.date)return direct;
+  if(kind==="order"){
+    const fp=orderSaleFingerprint(obj);let best=null;
+    for(const e of Object.values(saleDateMoves||{})){
+      if(e&&!e.deleted&&e.date&&e.fingerprint===fp&&(!best||String(e.at||"")>String(best.at||"")))best=e;
+    }
+    return best;
+  }
+  return null;
+}
+function saleEffectiveDate(kind,obj){const e=saleMoveEntry(kind,obj);return e&&/^\d{4}-\d{2}-\d{2}$/.test(e.date)?e.date+"T12:00:00.000Z":obj.date}
+function saleEffectiveDay(kind,obj){return dateKeyOf(saleEffectiveDate(kind,obj))}
+function saleMoveHtml(kind,obj){
+  const day=saleEffectiveDay(kind,obj),key=encodeURIComponent(saleMoveKey(kind,obj));
+  return `<div class="saleMove"><label>يوم البيع<input type="date" value="${day}" aria-label="يوم البيع"></label><button type="button" class="mini" onclick="moveSaleDate(this,'${kind}','${key}')">نقل لليوم ده</button></div>`;
+}
+async function moveSaleDate(btn,kind,encodedKey){
+  const input=btn.closest(".saleMove")?.querySelector('input[type="date"]');
+  const day=input?.value||"",m=day.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const dt=m?new Date(Date.UTC(+m[1],+m[2]-1,+m[3])):null;
+  if(!dt||dt.getUTCFullYear()!==+m[1]||dt.getUTCMonth()!==+m[2]-1||dt.getUTCDate()!==+m[3]){toast("اختار يوم صحيح");return}
+  const key=decodeURIComponent(encodedKey);let obj=null;
+  if(kind==="manual")obj=manualSales.find(x=>"manual:"+x.id===key);
+  else obj=orders.find(o=>saleMoveKey("order",o)===key)||orders.find(o=>key==="order:local-"+orderSaleFingerprint(o));
+  if(!obj){toast("البيعة دي مش موجودة، حدّث الصفحة");return}
+  if(saleEffectiveDay(kind,obj)===day){toast("البيعة أصلًا في اليوم ده");return}
+  const at=new Date().toISOString(),fp=kind==="order"?orderSaleFingerprint(obj):"";
+  if(fp)for(const [k,e] of Object.entries(saleDateMoves)){if(k!==key&&e&&e.fingerprint===fp)saleDateMoves[k]={...e,deleted:true,at}}
+  saleDateMoves[key]={date:day,at,...(kind==="order"?{remoteId:obj.remoteId||"",fingerprint:fp}:{})};
+  store.set("saleDateMoves",saleDateMoves);saveAll();renderAdmin();
+  toast("اتنقلت البيعة ليوم "+day+" وبتتزامن ✅");
+  const ok=await touchAdminState("saleDateMoves");
+  if(ok===null)toast("اتنقلت على الجهاز ده، والمزامنة هتكمل لما النت يرجع");
+}
+
 const invOf=id=>inventory[id]||null;
 const stockTracked=id=>{const v=invOf(id);return !!(v&&v.qty!=null&&v.qty!=="")};
 function stockAvailability(i){
@@ -1236,7 +1278,8 @@ function deleteManualSale(id){
   let availChanged=false;
   if(stockTracked(sale.itemId)){inventory[sale.itemId].qty=(+inventory[sale.itemId].qty||0)+(+sale.qty||0);touchInventory(sale.itemId);const i=itemById(sale.itemId);if(i)availChanged=stockAvailability(i)}
   if(sale.synced&&!deletedSaleIds.includes(id))deletedSaleIds.push(id);
-  saveAll();renderGrid();renderAdmin();sbSyncInventorySales();if(availChanged)sbSyncMenuSettings(false);
+  saleDateMoves["manual:"+id]={deleted:true,at:new Date().toISOString()};store.set("saleDateMoves",saleDateMoves);
+  saveAll();renderGrid();renderAdmin();sbSyncInventorySales();touchAdminState("saleDateMoves");if(availChanged)sbSyncMenuSettings(false);
   toast("اتحذف البيع ورجعت الكمية للمخزن");
 }
 async function sbSyncInventorySales(){
@@ -1278,23 +1321,29 @@ async function sbLoadInventorySales(){
     if(deletedSaleIds.includes(r.id))return;
     if(!manualSales.some(x=>x.id===r.id)){manualSales.push({id:r.id,itemId:r.item_id,name:r.item_name,qty:+r.qty||0,amount:+r.amount||0,note:r.note||"",date:r.created_at,source:"manual",synced:true});changed=true}
   });
-  manualSales.sort((a,b)=>new Date(b.date)-new Date(a.date));
+  manualSales.sort((a,b)=>new Date(saleEffectiveDate("manual",b))-new Date(saleEffectiveDate("manual",a)));
   if(changed){saveAll();renderGrid()}
   await sbSyncInventorySales();
   return changed;
 }
 function salesAdminHtml(){
   const today=todayKey();
-  const manualToday=manualSales.filter(x=>dateKeyOf(x.date)===today);
+  const manualToday=manualSales.filter(x=>saleEffectiveDay("manual",x)===today);
+  const orderSales=orders.filter(o=>o.status!=="اتلغى").slice().sort((a,b)=>new Date(saleEffectiveDate("order",b))-new Date(saleEffectiveDate("order",a)));
+  const dayText=(kind,obj)=>new Date(saleEffectiveDate(kind,obj)).toLocaleDateString("ar-EG",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
+  const movedText=(kind,obj)=>saleMoveEntry(kind,obj)?` | منقول من ${new Date(obj.date).toLocaleDateString("ar-EG")}`:"";
   return `<div class="adm-sec"><h3>💰 تسجيل مبيعات</h3>
-    <div style="font-size:12.5px;color:var(--muted);margin-bottom:8px">بيع يدوي (بره طلبات الموقع) بيتسجل هنا وبينقص من المخزن لو الصنف متتبع. مبيعات طلبات الموقع بتتحسب لوحدها في التقارير.</div>
+    <div style="font-size:12.5px;color:var(--muted);margin-bottom:8px">بيع يدوي (بره طلبات الموقع) بيتسجل هنا وبينقص من المخزن لو الصنف متتبع. أي بيعة تحت تقدر تنقلها لأي يوم، والمجاميع والربح هيتحدثوا في اليومين وبيتزامن النقل بين الموقع والتطبيق.</div>
     <label class="f">الصنف</label><select class="inp" id="saleItem" onchange="updateSaleAmount()">${items.map(i=>`<option value="${i.id}">${esc(i.name)} — ${i.price} جنيه</option>`).join("")}</select>
     <div class="row2"><div><label class="f">الكمية</label><input class="inp" id="saleQty" type="number" min="0" step="any" value="1" oninput="updateSaleAmount()"></div>
     <div><label class="f">المبلغ (جنيه)</label><input class="inp" id="saleAmount" type="number" min="0" step="any" value="${items[0]?items[0].price:0}"></div></div>
     <label class="f">ملاحظة (اختياري)</label><input class="inp" id="saleNote" placeholder="مثال: بيع من المحل">
     <button class="btn green full" onclick="recordManualSale()">تسجيل البيع</button>
     <div style="font-size:13px;margin-top:10px"><b>مبيعات يدوية النهاردة:</b> ${manualToday.length} بيع — ${manualToday.reduce((s,x)=>s+(+x.amount||0),0)} جنيه</div>
-    ${manualSales.length?manualSales.slice(0,20).map(x=>`<div class="adm-item"><div class="grow"><b>${esc(x.name)}</b> × ${x.qty} — ${x.amount} جنيه<br><span style="color:var(--muted);font-size:11.5px">${new Date(x.date).toLocaleString("ar-EG")}${x.note?" | "+esc(x.note):""}${x.synced?"":" | لسه ما اتزامنش"}</span></div><button class="mini danger" onclick="deleteManualSale('${x.id}')">حذف</button></div>`).join(""):'<div class="empty">لسه مفيش مبيعات يدوية متسجلة</div>'}
+    <h4 style="margin:14px 0 4px;color:var(--dark)">المبيعات اليدوية</h4>
+    ${manualSales.length?manualSales.slice(0,100).map(x=>`<div class="adm-item"><div class="grow"><b>${esc(x.name)}</b> × ${x.qty} — ${x.amount} جنيه<br><span style="color:var(--muted);font-size:11.5px">يوم البيع: ${dayText("manual",x)}${movedText("manual",x)}${x.note?" | "+esc(x.note):""}${x.synced?"":" | لسه ما اتزامنش"}</span></div><button class="mini danger" onclick="deleteManualSale('${x.id}')">حذف</button>${saleMoveHtml("manual",x)}</div>`).join(""):'<div class="empty">لسه مفيش مبيعات يدوية متسجلة</div>'}
+    <h4 style="margin:16px 0 4px;color:var(--dark)">مبيعات الطلبات</h4>
+    ${orderSales.length?orderSales.slice(0,100).map(o=>`<div class="adm-item"><div class="grow"><b>طلب ${o.num||""}</b> — ${esc(o.name||"عميل")} — ${o.total} جنيه<br><span style="color:var(--muted);font-size:11.5px">${(o.lines||[]).map(l=>esc(l.name)+" × "+l.qty).join("، ")}<br>يوم البيع: ${dayText("order",o)}${movedText("order",o)} | الحالة: ${esc(o.status||"")}</span></div>${saleMoveHtml("order",o)}</div>`).join(""):'<div class="empty">لسه مفيش مبيعات طلبات</div>'}
     <div style="font-size:12px;color:var(--muted);margin-top:8px">${esc(invSyncStatus)}</div></div>`;
 }
 function inventoryAdminHtml(){
@@ -1988,10 +2037,9 @@ function admDecorate(){
 }
 function renderAdminCore(){
   const openPos=[...document.querySelectorAll(".posBox[open]")].map(d=>d.dataset.posId);
-  const today=new Date().toDateString();
-  const todays=orders.filter(o=>new Date(o.date).toDateString()===today&&o.status!=="اتلغى");
+  const todays=orders.filter(o=>saleEffectiveDay("order",o)===todayKey()&&o.status!=="اتلغى");
   const manualTotal=manualSales.reduce((s,x)=>s+(+x.amount||0),0);
-  const manualTodayTotal=manualSales.filter(x=>dateKeyOf(x.date)===todayKey()).reduce((s,x)=>s+(+x.amount||0),0);
+  const manualTodayTotal=manualSales.filter(x=>saleEffectiveDay("manual",x)===todayKey()).reduce((s,x)=>s+(+x.amount||0),0);
   const sales=orders.filter(o=>o.status!=="اتلغى").reduce((s,o)=>s+o.total,0)+manualTotal;
   const top={};orders.forEach(o=>o.lines.forEach(l=>top[l.name]=(top[l.name]||0)+l.qty));manualSales.forEach(x=>top[x.name]=(top[x.name]||0)+(+x.qty||0));
   const topList=Object.entries(top).sort((a,b)=>b[1]-a[1]).slice(0,5);
@@ -2040,11 +2088,11 @@ function renderAdminCore(){
     <button class="btn green full" onclick="saveOffer()">حفظ</button></div>
   <div class="adm-sec"><h3>🧾 الطلبات وحالتها</h3>
     <button class="mini danger" style="margin-bottom:10px" onclick="clearOrders()">مسح كل الطلبات المسجلة</button>
-    ${orders.length?orders.slice(0,30).map(o=>`<div class="adm-item"><div class="grow"><b>${o.num}</b> — ${esc(o.name)} <span dir="ltr">${esc(o.phone)}</span><br>
+    ${orders.length?orders.slice(0,100).map(o=>`<div class="adm-item"><div class="grow"><b>${o.num}</b> — ${esc(o.name)} <span dir="ltr">${esc(o.phone)}</span><br><span style="color:var(--muted);font-size:11.5px">يوم البيع: ${new Date(saleEffectiveDate("order",o)).toLocaleDateString("ar-EG")}${saleMoveEntry("order",o)?" | منقول من "+new Date(o.date).toLocaleDateString("ar-EG"):""}</span><br>
       <span style="color:var(--muted);font-size:11.5px">${o.lines.map(l=>esc(l.name)+" × "+l.qty).join("، ")} | ${o.total} جنيه</span></div>
       <select class="st" onchange="setStatus(${o.num},this.value)">${STATUSES.map(s=>`<option ${s===o.status?"selected":""}>${s}</option>`).join("")}</select>
       <a class="mini" target="_blank" rel="noopener" href="${orderWaStatusLink(o)}">واتساب الحالة</a>
-      <button class="mini" onclick="copyOrderWaLink(${o.num})">نسخ الرابط</button></div>`).join(""):'<div class="empty">لسه مفيش طلبات</div>'}</div>
+      <button class="mini" onclick="copyOrderWaLink(${o.num})">نسخ الرابط</button>${saleMoveHtml("order",o)}</div>`).join(""):'<div class="empty">لسه مفيش طلبات</div>'}</div>
   <div class="adm-sec"><h3>⭐ آراء العملاء</h3>
     ${reviews.length?reviews.map((r,i)=>`<div class="adm-item"><div class="grow"><b>${esc(r.name)}</b> ${"★".repeat(r.stars)}<br><span style="font-size:12.5px">${esc(r.text)}</span> ${r.ok?'<span class="status">منشور</span>':'<span class="status">بانتظار الموافقة</span>'}</div>
     ${r.ok?"":`<button class="mini" onclick="reviews[${i}].ok=true;saveAll();renderReviews();renderAdmin();touchAdminState('reviews');sbSyncMenuSettings(false)">موافقة</button>`}
@@ -2110,6 +2158,7 @@ function adminStateValue(k){
   if(k==="inventoryBaselineAt")return {value:inventoryBaselineAt};
   if(k==="costDeletes")return costDeletes;
   if(k==="clearedOrdersBefore")return {value:clearedOrdersBefore};
+  if(k==="saleDateMoves")return saleDateMoves;
   return null;
 }
 async function touchAdminState(k){
@@ -2145,6 +2194,24 @@ async function sbSyncAdminState(){
     if(lNewer)await touchAdminState("costDeletes");
   }else if(Object.keys(costDeletes).length){
     await touchAdminState("costDeletes");
+  }
+  /* نقل المبيعات لأيام تانية: دمج كل بيعة لوحدها بالأحدث، فلا نقل يضيع ولا بيعة تتكرر */
+  const rm=remote.saleDateMoves;
+  if(rm&&rm.value&&typeof rm.value==="object"&&!Array.isArray(rm.value)){
+    let mChanged=false,mNewer=false;
+    for(const [k,e] of Object.entries(rm.value)){
+      if(!e||typeof e!=="object")continue;
+      const local=saleDateMoves[k];
+      if(!local||String(e.at||"")>String(local.at||"")){saleDateMoves[k]=e;mChanged=true}
+    }
+    for(const [k,e] of Object.entries(saleDateMoves)){
+      const r=rm.value[k];
+      if(!r||String(e.at||"")>String(r.at||""))mNewer=true;
+    }
+    if(mChanged){store.set("saleDateMoves",saleDateMoves);changed=true}
+    if(mNewer)await touchAdminState("saleDateMoves");
+  }else if(Object.keys(saleDateMoves).length){
+    await touchAdminState("saleDateMoves");
   }
   for(const k of ["staff","reviews","visitsBaseline","inventoryBaselineAt"]){
     const r=remote[k],localAt=adminStateAt[k]||"";
@@ -2252,13 +2319,13 @@ async function sbSyncCosts(){
   try{return await _costsSyncing}finally{_costsSyncing=null}
 }
 function profitCalc(inPeriod){let profit=0,sales=0;const missing=new Set();
-  orders.filter(o=>o.status!=="اتلغى"&&inPeriod(o.date)).forEach(o=>{sales++;(o.lines||[]).forEach(l=>{
+  orders.filter(o=>o.status!=="اتلغى"&&inPeriod(saleEffectiveDate("order",o))).forEach(o=>{sales++;(o.lines||[]).forEach(l=>{
     const qty=+l.qty||0,c=costOf(l.name);let extraCost=0,extraMissing=false;
     (l.extras||[]).forEach(x=>{const ec=costOf(x);if(ec==null){missing.add(x);extraMissing=true}else extraCost+=ec*qty});
     if(c==null){missing.add(l.name);return}
     if(extraMissing)return;
     profit+=(+l.total||(+l.price||0)*qty)-c*qty-extraCost;})});
-  manualSales.filter(x=>inPeriod(x.date)).forEach(x=>{sales++;const c=costOf(x.name);
+  manualSales.filter(x=>inPeriod(saleEffectiveDate("manual",x))).forEach(x=>{sales++;const c=costOf(x.name);
     if(c==null){missing.add(x.name);return}
     profit+=(+x.amount||0)-c*(+x.qty||0);});
   return {profit:Math.round(profit*100)/100,missing:[...missing],sales}}
@@ -2286,7 +2353,7 @@ function addItem(){const name=$("newName").value.trim(),price=+$("newPrice").val
   items.push({id,name,price,category,description:name+" من مطبخ دودو، يتحضر طازة بعد الطلب.",available:true,tags:["new"],img:LOGO});
   saveAll();renderGrid();renderAdmin();sbSyncMenuSettings(false);toast("اتضاف الصنف وبيتزامن ✅")}
 function exportBackup(){
-  const data={app:"matbakh-dodo",backupVersion:1,exportedAt:new Date().toISOString(),settings,items,orders,reviews,staff,visits,orderSeq,orderSeqDate,inventory,manualSales,deletedSaleIds,inventoryBaselineAt,itemCosts};
+  const data={app:"matbakh-dodo",backupVersion:1,exportedAt:new Date().toISOString(),settings,items,orders,reviews,staff,visits,orderSeq,orderSeqDate,inventory,manualSales,deletedSaleIds,saleDateMoves,inventoryBaselineAt,itemCosts};
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
   a.download="matbakh-dodo-backup.json";a.click();URL.revokeObjectURL(a.href);toast("نزلت النسخة الاحتياطية ✅");
 }
@@ -2294,8 +2361,8 @@ function importBackup(input){
   const f=input.files[0];if(!f)return;
   f.text().then(t=>{try{const d=JSON.parse(t);const valid=d&&typeof d==="object"&&d.settings&&typeof d.settings==="object"&&Array.isArray(d.items)&&d.items.length&&d.items.every(x=>x&&typeof x.name==="string"&&x.name.trim()&&+x.price>0&&typeof x.category==="string")&&(d.app==="matbakh-dodo"||d.settings.whatsapp||d.settings.zones);if(!valid){toast("الملف ده مش نسخة احتياطية صحيحة لمطبخ دودو");input.value="";return}if(!confirm("استرجاع النسخة هيكتب فوق البيانات الحالية ("+d.items.length+" صنف). متأكد؟")){input.value="";return}
     settings=Object.assign({},DEF_SETTINGS,d.settings||{});delete settings.cash;if(!d.settings||d.settings.zonesVersion!==2){settings.zones=DEF_SETTINGS.zones;settings.zonesVersion=2}items=d.items||items;items.forEach(i=>{const dd=defaultByName(i.name);if(dd)i.id=dd.id;i.img=itemImg(i);i.customImg=freshCustom(i.img,i.customImgAt)});orders=d.orders||[];
-    reviews=d.reviews||[];staff=d.staff||[];inventory=d.inventory||{};itemCosts=Object.assign({},itemCosts||{},d.itemCosts||{});manualSales=d.manualSales||[];deletedSaleIds=d.deletedSaleIds||[];if(d.inventoryBaselineAt)inventoryBaselineAt=d.inventoryBaselineAt;visits=d.visits||0;orderSeq=d.orderSeq||0;orderSeqDate=d.orderSeqDate||"";resetOrderSeqIfNewDay();customer=clearedCustomer();store.remove("customer");
-    saveAll();renderHero();renderGrid();renderReviews();renderAdmin();sbSyncMenuSettings(true);sbSyncInventorySales();sbSyncCosts();touchAdminState("staff");touchAdminState("reviews");touchAdminState("visitsBaseline");touchAdminState("inventoryBaselineAt");toast("اتسترجعت النسخة وبتتزامن ✅");
+    reviews=d.reviews||[];staff=d.staff||[];inventory=d.inventory||{};itemCosts=Object.assign({},itemCosts||{},d.itemCosts||{});manualSales=d.manualSales||[];deletedSaleIds=d.deletedSaleIds||[];if(d.saleDateMoves&&typeof d.saleDateMoves==="object")for(const [k,e] of Object.entries(d.saleDateMoves)){if(e&&(!saleDateMoves[k]||String(e.at||"")>String(saleDateMoves[k].at||"")))saleDateMoves[k]=e}if(d.inventoryBaselineAt)inventoryBaselineAt=d.inventoryBaselineAt;visits=d.visits||0;orderSeq=d.orderSeq||0;orderSeqDate=d.orderSeqDate||"";resetOrderSeqIfNewDay();customer=clearedCustomer();store.remove("customer");
+    saveAll();renderHero();renderGrid();renderReviews();renderAdmin();sbSyncMenuSettings(true);sbSyncInventorySales();sbSyncCosts();touchAdminState("staff");touchAdminState("reviews");touchAdminState("visitsBaseline");touchAdminState("inventoryBaselineAt");touchAdminState("saleDateMoves");toast("اتسترجعت النسخة وبتتزامن ✅");
   }catch(e){toast("الملف ده مش نسخة صحيحة");input.value=""}});
 }
 $("hLogo").src=LOGO;$("heroLogo").src=LOGO;$("fLogo").src=LOGO;
@@ -2336,7 +2403,7 @@ addEventListener("online",flushPendingVisits);
 (function(){const msgs=["🤲 صلِّ على أشرف الخلق ﷺ","🌿 استغفر الله العظيم وأتوب إليه","✨ سبحان الله وبحمده","💛 اللهم صلِّ وسلم على نبينا محمد","🌙 لا إله إلا الله"];let i=store.get("dhikrIndex",0);if(!Number.isInteger(i)||i<0)i=0;i%=msgs.length;const box=$("reminder"),msg=$("reminderMsg");msg.textContent=msgs[i];store.set("dhikrIndex",(i+1)%msgs.length);const hide=()=>box.classList.remove("show");setTimeout(()=>box.classList.add("show"),450);$("reminderClose").onclick=hide;setTimeout(hide,10000)})();
 applyOccasion();setInterval(applyOccasion,30*60*1000);renderHero();renderCats();renderReviews();renderReorderBar();registerServiceWorker();openAdmin();
 /* Auto-update: if a newer version is published, reload once to fetch it. */
-(function(){const V="20270101b";
+(function(){const V="20270101c";
   if("serviceWorker" in navigator){let reloaded=false;
     navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded)return;reloaded=true;location.reload()});
     navigator.serviceWorker.getRegistration().then(r=>{if(r)r.update()}).catch(()=>{})}
