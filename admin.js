@@ -515,12 +515,25 @@ async function enableOrderAlerts(){
   else toast("اتفعّلت الإشعارات والموقع مفتوح ✅ — والموقع مقفول محتاج تفعيل خدمة الإرسال");
   pollNewOrders();
 }
+/* منع تكرار إشعار نفس الطلب: Realtime والاستطلاع وإعادة الفتح والمزامنة
+   ممكن يوصلوا لنفس الطلب أكثر من مرة. المطالبة برقم/كود الطلب تتحفظ
+   على الجهاز قبل التنبيه، فالإشعار يطلع مرة واحدة بس لكل طلب. */
+function claimOrderNotification(o){
+  const key=String((o&&(o.id||o.remoteId||o.code))||"");
+  if(!key)return true;
+  const seen=store.get("notifiedOrders",[]);
+  const list=Array.isArray(seen)?seen:[];
+  if(list.includes(key))return false;
+  list.push(key);store.set("notifiedOrders",list.slice(-200));
+  return true;
+}
 function notifyNewOrder(o){
+  if(!claimOrderNotification(o))return;
   alertSound();
   showOrderNotification("طلب جديد "+(o.num||o.id||""),(o.name||o.customer_name||"عميل")+" — "+(o.total||"")+" جنيه");
   toast("🔔 طلب جديد وصل");
 }
-let lastRemoteOrderAt=store.get("lastRemoteOrderAt",""),pollTimer=null,ordersLoading=false;
+let lastRemoteOrderAt=store.get("lastRemoteOrderAt",""),pollTimer=null,ordersLoading=false,_pollBusy=false;
 const REMOTE_STATUS={"pending":"جديد","confirmed":"تجهيز","preparing":"تجهيز","ready":"جاهز","delivering":"جاهز","completed":"تم التسليم","cancelled":"ملغي"};
 function remoteOrderToLocal(r){
   const notes=String(r.notes||"");
@@ -585,7 +598,10 @@ function resetVisits(){
 async function pollNewOrders(){
   if(!adminUnlocked){clearTimeout(pollTimer);return}
   if(document.hidden){clearTimeout(pollTimer);pollTimer=setTimeout(pollNewOrders,30000);return}
-  const rows=await sb("orders?select=id,customer_name,total,status,created_at&order=created_at.desc&limit=5");
+  if(_pollBusy)return; /* حلقة استطلاع واحدة بس، لا سباق إشعارات */
+  _pollBusy=true;
+  let rows=null;
+  try{rows=await sb("orders?select=id,customer_name,total,status,created_at&order=created_at.desc&limit=5")}finally{_pollBusy=false}
   if(Array.isArray(rows)&&rows.length){
     const newest=rows[0];
     if(lastRemoteOrderAt&&newest.created_at>lastRemoteOrderAt&&!isClearedOrderDate(newest.created_at))notifyNewOrder({id:newest.id,name:newest.customer_name,total:newest.total});

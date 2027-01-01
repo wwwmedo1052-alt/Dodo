@@ -87,7 +87,7 @@ function notificationFromPayload(raw) {
     options: {
       body: data.body || "وصل طلب جديد، افتح المنيو لمراجعته.",
       tag: data.tag || "dodo-new-order",
-      renotify: true,
+      renotify: false /* نفس tag لا يعيد التنبيه */,
       dir: "rtl",
       lang: "ar",
       data: { url: data.url || "./?admin=1" }
