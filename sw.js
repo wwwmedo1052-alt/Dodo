@@ -6,12 +6,12 @@
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     /* precache خفيف للعميل بس؛ صفحة الإدارة تتكاش عند أول فتح لها (network-first) */
-    try { const c = await caches.open("dodo-v64"); await c.addAll(["./index.html", "./shared.js?v=20270101o", "./shared.css?v=20270101o", "./manifest.json", "./logo.svg", "./icon.svg"]); } catch (e) {}
+    try { const c = await caches.open("dodo-v65"); await c.addAll(["./index.html", "./shared.js?v=20270101p", "./shared.css?v=20270101p", "./manifest.json", "./logo.svg", "./icon.svg"]); } catch (e) {}
     await self.skipWaiting();
   })());
 });
 
-const CACHE = "dodo-v64";
+const CACHE = "dodo-v65";
 
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
@@ -26,8 +26,8 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) {
-    // توفير بيانات: الصور والخطوط من الكاش أولًا مع تحديث خلفي، Supabase شبكة مباشرة دايمًا
-    if (req.destination === "image" || req.destination === "font" || /\.(?:png|jpe?g|webp|gif|svg|woff2?)(?:\?|$)/i.test(url.pathname + url.search)) {
+    // الخطوط فقط من الكاش؛ صور المينيو الخارجية القديمة لا تُخزَّن أبدًا، وSupabase شبكة مباشرة
+    if (req.destination === "font" || /\.woff2?(?:\?|$)/i.test(url.pathname + url.search)) {
       event.respondWith((async () => {
         const cache = await caches.open(CACHE + "-assets");
         const hit = await cache.match(req);

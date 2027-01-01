@@ -1140,4 +1140,4 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)pollNewOrd
 addEventListener("online",()=>{pollNewOrders();retryPendingOrders();flushPendingStatusUpdates();toast("رجع النت ✅")});
 addEventListener("offline",()=>toast("النت قطع — التعديلات هتتحفظ على الجهاز وتتزامن لما يرجع"));
 retryPendingOrders();
-if(hadCachedItems){renderGrid();sbLoad().catch(()=>{})}else{sbLoad().then(()=>renderGrid()).catch(()=>renderGrid())}
+renderGrid();sbLoad().catch(()=>{menuFirstLoadDone=true;renderGrid()})

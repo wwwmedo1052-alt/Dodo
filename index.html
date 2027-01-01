@@ -23,7 +23,6 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Restaurant","name":"مطبخ دودو","slogan":"أكل المطاعم من البيت","url":"https://wwwmedo1052-alt.github.io/Dodo/","image":"https://wwwmedo1052-alt.github.io/Dodo/icon.svg","telephone":"+201128453664","priceRange":"جنيه مصري","servesCuisine":["أكل بيتي مصري","مشويات","سندوتشات"],"address":{"@type":"PostalAddress","streetAddress":"الشرق، بحري مستشفى الجامعة عند مشتل زهور الوادي","addressLocality":"سوهاج","addressRegion":"سوهاج","addressCountry":"EG"},"areaServed":{"@type":"City","name":"سوهاج"},"openingHoursSpecification":{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"],"opens":"14:00","closes":"23:00"},"hasMenu":"https://wwwmedo1052-alt.github.io/Dodo/","acceptsReservations":"False"}
 </script>
-<link rel="preconnect" href="https://images.unsplash.com">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@400;600;700&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
@@ -305,7 +304,7 @@ body.cart-open .reminder{bottom:calc(176px + env(safe-area-inset-bottom))!import
 .coConfirmWrap{background:#fdf6df!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 </style>
 
-<link rel="stylesheet" href="shared.css?v=20270101o">
+<link rel="stylesheet" href="shared.css?v=20270101p">
 <style id="checkout-clean-v1">
 /* checkout-clean-v1: chosen style "فاتح نظيف" - white bottom card, grip, calm fields, green confirm. CSS only. */
 .sheet:has(>.co2){background:#fff;max-width:440px;max-height:88dvh;border-radius:28px 28px 18px 18px;padding:14px 16px calc(14px + env(safe-area-inset-bottom));box-shadow:0 14px 34px rgba(23,77,42,.18)}
@@ -429,7 +428,7 @@ body.cart-open .reminder{bottom:calc(176px + env(safe-area-inset-bottom))!import
 <button id="toTop" aria-label="ارجع لفوق" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button><div class="cartbar" id="cartBar" aria-live="polite"><span id="cartBarTxt"></span><button class="go" id="btnCartBar">إتمام الطلب ←</button></div>
 <div class="overlay" id="overlay"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast"><span id="toastTxt"></span></div>
-<script src="shared.js?v=20270101o" defer></script>
+<script src="shared.js?v=20270101p" defer></script>
 <script>
 window.addEventListener("DOMContentLoaded",()=>{
 function openAdmin(){location.href="admin.html"}
@@ -546,8 +545,7 @@ initCommonPage();
 addEventListener("online",()=>{retryPendingOrders();toast("رجع النت ✅")});
 addEventListener("offline",()=>toast("النت قطع — سلتك محفوظة، والطلب هيتبعت لما النت يرجع"));
 retryPendingOrders();
-if(hadCachedItems){renderCats();renderGrid();sbLoad().then(()=>renderCats()).catch(()=>{})}
-else{sbLoad().then(()=>{renderCats();renderGrid()}).catch(()=>{renderCats();renderGrid()})}
+renderCats();renderGrid();sbLoad().then(()=>renderCats()).catch(()=>{menuFirstLoadDone=true;renderCats();renderGrid()})
 });
 </script>
 </body>
