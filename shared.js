@@ -31,10 +31,10 @@ const freshCustom=(img,at)=>!!(img&&String(img).startsWith("data:")&&at&&Date.pa
 const stampCustom=(img,at)=>freshCustom(img,at)?img+"#dodoCustomAt="+encodeURIComponent(at):img;
 const parseStamped=img=>{const s=String(img||"");const m=s.match(/#dodoCustomAt=([^#]+)$/);return m?{img:s.slice(0,m.index),at:decodeURIComponent(m[1])}:{img:s,at:null}};
 const trustedImg=img=>{const v=String(img||"").trim();return (/^data:image\//i.test(v)||/^(?:\.\/)?img\/(?:item-\d+|logo)\.svg(?:\?[^#]*)?$/.test(v))?v:""};
-/* لقطة الصور الحالية الموثوقة من Supabase في 20270101q، مستخرجة بنفس البايتات
+/* لقطة الصور الحالية الموثوقة من Supabase في 20270102a، مستخرجة بنفس البايتات
    لملفات محلية قابلة للكاش. الصور الخارجية القديمة ليست هنا وتظهر باللوجو. */
-const LOCAL_ITEM_IMAGES={1:"img/item-1.svg?v=20270101q",2:"img/item-2.svg?v=20270101q",3:"img/item-3.svg?v=20270101q",4:"img/item-4.svg?v=20270101q",5:"img/item-5.svg?v=20270101q",6:"img/item-6.svg?v=20270101q",8:"img/item-8.svg?v=20270101q",9:"img/item-9.svg?v=20270101q",10:"img/item-10.svg?v=20270101q",11:"img/item-11.svg?v=20270101q",12:"img/item-12.svg?v=20270101q",13:"img/item-13.svg?v=20270101q",14:"img/item-14.svg?v=20270101q",15:"img/item-15.svg?v=20270101q",16:"img/item-16.svg?v=20270101q",17:"img/item-17.svg?v=20270101q",18:"img/item-18.svg?v=20270101q",19:"img/item-19.svg?v=20270101q",20:"img/item-20.svg?v=20270101q",21:"img/item-21.svg?v=20270101q",22:"img/item-22.svg?v=20270101q",23:"img/item-23.svg?v=20270101q",24:"img/item-24.svg?v=20270101q",25:"img/item-25.svg?v=20270101q",27:"img/item-27.svg?v=20270101q",29:"img/item-29.svg?v=20270101q",30:"img/item-30.svg?v=20270101q",33:"img/item-33.svg?v=20270101q",34:"img/item-34.svg?v=20270101q",35:"img/item-35.svg?v=20270101q",36:"img/item-36.svg?v=20270101q",38:"img/item-38.svg?v=20270101q",39:"img/item-39.svg?v=20270101q",43:"img/item-43.svg?v=20270101q",44:"img/item-44.svg?v=20270101q",45:"img/item-45.svg?v=20270101q",46:"img/item-46.svg?v=20270101q",47:"img/item-47.svg?v=20270101q",50:"img/item-50.svg?v=20270101q",51:"img/item-51.svg?v=20270101q",52:"img/item-52.svg?v=20270101q",53:"img/item-53.svg?v=20270101q",56:"img/item-56.svg?v=20270101q",58:"img/item-58.svg?v=20270101q",59:"img/item-59.svg?v=20270101q",60:"img/item-60.svg?v=20270101q",61:"img/item-61.svg?v=20270101q",62:"img/item-62.svg?v=20270101q",64:"img/item-64.svg?v=20270101q"};
-const IMAGE_SNAPSHOT_VERSION="20270101q";
+const LOCAL_ITEM_IMAGES={1:"img/item-1.svg?v=20270101q",2:"img/item-2.svg?v=20270101q",3:"img/item-3.svg?v=20270101q",4:"img/item-4.svg?v=20270101q",5:"img/item-5.svg?v=20270101q",6:"img/item-6.svg?v=20270101q",7:"img/item-7.svg?v=20270102a",8:"img/item-8.svg?v=20270101q",9:"img/item-9.svg?v=20270101q",10:"img/item-10.svg?v=20270101q",11:"img/item-11.svg?v=20270101q",12:"img/item-12.svg?v=20270101q",13:"img/item-13.svg?v=20270101q",14:"img/item-14.svg?v=20270101q",15:"img/item-15.svg?v=20270101q",16:"img/item-16.svg?v=20270101q",17:"img/item-17.svg?v=20270101q",18:"img/item-18.svg?v=20270101q",19:"img/item-19.svg?v=20270101q",20:"img/item-20.svg?v=20270101q",21:"img/item-21.svg?v=20270101q",22:"img/item-22.svg?v=20270101q",23:"img/item-23.svg?v=20270101q",24:"img/item-24.svg?v=20270101q",25:"img/item-25.svg?v=20270101q",27:"img/item-27.svg?v=20270101q",28:"img/item-28.svg?v=20270102a",29:"img/item-29.svg?v=20270101q",30:"img/item-30.svg?v=20270101q",31:"img/item-31.svg?v=20270102a",32:"img/item-32.svg?v=20270102a",33:"img/item-33.svg?v=20270102a",34:"img/item-34.svg?v=20270101q",35:"img/item-35.svg?v=20270101q",36:"img/item-36.svg?v=20270101q",37:"img/item-37.svg?v=20270102a",38:"img/item-38.svg?v=20270101q",39:"img/item-39.svg?v=20270101q",40:"img/item-40.svg?v=20270102a",41:"img/item-41.svg?v=20270102a",42:"img/item-42.svg?v=20270102a",43:"img/item-43.svg?v=20270101q",44:"img/item-44.svg?v=20270101q",45:"img/item-45.svg?v=20270101q",46:"img/item-46.svg?v=20270101q",47:"img/item-47.svg?v=20270101q",48:"img/item-48.svg?v=20270102a",50:"img/item-50.svg?v=20270101q",51:"img/item-51.svg?v=20270101q",52:"img/item-52.svg?v=20270101q",53:"img/item-53.svg?v=20270101q",54:"img/item-54.svg?v=20270102a",55:"img/item-55.svg?v=20270102a",56:"img/item-56.svg?v=20270101q",57:"img/item-57.svg?v=20270102a",58:"img/item-58.svg?v=20270101q",59:"img/item-59.svg?v=20270101q",60:"img/item-60.svg?v=20270101q",61:"img/item-61.svg?v=20270101q",62:"img/item-62.svg?v=20270101q",63:"img/item-63.svg?v=20270102a",64:"img/item-64.svg?v=20270102a"};
+const IMAGE_SNAPSHOT_VERSION="1798819461776"; /* علامة imgVersion اللي اللقطة المحلية 20270102a بتغطيها */
 const localDefaultImg=(id,name,cat)=>{if(LOCAL_ITEM_IMAGES[id])return LOCAL_ITEM_IMAGES[id];const d=defaultByName(name,cat)||defaultById(id);const v=d?trustedImg(d.img):"";return v.startsWith("img/item-")?v:""};
 function canonicalImg(id,name,remoteImg,customImg,customImgAt,cat){
   if(freshCustom(customImg,customImgAt))return customImg;
@@ -173,7 +173,7 @@ async function sbLoad(){
       const oldItem=items.find(x=>x.id===id);
       const localPair=oldCustom[id]||null;
       const custom=localPair?localPair[0]:null;const customAt=localPair?localPair[1]:null;
-      const preservedImg=oldItem&&trustedImg(oldItem.img)&&!String(oldItem.img).startsWith("data:")?oldItem.img:"";
+      const preservedImg=oldItem&&!LOCAL_ITEM_IMAGES[id]&&trustedImg(oldItem.img)&&!String(oldItem.img).startsWith("data:")?oldItem.img:"";
       const dirty=dirtyLocal.get(id);if(dirty)return dirty;return {id,name:String(r.name||"").slice(0,120),price:Math.min(1000000,Math.max(0,+r.price||0)),category:String(r.category||"").slice(0,80),description:String(r.description||"").slice(0,300),available:r.is_available!==false,
         tags:[...(POPULAR.includes(id)?["popular"]:[]),...(NEW.includes(id)?["new"]:[])],
         img:canonicalImg(id,r.name,preservedImg,custom,customAt,r.category),customImg:!!custom,customImgAt:customAt||undefined,
@@ -201,9 +201,10 @@ function updateItemImageDom(i){
   if(adm&&adm.getAttribute("src")!==src)adm.src=src;
   if(pv&&pv.getAttribute("src")!==src)pv.src=src;
 }
-async function fetchMenuImagesOnce(){
-  const rows=await sb("menu_items?select=name,category,image_url,sort_order&order=sort_order.asc&limit=1000","GET",null,null,45000);
-  if(!Array.isArray(rows)||!rows.length)return false;
+async function fetchMenuImagesOnce(onlyId){
+  const rows=await sb("menu_items?select=name,category,image_url,sort_order"+(onlyId?"&sort_order=eq."+onlyId:"")+"&order=sort_order.asc&limit=1000","GET",null,null,45000);
+  if(!Array.isArray(rows))return false;
+  if(!rows.length)return !!onlyId;
   rows.forEach(r=>{
     const id=(Number.isInteger(+r.sort_order)&&+r.sort_order>=1&&+r.sort_order<=999)?+r.sort_order:((defaultByName(r.name,r.category)||{}).id||null);
     const i=id?itemById(id):null;
@@ -222,19 +223,24 @@ async function fetchMenuImagesOnce(){
   if(window.__dodoCaptureBaseline)window.__dodoCaptureBaseline();
   return true;
 }
-/* العميل لا ينزّل 3.25MB صور DataURL في أول دخول: اللقطة المحلية الحالية تظهر فورًا.
-   التنزيل الكامل يحصل فقط لو علامة صور أحدث من اللقطة، أو في الإدارة قبل أي حفظ
-   حتى لا تُكتب صورة محلية فوق رفع أحدث لم يصل بعد. الفشل يعيد المحاولة تلقائيًا. */
+/* العميل لا ينزّل صور DataURL كاملة في أول دخول: اللقطة المحلية الحالية تظهر فورًا.
+   علامة imgVersion بصيغة "وقت:رقم الصنف" عند رفع/حذف صورة من الإدارة، فيجلب العميل
+   صورة الصنف المتغير فقط. علامة أحدث بلا رقم صنف (قديمة) تجلب الكل احتياطيًا مرة
+   واحدة ثم تُحفظ العلامة فلا تتكرر. الإدارة تجلب الكل قبل أي حفظ حتى لا تُكتب صورة
+   محلية فوق رفع أحدث لم يصل بعد. الفشل يعيد المحاولة تلقائيًا. */
+let menuImagesReadyMarker=null;
 function ensureMenuImagesLoaded(force=false){
   const marker=settings.imgVersion||"";
-  const needed=force||DODO_ADMIN_PAGE||(marker&&marker!==IMAGE_SNAPSHOT_VERSION);
-  if(menuImagesReady)return Promise.resolve(true);
-  if(!needed){menuImagesReady=true;return Promise.resolve(true)}
+  const idMatch=marker.match(/:(\d{1,3})$/);const onlyId=idMatch?+idMatch[1]:null;
+  const fetchedMarker=store.get("imgFetchedMarker","");
+  const needed=force||DODO_ADMIN_PAGE||(marker&&marker!==IMAGE_SNAPSHOT_VERSION&&marker!==fetchedMarker);
+  if(menuImagesReady&&menuImagesReadyMarker===marker&&!force)return Promise.resolve(true);
+  if(!needed){menuImagesReady=true;menuImagesReadyMarker=marker;return Promise.resolve(true)}
   if(menuImagesLoading)return menuImagesLoading;
   menuImagesLoading=(async()=>{
     for(const delay of [0,800,2000,5000]){
       if(delay)await new Promise(res=>setTimeout(res,delay));
-      try{if(await fetchMenuImagesOnce())return true}catch(e){}
+      try{if(await fetchMenuImagesOnce(force||DODO_ADMIN_PAGE?null:onlyId)){menuImagesReadyMarker=marker;if(!DODO_ADMIN_PAGE)store.set("imgFetchedMarker",marker);return true}}catch(e){}
     }
     clearTimeout(menuImagesRetryTimer);
     menuImagesRetryTimer=setTimeout(()=>{menuImagesLoading=null;ensureMenuImagesLoaded(force)},30000);
@@ -821,7 +827,7 @@ function initCommonPage(){
   if(tp&&(tp==="auto"||tp==="none"||OCCASIONS[tp]))store.set("occasionPreview",tp);
   applyOccasion();setInterval(applyOccasion,30*60*1000);
   renderHero();renderReviews();renderReorderBar();registerServiceWorker();
-  initAutoUpdate("20270101r");
+  initAutoUpdate("20270102a");
   initInstallPrompt();
   addEventListener("scroll",()=>{$("toTop").style.display=scrollY>700?"block":"none"},{passive:true});
 }
