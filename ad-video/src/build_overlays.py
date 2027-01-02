@@ -58,8 +58,8 @@ def latin(draw, xy, s, size=34, fill=CREAM, anchor="mm"):
     draw.text(xy, s, font=body_b(size), fill=fill, anchor=anchor)
 
 
-def logo_circle(size, ring=7):
-    src = Image.open(os.path.join(A, "logo.jpg")).convert("RGB")
+def logo_circle(size, ring=7, filename="logo.jpg"):
+    src = Image.open(os.path.join(A, filename)).convert("RGB")
     src = ImageOps.fit(src, (size, size))
     out = Image.new("RGBA", (size + 36, size + 36), (0, 0, 0, 0))
     shadow = Image.new("RGBA", out.size, (0, 0, 0, 0))
@@ -184,7 +184,7 @@ def phone_base():
     d.rounded_rectangle((px + 215, py + 18, px + 415, py + 50), radius=16, fill=(25, 25, 25, 255))
     d.rounded_rectangle((px, py, px + pw, py + 205), radius=60, fill=GREEN + (255,))
     d.rectangle((px, py + 145, px + pw, py + 205), fill=GREEN + (255,))
-    bg.alpha_composite(logo_circle(128, ring=4), (px + pw - 168, py + 42))
+    bg.alpha_composite(logo_circle(128, ring=4, filename="logo-v3.jpg"), (px + pw - 168, py + 42))
     text(d, (px + pw - 196, py + 92), "مطبخ دودو", display(52), CREAM, anchor="rm")
     text(d, (px + pw - 196, py + 150), "أكل المطاعم من البيت", body_b(31), (232, 221, 196), anchor="rm")
     return bg, d, px, py, pw, ph
@@ -281,4 +281,63 @@ latin(d, (W // 2, 1645), "wwwmedo1052-alt.github.io/Dodo", 37, CREAM)
 text(d, (W // 2, 1735), "افتح المينيو واطلب دلوقتي", display(56), CREAM)
 fin.convert("RGB").save(os.path.join(O, "finale.jpg"), quality=95)
 
-print("overlays v2 done")
+# --- v3: exact attached logo, revised script captions and finale ---
+badge3 = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+badge3.alpha_composite(logo_circle(150, ring=5, filename="logo-v3.jpg"), (42, 42))
+badge3.save(os.path.join(O, "logo-badge-v3.png"))
+
+def caption3(name, main, sub, detail=None):
+    caption(name, main, sub, detail)
+
+caption3("cap3-hook", "لقمة واحدة تنسيك تعب اليوم؟",
+         "استنى… وهقولك السر", "مطبخ دودو للأكل البيتي")
+caption3("cap3-secret", "السر عند مطبخ دودو",
+         "سندوتشات فرنساوي محشية للآخر", "بطاطس سوري وموتزاريلا تسيح من جمالها")
+caption3("cap3-variety", "اختار اللي نفسك فيه",
+         "طواجن ومشويات وأصناف كتير", "أكلة تقيلة ومظبوطة تفتح نفسك")
+caption3("cap3-order", "بيتحضر بعناية… واطلب من المينيو",
+         "سخن وشهي ومتجهز بعناية", "افتح المينيو واطلب على طول")
+
+# Logo reveal overlay for the secret scene (exact attached artwork, circle crop only).
+reveal = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+d = ImageDraw.Draw(reveal, "RGBA")
+d.rounded_rectangle((205, 92, W - 205, 712), radius=64, fill=(255, 248, 232, 238), outline=GOLD + (255,), width=4)
+paste_center(reveal, logo_circle(500, ring=7, filename="logo-v3.jpg"), W // 2, 402)
+reveal.save(os.path.join(O, "logo-reveal-v3.png"))
+
+# Small labels for the three secret-scene food shots.
+for name, label in [("secret-syrian", "بطاطس سوري"), ("secret-burger", "برجر محشي موتزاريلا"), ("secret-mozzarella", "موتزاريلا تسيح")]:
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im, "RGBA")
+    pill(d, (W - 520, 74, W - 58, 176), label, 44)
+    im.save(os.path.join(O, name + ".png"))
+
+# Variety labels for v3.
+for i, label in enumerate(["طواجن", "مشويات", "كريبات", "وجبات", "حلويات"]):
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im, "RGBA")
+    pill(d, (W - 390, 74, W - 58, 176), label, 50)
+    im.save(os.path.join(O, f"variety3-{i}.png"))
+
+# Finale v3: exact attached logo over a real-food background.
+fin3 = blurred_bg("food-zip/33 - فرخة كاملة ورز وسلطة - المشويات.jpg", darken=0.58, blur=18)
+d = ImageDraw.Draw(fin3, "RGBA")
+for yy in range(H):
+    a = int(150 * abs(yy - 760) / 1160)
+    d.line([(0, yy), (W, yy)], fill=(2, 28, 19, min(a, 170)))
+paste_center(fin3, logo_circle(470, ring=7, filename="logo-v3.jpg"), W // 2, 455)
+text(d, (W // 2, 790), "ماتخليش الجوع يكسبك", display(76), GOLD_LIGHT)
+text(d, (W // 2, 875), "مطبخ دودو للأكل البيتي", display(68), CREAM)
+gold_divider(d, W // 2, 945, 210)
+d.rounded_rectangle((70, 990, W - 70, 1450), radius=46,
+                    fill=(4, 52, 36, 222), outline=GOLD + (240,), width=3)
+text(d, (W // 2, 1070), "سوهاج – من 2 الظهر لـ11 بالليل", body_b(46), CREAM)
+text(d, (W // 2, 1145), "الشرق، بحري مستشفى الجامعة", body_b(40), (242, 232, 208))
+text(d, (W // 2, 1215), "عند مشتل زهور الوادي", body_b(40), (242, 232, 208))
+d.rounded_rectangle((165, 1280, W - 165, 1380), radius=50, fill=GOLD + (255,))
+text(d, (W // 2, 1332), "واتساب: 01128453664", body(50), GREEN)
+latin(d, (W // 2, 1525), "wwwmedo1052-alt.github.io/Dodo", 37, CREAM)
+text(d, (W // 2, 1615), "الطعم اللي نفسك فيه… لحد عندك", display(56), CREAM)
+fin3.convert("RGB").save(os.path.join(O, "finale-v3.jpg"), quality=95)
+
+print("overlays v3 done")
