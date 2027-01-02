@@ -1,0 +1,6 @@
+build/
+output/
+assets/*
+!assets/README.md
+__pycache__/
+*.pyc
